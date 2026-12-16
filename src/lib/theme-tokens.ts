@@ -5,6 +5,7 @@ export const TOKENS: Record<Theme, Record<string, string>> = {
   light: {
     text: "#1b2340",
     tim: "#5b3fa0",
+    "tim-soft": "#eee9f8",
     "on-tim": "#ffffff",
     field: "rgba(255,255,255,.85)",
     muted: "#4a5268",
@@ -25,6 +26,7 @@ export const TOKENS: Record<Theme, Record<string, string>> = {
   dark: {
     text: "#eef0ff",
     tim: "#5b3fa0",
+    "tim-soft": "#2a2150",
     "on-tim": "#ffffff",
     field: "rgba(8,12,28,.5)",
     muted: "#a9b1cc",

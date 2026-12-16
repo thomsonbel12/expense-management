@@ -59,6 +59,9 @@ describe.each(["light", "dark"] as const)("%s theme contrast", (theme) => {
       expect(contrastRatio(t[tok], over(t.field, sheet))).toBeGreaterThanOrEqual(4.5);
     }
   });
+  it("tim-text on a tim-soft fill (selected chip, stamp, notice)", () => {
+    expect(contrastRatio(t["tim-text"], t["tim-soft"])).toBeGreaterThanOrEqual(4.5);
+  });
   it("white text on a primary button fill uses on-tim", () => {
     expect(contrastRatio(t["on-tim"], t.tim)).toBeGreaterThanOrEqual(4.5);
   });

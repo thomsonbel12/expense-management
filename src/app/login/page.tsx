@@ -26,7 +26,7 @@ export default async function LoginPage({
           </p>
         </header>
         <main className="flex flex-1 flex-col px-4 pb-[calc(2rem+env(safe-area-inset-bottom))]">
-          <div className="glass-strong flex flex-col gap-6 rounded-[24px] p-5">
+          <div className="glass-strong flex flex-col gap-6 rounded-panel p-5">
             <LoginForm />
             <div className="flex items-center gap-3 text-caption text-muted">
               <span className="h-px flex-1 bg-line" />

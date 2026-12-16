@@ -121,6 +121,7 @@
   /* radius by hierarchy: cards 16, controls 14, chips full */
   --radius-card: 1rem;
   --radius-control: 0.875rem;
+  --radius-panel: 1.5rem;
 
   --shadow-float: var(--float-shadow);
 }
@@ -259,6 +260,15 @@ body {
 }
 
 /* Confirm card: the bottom sheet slides up (the one motion moment, 220ms). */
+/* Sheet body: the bottom padding strip (incl. safe area) is a solid card fill so list rows never ghost through it. */
+.sheet-body {
+  padding-bottom: calc(1.25rem + env(safe-area-inset-bottom));
+  background: linear-gradient(
+    to top,
+    var(--card) calc(1.25rem + env(safe-area-inset-bottom)),
+    transparent calc(1.25rem + env(safe-area-inset-bottom))
+  );
+}
 .sheet[open] {
   animation: sheet-up 220ms ease-out;
 }
