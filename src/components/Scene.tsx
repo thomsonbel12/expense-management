@@ -4,7 +4,7 @@
 
 // A handful of stars above the open sky that twinkle (opacity only), night only.
 const TWINKLE_STARS = [
-  [48, 36], [122, 70], [205, 24], [268, 78], [24, 150], [296, 150], [372, 212],
+  [48, 36], [122, 70], [205, 24], [268, 78], [24, 346], [296, 66], [372, 212],
   [330, 300], [60, 380], [180, 410], [250, 360], [350, 430],
 ] as const;
 
@@ -13,9 +13,9 @@ export default function Scene() {
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className={`${img} scene-day`} src="/scenes/day.svg" alt="" decoding="async" />
+      <img className={`${img} scene-day`} src="/scenes/day.svg" alt="" decoding="async" loading="lazy" />
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className={`${img} scene-night`} src="/scenes/night.svg" alt="" decoding="async" />
+      <img className={`${img} scene-night`} src="/scenes/night.svg" alt="" decoding="async" loading="lazy" />
       <svg
         className={`${img} scene-night`}
         viewBox="0 0 390 844"

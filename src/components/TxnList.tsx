@@ -72,11 +72,11 @@ export default function TxnList({
   return (
     <>
       {groupByDay(rows).map((g) => (
-        <section key={g.date} aria-labelledby={`day-${g.date}`} className="mt-6 first:mt-5">
-          <h2 id={`day-${g.date}`} className="px-5 text-body font-semibold text-muted">
+        <section key={g.date} aria-labelledby={`day-${g.date}`} className="glass-list mx-4 mt-4 overflow-hidden rounded-3xl first:mt-5">
+          <h2 id={`day-${g.date}`} className="px-4 pb-1 pt-3 text-body font-semibold text-muted">
             {dayLabel(g.date, today)}
           </h2>
-          <ul className="mx-4 mt-2 overflow-hidden rounded-card bg-card">
+          <ul>
             {g.rows.map((r) => {
               const cat = byId.get(r.categoryId);
               const catName = cat?.name ?? "Khác";
@@ -115,7 +115,7 @@ export default function TxnList({
                   ) : (
                     <button
                       type="button"
-                      className={`${rowClass} hover:bg-giay focus-visible:-outline-offset-2`}
+                      className={`${rowClass} hover:bg-tim-soft focus-visible:-outline-offset-2`}
                       onClick={() =>
                         setSheet((s) => ({
                           key: (s?.key ?? 0) + 1,
@@ -159,7 +159,7 @@ export default function TxnList({
 /** Open notebook and pen: 1.5px ink strokes, one tim accent. */
 function EmptyHome() {
   return (
-    <section className="px-5 pt-8">
+    <section className="glass-list mx-4 mt-5 rounded-3xl px-5 py-6">
       <svg
         aria-hidden
         viewBox="0 0 128 96"

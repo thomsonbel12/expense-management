@@ -9,7 +9,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     <>
       <Scene />
       <div className="mx-auto flex min-h-dvh max-w-[480px] flex-col bg-transparent min-[481px]:border-x min-[481px]:border-line">
-        <header className="oly border-b border-line pb-8 pl-10 pr-5 pt-[calc(3rem+env(safe-area-inset-top))]">
+        <header className="px-6 pb-8 pt-[calc(3rem+env(safe-area-inset-top))]">
           <div
             aria-hidden
             className="flex size-14 items-center justify-center rounded-card bg-tim text-screen font-bold text-white"

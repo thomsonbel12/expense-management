@@ -3,8 +3,8 @@ import { ChevronLeft } from "lucide-react";
 import Money, { type MoneyKind } from "./Money";
 
 /**
- * The top block of every screen, on giấy ô ly. Text starts right of the
- * pink margin line, like writing in a school notebook.
+ * The top block of every screen: text sits directly on the sky of the forest scene
+ * (no panel), so the hero amount reads against the calm open sky.
  */
 export default function ScreenHeader({
   title,
@@ -24,9 +24,9 @@ export default function ScreenHeader({
   children?: React.ReactNode;
 }) {
   return (
-    <header className="oly border-b border-line pb-6 pl-10 pr-5 pt-[calc(1.5rem+env(safe-area-inset-top))]">
+    <header className="px-6 pb-4 pt-[calc(1.5rem+env(safe-area-inset-top))]">
       {back && (
-        <Link href={back.href} className="-ml-2 -mt-2 mb-1 inline-flex min-h-11 items-center gap-1 rounded-control px-2 text-body font-medium text-tim-text">
+        <Link href={back.href} className="-ml-3 -mt-2 mb-1 inline-flex min-h-11 items-center gap-1 rounded-control px-2 text-body font-medium text-tim-text">
           <ChevronLeft aria-hidden size={18} />
           {back.label}
         </Link>

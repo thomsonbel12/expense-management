@@ -54,7 +54,7 @@ function DueRow({ item, today, onDone }: { item: DueItem; today: string; onDone:
   }
 
   return (
-    <li className="rounded-card border border-tim/25 bg-tim-soft px-4 py-3">
+    <li className="glass-list rounded-[20px] px-4 py-3">
       <p className="text-body text-ink">
         {item.dueDate === today ? "Hôm nay" : `Ngày ${Number(item.dueDate.slice(8))}`} đóng {item.note} {formatVndShort(item.amount)}, ghi luôn?
       </p>

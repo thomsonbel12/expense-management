@@ -85,7 +85,7 @@ def scene(night):
         s.append('<g data-layer="stars">' + ''.join(stars) + '</g>')
         s.append('<g id="moon" data-layer="sky-body"><circle cx="340" cy="56" r="60" fill="url(#glow)" opacity=".35"/><circle cx="340" cy="56" r="20" fill="#f3ecd2"/><circle cx="333" cy="51" r="4" fill="#e2d9b8"/><circle cx="346" cy="62" r="3" fill="#e2d9b8"/></g>')
     else:
-        s.append('<g id="sun" data-layer="sky-body"><circle cx="340" cy="60" r="90" fill="url(#glow)" opacity=".9"/><circle cx="340" cy="60" r="26" fill="#fff8dc"/></g>')
+        s.append('<g id="sun" data-layer="sky-body"><circle cx="340" cy="60" r="70" fill="url(#glow)" opacity=".9"/><circle cx="340" cy="60" r="26" fill="#fff8dc"/></g>')
         cl = []
         for cx, cy, sc in [(236, 34, .6), (352, 132, .7)]:  # absolute coordinates, top-right only
             cl.append(f'<ellipse cx="{cx}" cy="{cy}" rx="{40*sc:.1f}" ry="{12*sc:.1f}"/><ellipse cx="{cx-14*sc:.1f}" cy="{cy-8*sc:.1f}" rx="{18*sc:.1f}" ry="{12*sc:.1f}"/><ellipse cx="{cx+12*sc:.1f}" cy="{cy-10*sc:.1f}" rx="{22*sc:.1f}" ry="{15*sc:.1f}"/>')

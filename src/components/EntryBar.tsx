@@ -17,7 +17,7 @@ const FALLBACK = {
 } as const;
 
 /**
- * The text box above the bottom nav. Text or a receipt photo goes to the AI, the
+ * The floating pill above the bottom nav. Text or a receipt photo goes to the AI, the
  * reading opens the confirm card; nothing is saved until the user taps Lưu.
  */
 export default function EntryBar({
@@ -120,17 +120,17 @@ export default function EntryBar({
 
   return (
     <>
-      <div className="fixed bottom-[calc(3.5rem+1px+env(safe-area-inset-bottom))] left-1/2 z-30 w-full max-w-[480px] -translate-x-1/2">
+      <div className="fixed inset-x-3 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-30 mx-auto max-w-[456px]">
         <p
           aria-live="polite"
-          className={`mx-4 mb-2 w-fit rounded-full bg-ink px-4 py-2 text-body font-medium text-on-ink transition-opacity ${status ? "opacity-100" : "pointer-events-none opacity-0"}`}
+          className={`mx-2 mb-2 w-fit rounded-full bg-ink px-4 py-2 text-body font-medium text-on-ink transition-opacity ${status ? "opacity-100" : "pointer-events-none opacity-0"}`}
         >
           {status?.text}
         </p>
         <form
           onSubmit={submitText}
           aria-busy={busy}
-          className="flex items-center gap-2 border-t border-line bg-card px-3 py-2.5 shadow-float"
+          className="glass-strong flex items-center gap-1.5 rounded-full py-1.5 pl-4 pr-1.5"
         >
           <input
             ref={inputRef}
@@ -142,7 +142,7 @@ export default function EntryBar({
             enterKeyHint="send"
             autoComplete="off"
             maxLength={500}
-            className="min-h-11 min-w-0 flex-1 rounded-control border border-line bg-giay px-3.5 text-body text-ink placeholder:text-muted disabled:opacity-60"
+            className="min-h-11 min-w-0 flex-1 rounded-full bg-transparent px-1 text-body text-ink placeholder:text-muted disabled:opacity-60"
           />
           {busy ? (
             <span className="flex size-11 shrink-0 items-center justify-center text-tim-text" role="status" aria-label="Đang đọc">
@@ -152,7 +152,7 @@ export default function EntryBar({
             <button
               type="submit"
               aria-label="Gửi"
-              className="flex size-11 shrink-0 items-center justify-center rounded-control bg-tim text-white hover:bg-tim/90"
+              className="flex size-11 shrink-0 items-center justify-center rounded-full bg-tim text-white hover:bg-tim/90"
             >
               <SendHorizontal aria-hidden size={20} />
             </button>
@@ -161,16 +161,16 @@ export default function EntryBar({
               type="button"
               aria-label="Chụp hoá đơn"
               onClick={() => fileRef.current?.click()}
-              className="flex size-11 shrink-0 items-center justify-center rounded-control text-ink hover:bg-tim-soft"
+              className="flex size-11 shrink-0 items-center justify-center rounded-full bg-tim text-white hover:bg-tim/90"
             >
-              <Camera aria-hidden size={22} strokeWidth={1.75} />
+              <Camera aria-hidden size={20} strokeWidth={1.75} />
             </button>
           )}
           <button
             type="button"
             disabled={busy}
             onClick={() => open({ mode: "create", entry: null, typed: text.trim() || undefined, source: "manual" })}
-            className="min-h-11 shrink-0 rounded-control px-2 text-body font-semibold text-tim-text hover:bg-tim-soft disabled:opacity-60"
+            className="min-h-11 shrink-0 rounded-full px-3 text-body font-semibold text-tim-text hover:bg-tim-soft disabled:opacity-60"
           >
             Nhập tay
           </button>

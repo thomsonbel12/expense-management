@@ -11,9 +11,6 @@
   --giay: #f4f6f8;
   --card: #ffffff;
   --line: #e1e5ec;
-  --oly-line: #c9d3e6;
-  --oly-margin: #e9c9d8;
-  --oly-paper: #fbfcfe;
   --on-ra-warn: #ffffff;
   --on-ink: #ffffff;
   --vao: #1f6a47;
@@ -32,7 +29,7 @@
   --glass-edge: rgba(255,255,255,.8);
   --glass-shadow: 0 8px 32px rgba(20, 40, 70, 0.14);
 
-  /* category tints (polymer note family), icons/bars/slices only — never text */
+  /* category tints (banknote family), icons/bars/slices only — never text */
   --t-tim: #5b3fa0;
   --t-500k: #2a8fa8;
   --t-50k: #a0457a;
@@ -42,6 +39,9 @@
   --t-ink: #667085;
 }
 
+/* the dark theme: components switch with dark: utilities */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 /* Night theme: set on <html> by the inline script in ThemeScript (before first paint). */
 [data-theme="dark"] {
   --text: #eef0ff;
@@ -50,9 +50,6 @@
   --giay: #0b1124;
   --card: #141c3a;
   --line: #2b3558;
-  --oly-line: #1f2a4d;
-  --oly-margin: #4a2c52;
-  --oly-paper: #10173a;
   --on-ra-warn: #1b2340;
   --on-ink: #0b1230;
   --vao: #7fd6a4;
@@ -66,6 +63,14 @@
   --glass-list-bg: rgba(20,30,60,.78);
   --glass-edge: rgba(255,255,255,.16);
   --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+  /* category tints, lighter so icons and bars read on dark glass */
+  --t-tim: #b9a6ff;
+  --t-500k: #5cc3dc;
+  --t-50k: #e48ac0;
+  --t-10k: #e0b05a;
+  --t-100k: #6fd0a0;
+  --t-20k: #6fbfe0;
+  --t-ink: #a9b1cc;
 }
 
 @theme inline {
@@ -77,8 +82,6 @@
   --color-giay: var(--giay);
   --color-card: var(--card);
   --color-line: var(--line);
-  --color-oly-line: var(--oly-line);
-  --color-oly-margin: var(--oly-margin);
   --color-vao: var(--vao);
   --color-ra-warn: var(--ra-warn);
   --color-on-ra-warn: var(--on-ra-warn);
@@ -236,20 +239,6 @@ body {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
-}
-
-/* Giấy ô ly: header blocks only. 8px ruled lines, a pink margin line. */
-.oly {
-  background-color: var(--oly-paper);
-  background-image:
-    linear-gradient(
-      to right,
-      transparent 27px,
-      var(--oly-margin) 27px,
-      var(--oly-margin) 28px,
-      transparent 28px
-    ),
-    repeating-linear-gradient(to bottom, transparent 0 7px, var(--oly-line) 7px 8px);
 }
 
 @media (prefers-reduced-motion: reduce) {

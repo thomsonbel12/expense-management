@@ -17,7 +17,7 @@ export default function BudgetBar({ spent, budget }: { spent: number; budget: nu
   const percent = Math.round((spent / budget) * 100);
   const left = budget - spent;
   return (
-    <div>
+    <div className="glass-list rounded-[20px] px-4 py-3">
       <div
         role="meter"
         aria-label="Ngân sách tháng"
