@@ -1,0 +1,116 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { FileJson, FileSpreadsheet, Upload } from "lucide-react";
+import Button from "@/components/ui/Button";
+import Sheet from "@/components/ui/Sheet";
+import { restoreFromFile } from "@/app/(app)/cai-dat/actions";
+import { MAX_RESTORE_BYTES } from "@/lib/restore-limit";
+import { useSettingsAction } from "./shared";
+
+const rowCls = "flex min-h-16 w-full items-center gap-3 px-4 py-2 text-left hover:bg-giay";
+
+function RowIcon({ children }: { children: React.ReactNode }) {
+  return (
+    <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-tim-soft text-tim">
+      {children}
+    </span>
+  );
+}
+
+function RowText({ title, caption }: { title: string; caption: string }) {
+  return (
+    <span className="min-w-0 flex-1">
+      <span className="block text-row font-medium text-ink">{title}</span>
+      <span className="block text-caption text-muted">{caption}</span>
+    </span>
+  );
+}
+
+/** Xuất JSON / CSV and Khôi phục từ file JSON (owner only; the page hides this for demo). */
+export default function DataSection() {
+  const router = useRouter();
+  const input = useRef<HTMLInputElement>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [pickError, setPickError] = useState<string | null>(null);
+  const restore = useSettingsAction(() => {
+    setFile(null);
+    setNotice("Đã khôi phục dữ liệu từ file");
+    router.refresh();
+  });
+
+  function pick(e: React.ChangeEvent<HTMLInputElement>) {
+    const f = e.target.files?.[0] ?? null;
+    e.target.value = ""; // choosing the same file again still fires change
+    setNotice(null);
+    setPickError(null);
+    restore.setError(null);
+    if (!f) return;
+    if (f.size > MAX_RESTORE_BYTES) return setPickError("File lớn quá 5 MB, không khôi phục được");
+    setFile(f);
+  }
+
+  function confirm() {
+    if (!file) return;
+    const form = new FormData();
+    form.append("file", file);
+    restore.run(() => restoreFromFile(form));
+  }
+
+  return (
+    <div className="mx-4">
+      <ul className="overflow-hidden rounded-card bg-card">
+        <li className="border-b border-line">
+          <a href="/api/export?format=json" download className={rowCls}>
+            <RowIcon>
+              <FileJson size={20} strokeWidth={1.75} />
+            </RowIcon>
+            <RowText title="Xuất JSON" caption="Đầy đủ mọi thứ, dùng để khôi phục." />
+          </a>
+        </li>
+        <li className="border-b border-line">
+          <a href="/api/export?format=csv" download className={rowCls}>
+            <RowIcon>
+              <FileSpreadsheet size={20} strokeWidth={1.75} />
+            </RowIcon>
+            <RowText title="Xuất CSV" caption="Danh sách giao dịch, mở bằng Excel hoặc Google Sheets." />
+          </a>
+        </li>
+        <li>
+          <button type="button" onClick={() => input.current?.click()} className={rowCls}>
+            <RowIcon>
+              <Upload size={20} strokeWidth={1.75} />
+            </RowIcon>
+            <RowText title="Khôi phục từ file JSON" caption="Chọn file JSON đã xuất trước đây." />
+          </button>
+          <input ref={input} type="file" accept="application/json,.json" onChange={pick} className="sr-only" tabIndex={-1} aria-hidden />
+        </li>
+      </ul>
+      <p role="status" className={`mt-2 min-h-[1.375rem] px-1 text-body font-medium ${pickError || restore.error ? "text-ra-warn" : "text-vao"}`}>
+        {file ? null : (pickError ?? restore.error ?? notice)}
+      </p>
+
+      {file && (
+        <Sheet title="Toàn bộ dữ liệu hiện tại sẽ bị thay thế" onClose={() => !restore.pending && setFile(null)}>
+          <p className="mt-2 text-body">
+            Mọi giao dịch, khoản nợ, danh mục và khoản cố định đang có sẽ được thay bằng nội dung của file{" "}
+            <span className="font-semibold break-all">{file.name}</span>. Không hoàn tác được.
+          </p>
+          <p role="alert" className="mt-3 min-h-[1.375rem] text-body font-medium text-ra-warn">
+            {restore.error}
+          </p>
+          <div className="mt-2 flex gap-3">
+            <Button variant="secondary" onClick={() => setFile(null)} disabled={restore.pending}>
+              Huỷ
+            </Button>
+            <Button variant="danger" onClick={confirm} disabled={restore.pending} className="flex-1">
+              {restore.pending ? "Đang khôi phục…" : "Thay dữ liệu"}
+            </Button>
+          </div>
+        </Sheet>
+      )}
+    </div>
+  );
+}

@@ -162,6 +162,9 @@ isOneToOne: false
                            },
 "consume_ai_quota":
 { Args: { "p_bucket": string,"p_day": string }; Returns: boolean
+                           },
+"restore_bundle":
+{ Args: { "p_bundle": Json }; Returns: undefined
                            }
           }
           Enums: {

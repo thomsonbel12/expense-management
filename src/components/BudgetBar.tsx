@@ -9,7 +9,7 @@ export default function BudgetBar({ spent, budget }: { spent: number; budget: nu
   const status = budgetStatus(spent, budget);
   if (status === "none" || budget === null) {
     return (
-      <Link href="/cai-dat" className="inline-flex min-h-11 items-center text-body font-medium text-tim underline-offset-4 hover:underline">
+      <Link href="/cai-dat#ngan-sach" className="inline-flex min-h-11 items-center text-body font-medium text-tim underline-offset-4 hover:underline">
         Đặt ngân sách tháng
       </Link>
     );
