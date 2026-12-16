@@ -17,7 +17,7 @@ export default function RecurringBanner({ items, today }: { items: DueItem[]; to
   const visible = items.filter((i) => !hidden.has(i.id));
   if (visible.length === 0) return null;
   return (
-    <ul className="mx-4 mt-4 space-y-2">
+    <ul className="glass-list mx-4 mt-4 divide-y divide-line overflow-hidden rounded-[20px]">
       {visible.map((item) => (
         <DueRow key={item.id} item={item} today={today} onDone={() => setHidden((h) => new Set(h).add(item.id))} />
       ))}
@@ -54,7 +54,7 @@ function DueRow({ item, today, onDone }: { item: DueItem; today: string; onDone:
   }
 
   return (
-    <li className="glass-list rounded-[20px] px-4 py-3">
+    <li className="px-4 py-3">
       <p className="text-body text-ink">
         {item.dueDate === today ? "Hôm nay" : `Ngày ${Number(item.dueDate.slice(8))}`} đóng {item.note} {formatVndShort(item.amount)}, ghi luôn?
       </p>

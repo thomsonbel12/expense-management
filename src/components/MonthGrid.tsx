@@ -11,7 +11,7 @@ const WEEKDAYS = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
 // for the numbers), so the text stays on the plain glass-list panel and only the bar carries the level.
 const HEAT = ["", "w-2", "w-4", "w-6", "w-9"] as const;
 
-/** Month as a Monday-first grid. Each day links to `?m=…&d=…`; heavy spending days are shaded in mực tím. */
+/** Month as a Monday-first grid. Each day links to `?m=…&d=…`; heavy spending days get a longer mực tím bar. */
 export default function MonthGrid({
   month,
   weeks,

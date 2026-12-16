@@ -326,7 +326,7 @@ export default function ConfirmCard({
                   onChange={() => set("mode", m.value)}
                   className="peer sr-only"
                 />
-                <span className="inline-flex min-h-11 items-center rounded-full border border-line bg-field px-4 text-body font-medium text-ink peer-checked:border-tim peer-checked:bg-tim-soft peer-checked:text-tim-text peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-tim-text">
+                <span className="inline-flex min-h-11 items-center rounded-full border border-line bg-field px-4 text-body font-medium text-ink peer-checked:border-tim-text peer-checked:bg-tim-soft peer-checked:text-tim-text peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-tim-text">
                   {m.label}
                 </span>
               </label>

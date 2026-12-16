@@ -212,7 +212,7 @@ body {
    which is what keeps text readable at low opacity), then a translucent fill and a faint diagonal sheen sit on
    top. The edge is lit with inset shadows: a bright rim top-left, a dim one bottom-right, and a soft inner
    glow bottom-right. (A mask-based gradient border needs a pseudo-element, which breaks scrolling dialogs.)
-   .glass: stat cards in the open middle. .glass-strong: sheets, nav, entry bar, login. .glass-list: panels with
+   .glass: reserved for open-sky panels without small text (currently unused).  .glass-strong: sheets, nav, entry bar, login. .glass-list: panels with
    amounts and small status text. The shadows are tokens, so there is no raw color here. */
 @layer components {
   .glass,
@@ -302,7 +302,6 @@ body {
   }
 }
 
-/* Confirm card: the bottom sheet slides up (the one motion moment, 220ms). */
 /* Sheet body: the bottom padding strip (incl. safe area) melts into the card colour with a soft gradient,
    not a hard band; the 20px blur plus the brightness filter keep list text behind it unreadable. */
 .sheet-body {
@@ -313,6 +312,7 @@ body {
     transparent calc(3rem + env(safe-area-inset-bottom))
   );
 }
+/* Sheets (confirm card and the rest) slide up: the one motion moment, 220ms. */
 .sheet[open] {
   animation: sheet-up 220ms ease-out;
 }

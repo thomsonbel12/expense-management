@@ -1,6 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const { PNG } = require("playwright-core/lib/utilsBundle") as { PNG: { sync: { read(b: Buffer): { width: number; height: number; data: Buffer } } } };
+import sharp from "sharp";
 
 // Real-pixel check of .glass-list over the real art, in Chromium: every text token at 13/15/17px, both
 // themes, 5 vertical offsets. Each panel is rendered twice, with the text and with color:transparent; the
@@ -14,6 +13,11 @@ const OFFSETS = [0, 10, 20, 30, 40];
 
 const lin = (v: number) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
 const lum = (r: number, g: number, b: number) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+
+async function decode(png: Buffer): Promise<{ width: number; data: Buffer }> {
+  const { data, info } = await sharp(png).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  return { width: info.width, data };
+}
 
 async function render(page: Page, offset: number, transparent: boolean): Promise<Buffer> {
   await page.evaluate(
@@ -63,14 +67,14 @@ for (const theme of ["light", "dark"] as const) {
     const worst: Record<string, number> = {};
     const where: Record<string, string> = {};
     for (const offset of OFFSETS) {
-      const A = PNG.sync.read(await render(page, offset, false));
+      const A = await decode(await render(page, offset, false));
       const boxes = await page.evaluate(() =>
         Array.from(document.querySelectorAll("#t6 span")).map((e) => {
           const r = e.getBoundingClientRect();
           return { t: (e as HTMLElement).dataset.t!, x: r.x, y: r.y, w: r.width, h: r.height };
         }),
       );
-      const B = PNG.sync.read(await render(page, offset, true));
+      const B = await decode(await render(page, offset, true));
       const W = A.width;
       boxes.forEach((b, i) => {
         const size = SIZES[Math.floor(i / TOKENS.length) % 3];

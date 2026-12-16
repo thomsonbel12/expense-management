@@ -63,7 +63,7 @@ export default function CategoryManager({ categories }: { categories: SettingsCa
             onClick={() => setEditing("new")}
             className="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left font-semibold text-tim-text hover:bg-tim-soft"
           >
-            <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full border border-dashed border-tim">
+            <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full border border-dashed border-tim-text">
               <Plus size={20} strokeWidth={1.75} />
             </span>
             <span className="text-row">Thêm danh mục {kind === "expense" ? "chi" : "thu"}</span>

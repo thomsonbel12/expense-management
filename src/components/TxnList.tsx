@@ -71,9 +71,11 @@ export default function TxnList({
 
   return (
     <>
-      {groupByDay(rows).map((g) => (
-        <section key={g.date} aria-labelledby={`day-${g.date}`} className="glass-list mx-4 mt-4 overflow-hidden rounded-3xl first:mt-5">
-          <h2 id={`day-${g.date}`} className="px-4 pb-1 pt-3 text-body font-semibold text-muted">
+      {/* one glass panel for the whole list: one backdrop blur, not one per day */}
+      <div className="glass-list mx-4 mt-5 overflow-hidden rounded-3xl">
+      {groupByDay(rows).map((g, gi) => (
+        <section key={g.date} aria-labelledby={`day-${g.date}`}>
+          <h2 id={`day-${g.date}`} className={`px-4 pb-1 pt-3 text-body font-semibold text-muted ${gi > 0 ? "border-t border-line" : ""}`}>
             {dayLabel(g.date, today)}
           </h2>
           <ul>
@@ -143,6 +145,7 @@ export default function TxnList({
           </ul>
         </section>
       ))}
+      </div>
       {sheet && (
         <ConfirmCard
           key={sheet.key}

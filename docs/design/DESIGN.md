@@ -43,7 +43,7 @@ Three surfaces only, all tokens in `globals.css`. **Never invent another translu
 
 | Class | Fill (light / dark) | Blur | Use |
 |---|---|---|---|
-| `.glass` | `.28` white / `.32` navy | 8px | stat cards in the open middle (text and muted only) |
+| `.glass` | `.28` white / `.32` navy | 8px | reserved for open-sky panels without small text; currently unused (text and muted only) |
 | `.glass-strong` | `.38` / `.42` | 20px | floating and modal surfaces: nav pill, entry bar, sheets, login panel |
 | `.glass-list` | `.32` / `.40` | 8px | every panel with money or small text: lists, calendar, charts, debts, settings sections, cards |
 

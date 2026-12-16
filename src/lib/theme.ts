@@ -1,4 +1,3 @@
-import { useSyncExternalStore } from "react";
 import { TOKENS } from "./theme-tokens";
 
 export type ThemePref = "auto" | "light" | "dark";
@@ -50,19 +49,4 @@ export function watchSystem(mql: MediaQueryList, onChange: (dark: boolean) => vo
   const listener = (e: { matches: boolean }) => onChange(e.matches);
   mql.addEventListener("change", listener);
   return () => mql.removeEventListener("change", listener);
-}
-
-function subscribeTheme(onChange: () => void): () => void {
-  const observer = new MutationObserver(onChange);
-  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-  return () => observer.disconnect();
-}
-
-/** The theme on screen right now (follows the picker, the phone in "Tự động", other tabs). "light" while rendering on the server. */
-export function useTheme(): Theme {
-  return useSyncExternalStore(
-    subscribeTheme,
-    () => (document.documentElement.dataset.theme === "dark" ? "dark" : "light"),
-    () => "light",
-  );
 }

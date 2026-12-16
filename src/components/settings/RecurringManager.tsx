@@ -64,7 +64,7 @@ export default function RecurringManager({ items, categories }: { items: Setting
             onClick={() => setEditing("new")}
             className="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left font-semibold text-tim-text hover:bg-tim-soft"
           >
-            <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full border border-dashed border-tim">
+            <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full border border-dashed border-tim-text">
               <Plus size={20} strokeWidth={1.75} />
             </span>
             <span className="text-row">Thêm khoản cố định</span>
@@ -171,7 +171,7 @@ function RecurringSheet({
                 clear();
               }}
               className={`min-h-11 rounded-control border text-body font-semibold ${
-                kind === k ? "border-tim bg-tim-soft text-tim-text" : "border-line text-muted"
+                kind === k ? "border-tim-text bg-tim-soft text-tim-text" : "border-line text-muted"
               }`}
             >
               {k === "expense" ? "Khoản chi" : "Khoản thu"}
