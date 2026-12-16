@@ -29,14 +29,15 @@ function facts(r: BookRow): string {
   return [`gốc còn ${formatVndShort(r.principal)}`, interest, rate].filter(Boolean).join(", ");
 }
 
-function Rows({ rows, closed = false }: { rows: BookRow[]; closed?: boolean }) {
+/** `panel`: its own glass panel; otherwise it sits inside a panel that already is one. */
+function Rows({ rows, closed = false, panel = true }: { rows: BookRow[]; closed?: boolean; panel?: boolean }) {
   return (
-    <ul className="mx-4 overflow-hidden rounded-card bg-card">
+    <ul className={panel ? "glass-list mx-4 overflow-hidden rounded-panel" : "overflow-hidden"}>
       {rows.map((r) => (
         <li key={r.id} className="border-b border-line last:border-b-0">
           <Link
             href={`/so-no/${r.id}`}
-            className="flex min-h-14 items-center gap-3 px-4 py-2.5 hover:bg-giay focus-visible:-outline-offset-2"
+            className="flex min-h-14 items-center gap-3 px-4 py-2.5 hover:bg-tim-soft focus-visible:-outline-offset-2"
           >
             <span className="min-w-0 flex-1">
               <span className="block truncate text-row font-medium text-ink">{r.person}</span>
@@ -62,7 +63,7 @@ export default function DebtBook({ data }: { data: BookData }) {
 
   return (
     <>
-      <div role="tablist" aria-label="Loại khoản nợ" className="mx-4 mt-5 flex rounded-control bg-line/50 p-1">
+      <div role="tablist" aria-label="Loại khoản nợ" className="glass-list mx-4 mt-5 flex rounded-[20px] p-1">
         {TABS.map((t) => (
           <button
             key={t.value}
@@ -72,7 +73,7 @@ export default function DebtBook({ data }: { data: BookData }) {
             aria-selected={tab === t.value}
             aria-controls={`${id}-panel`}
             onClick={() => setTab(t.value)}
-            className={`min-h-11 flex-1 rounded-[9px] text-body font-semibold transition-colors ${tab === t.value ? "bg-card text-tim-text shadow-sm" : "text-muted hover:text-ink"}`}
+            className={`min-h-11 flex-1 rounded-control text-body font-semibold transition-colors ${tab === t.value ? "bg-card text-tim-text shadow-sm" : "text-muted hover:text-ink"}`}
           >
             {t.label}
             <span className="ml-1.5 text-caption font-medium tabular-nums">
@@ -86,7 +87,7 @@ export default function DebtBook({ data }: { data: BookData }) {
         {open.length > 0 ? (
           <Rows rows={open} />
         ) : (
-          <p className="px-5 text-body text-muted">
+          <p className="glass-list mx-4 rounded-[20px] px-4 py-3 text-body text-muted">
             {tab === "lent"
               ? "Chưa ai đang nợ bạn. Gõ thử “cho Tuấn mượn 2tr” ở trang chính."
               : "Bạn chưa mượn ai. Gõ thử “mượn Lan 1tr” ở trang chính."}
@@ -94,19 +95,19 @@ export default function DebtBook({ data }: { data: BookData }) {
         )}
 
         {closed.length > 0 && (
-          <details className="group mt-5">
-            <summary className="mx-4 flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-control px-1 text-body font-semibold text-muted [&::-webkit-details-marker]:hidden">
+          <details className="glass-list group mx-4 mt-5 overflow-hidden rounded-panel">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-control px-4 text-body font-semibold text-muted [&::-webkit-details-marker]:hidden">
               <ChevronDown aria-hidden size={18} className="transition-transform group-open:rotate-180" />
               Đã xong ({closed.length})
             </summary>
-            <div className="mt-2">
-              <Rows rows={closed} closed />
+            <div className="border-t border-line">
+              <Rows rows={closed} closed panel={false} />
             </div>
           </details>
         )}
       </div>
 
-      <dl className="mx-4 mt-6 space-y-2 rounded-card border border-line bg-card px-4 py-3">
+      <dl className="glass-list mx-4 mt-6 space-y-2 rounded-[20px] px-4 py-3">
         <div className="flex items-baseline justify-between gap-3">
           <dt className="text-body text-muted">Tổng người khác nợ mình</dt>
           <dd><Money amount={data.totalOwedToMe} kind="debt" /></dd>
@@ -122,7 +123,7 @@ export default function DebtBook({ data }: { data: BookData }) {
 
 function EmptyBook() {
   return (
-    <section className="px-5 pt-8">
+    <section className="glass-list mx-4 mt-6 rounded-panel px-5 py-6">
       <svg
         aria-hidden
         viewBox="0 0 128 96"

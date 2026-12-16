@@ -37,7 +37,7 @@ export default function BudgetBar({ spent, budget }: { spent: number; budget: nu
             <span className="font-semibold tabular-nums">{percent}%</span> ngân sách {formatVnd(budget)}
           </p>
         )}
-        <p className="tabular-nums text-muted">
+        <p className="whitespace-nowrap tabular-nums text-muted">
           {left >= 0 ? `Còn ${formatVnd(left)}` : `Vượt ${formatVnd(-left)}`}
         </p>
       </div>

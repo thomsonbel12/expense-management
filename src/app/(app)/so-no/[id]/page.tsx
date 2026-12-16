@@ -33,7 +33,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         amountLabel={snap.status === "closed" ? "Đã xong" : "Còn nợ tính đến hôm nay"}
       />
 
-      <section aria-label="Điều khoản" className="mx-4 mt-5 rounded-card bg-card px-4 py-3">
+      <section aria-label="Điều khoản" className="glass-list mx-4 mt-5 rounded-panel px-4 py-3">
         <p className="text-body text-ink">
           {lent ? `Cho ${debt.person} mượn` : `Mượn ${debt.person}`} {formatVnd(debt.terms.principal)} từ {dmy(debt.terms.startDate)}, {rate}.
         </p>
@@ -63,14 +63,14 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         terms={{ principal: debt.terms.principal, ratePercent: debt.terms.rateBp / 100, startDate: debt.terms.startDate, note: debt.note }}
       />
 
-      <section aria-labelledby="history" className="mt-6">
-        <h2 id="history" className="px-5 text-body font-semibold text-muted">
+      <section aria-labelledby="history" className="glass-list mx-4 mt-6 overflow-hidden rounded-panel">
+        <h2 id="history" className="px-4 pb-1 pt-3 text-body font-semibold text-muted">
           Lịch sử
         </h2>
         {history.length === 0 ? (
-          <p className="mx-5 mt-2 text-body text-muted">Chưa có lần trả nào.</p>
+          <p className="px-4 pb-3 text-body text-muted">Chưa có lần trả nào.</p>
         ) : (
-          <ul className="mx-4 mt-2 overflow-hidden rounded-card bg-card">
+          <ul>
             {history.map((e) => (
               <li key={e.id} className="flex min-h-14 items-center gap-3 border-b border-line px-4 py-2.5 last:border-b-0">
                 <span className="min-w-0 flex-1">

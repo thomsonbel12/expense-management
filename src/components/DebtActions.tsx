@@ -105,7 +105,7 @@ export default function DebtActions(p: DebtActionsProps) {
           </Button>
         </div>
       )}
-      <div className="flex flex-wrap gap-x-2">
+      <div className="glass-list flex flex-wrap gap-x-2 rounded-[20px] p-1">
         {p.hasEvents ? (
           <button
             type="button"
@@ -133,9 +133,11 @@ export default function DebtActions(p: DebtActionsProps) {
           {armed === "debt" ? "Bấm lần nữa để xoá cả khoản" : "Xoá cả khoản nợ"}
         </button>
       </div>
-      <p role="alert" className="min-h-[1.375rem] text-body font-medium text-ra-warn">
-        {direct.error ?? del.error}
-      </p>
+      {(direct.error ?? del.error) && (
+        <p role="alert" className="rounded-control bg-card px-3 py-2 text-body font-medium text-ra-warn">
+          {direct.error ?? del.error}
+        </p>
+      )}
 
       {sheet === "pay" && <PaySheet {...p} onClose={() => setSheet(null)} onDone={done} />}
       {sheet === "waive" && <WaiveSheet {...p} onClose={() => setSheet(null)} onDone={done} />}

@@ -36,7 +36,7 @@ export default function BudgetForm({ budget }: { budget: number | null }) {
   }
 
   return (
-    <form onSubmit={submit} noValidate className="mx-4 rounded-card bg-card px-4 pb-3 pt-4">
+    <form onSubmit={submit} noValidate className="px-4">
       <label htmlFor={id} className="mb-1.5 block text-caption font-medium text-muted">
         Số tiền tối đa muốn chi mỗi tháng
       </label>

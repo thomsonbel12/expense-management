@@ -1,7 +1,6 @@
-import Link from "next/link";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { CategoryOption } from "@/components/ConfirmCard";
 import MonthGrid from "@/components/MonthGrid";
+import MonthStrip from "@/components/MonthStrip";
 import TxnList, { type TxnRow } from "@/components/TxnList";
 import ScreenHeader from "@/components/ui/ScreenHeader";
 import { requireUser } from "@/lib/auth/session";
@@ -14,12 +13,6 @@ import { formatVndShort } from "@/lib/money";
 import { dueDate } from "@/lib/recurring";
 import { monthSummary } from "@/lib/summary";
 import { createServerSupabase } from "@/lib/supabase/server";
-
-function shiftMonth(month: string, n: number): string {
-  const [y, m] = month.split("-").map(Number);
-  const d = new Date(Date.UTC(y, m - 1 + n, 1));
-  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
-}
 
 function peopleLine(label: string, rows: BookRow[]): string | null {
   if (rows.length === 0) return null;
@@ -87,36 +80,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
   const book = bookView(debts, today);
   const debtLines = [peopleLine("Đang cho mượn", book.lent), peopleLine("Đang mượn", book.borrowed)].filter(Boolean);
   const year = month.slice(0, 4);
-  const navClass =
-    "grid size-11 place-items-center rounded-control text-tim-text hover:bg-tim-soft focus-visible:outline-2";
 
   return (
     <>
       <ScreenHeader title={`Tháng ${Number(month.slice(5, 7))}, ${year}`}>
-        <div className="flex items-center justify-between gap-3">
-          <dl className="grid flex-1 grid-cols-3 gap-2">
-            <div>
-              <dt className="text-caption text-muted">Vào</dt>
-              <dd className="text-row font-semibold tabular-nums text-vao">{formatVndShort(summary.income)}</dd>
-            </div>
-            <div>
-              <dt className="text-caption text-muted">Ra</dt>
-              <dd className="text-row font-semibold tabular-nums text-ink">{formatVndShort(summary.expense)}</dd>
-            </div>
-            <div>
-              <dt className="text-caption text-muted">Còn</dt>
-              <dd className="text-row font-semibold tabular-nums text-ink">{formatVndShort(summary.net)}</dd>
-            </div>
-          </dl>
-          <nav aria-label="Chuyển tháng" className="-mr-2 flex">
-            <Link href={`/lich?m=${shiftMonth(month, -1)}`} aria-label="Tháng trước" className={navClass}>
-              <ChevronLeft aria-hidden size={22} />
-            </Link>
-            <Link href={`/lich?m=${shiftMonth(month, 1)}`} aria-label="Tháng sau" className={navClass}>
-              <ChevronRight aria-hidden size={22} />
-            </Link>
-          </nav>
-        </div>
+        <MonthStrip path="/lich" month={month} summary={summary} />
       </ScreenHeader>
 
       <MonthGrid month={month} weeks={weeks} selected={selected} today={today} />
@@ -127,11 +95,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
         (dayRows.length > 0 ? (
           <TxnList rows={dayRows} categories={categories} today={today} />
         ) : (
-          <p className="mx-5 mt-5 text-body text-muted">Không có khoản nào ngày {selected.slice(8)}/{selected.slice(5, 7)}.</p>
+          <p className="glass-list mx-4 mt-4 rounded-[20px] px-4 py-3 text-body text-muted">Không có khoản nào ngày {selected.slice(8)}/{selected.slice(5, 7)}.</p>
         ))}
 
       {debtLines.length > 0 && (
-        <section aria-label="Sổ nợ đang mở" className="mx-5 mt-6 space-y-1 border-t border-line pt-4">
+        <section aria-label="Sổ nợ đang mở" className="glass-list mx-4 mt-4 space-y-1 rounded-[20px] px-4 py-3">
           {debtLines.map((l) => (
             <p key={l} className="text-body text-ink">
               {l}
@@ -139,15 +107,14 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
           ))}
         </section>
       )}
-      <div aria-hidden className="h-24" />
     </>
   );
 }
 
-/** A calendar page with a pencil mark: 1.5px ink strokes, one tim accent. */
+/** A calendar page with a pencil mark: 1.5px ink strokes, one tim accent, on a glass panel. */
 function EmptyMonth() {
   return (
-    <section className="px-5 pt-6">
+    <section className="glass-list mx-4 mt-4 rounded-panel px-5 py-6">
       <svg
         aria-hidden
         viewBox="0 0 128 96"

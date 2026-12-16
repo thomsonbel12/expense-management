@@ -28,8 +28,8 @@ export default function RecurringManager({ items, categories }: { items: Setting
   const byId = new Map(categories.map((c) => [c.id, c]));
 
   return (
-    <div className="mx-4">
-      <ul className="overflow-hidden rounded-card bg-card">
+    <div>
+      <ul className="border-t border-line">
         {items.length === 0 && (
           <li className="border-b border-line px-4 py-4 text-body text-muted">
             Chưa có khoản nào. Thêm tiền nhà, lương hay tiền điện để được nhắc ghi mỗi tháng.
@@ -43,7 +43,7 @@ export default function RecurringManager({ items, categories }: { items: Setting
               <button
                 type="button"
                 onClick={() => setEditing(i)}
-                className={`flex min-h-16 min-w-0 flex-1 items-center gap-3 py-2 pl-4 pr-2 text-left hover:bg-giay ${i.active ? "" : "opacity-55"}`}
+                className={`flex min-h-16 min-w-0 flex-1 items-center gap-3 py-2 pl-4 pr-2 text-left hover:bg-tim-soft ${i.active ? "" : "opacity-55"}`}
               >
                 <CategoryIcon systemKey={cat?.systemKey ?? null} name={catName} />
                 <span className="min-w-0 flex-1">
@@ -101,7 +101,7 @@ function ActiveSwitch({ item, label }: { item: SettingsRecurring; label: string 
         }}
         className="flex min-h-11 min-w-11 items-center justify-center rounded-full disabled:opacity-60"
       >
-        <span aria-hidden className={`flex h-6 w-10 items-center rounded-full p-0.5 transition-colors ${on ? "bg-tim" : "bg-line"}`}>
+        <span aria-hidden className={`flex h-6 w-10 items-center rounded-full p-0.5 transition-colors ${on ? "bg-tim" : "border border-muted bg-line"}`}>
           <span className={`size-5 rounded-full bg-card shadow-sm transition-transform ${on ? "translate-x-4" : ""}`} />
         </span>
       </button>
@@ -221,7 +221,7 @@ function RecurringSheet({
                 return res;
               });
             }}
-            className="mt-3 min-h-11 w-full rounded-control px-3 text-body font-semibold text-ra-warn hover:bg-ra-warn/10 disabled:opacity-60"
+            className="mt-3 min-h-11 w-full rounded-control bg-card px-3 text-body font-semibold text-ra-warn hover:bg-ra-warn/10 disabled:opacity-60"
           >
             {del.pending ? "Đang xoá…" : armed ? "Bấm lần nữa để xoá khoản này" : "Xoá khoản cố định"}
           </button>

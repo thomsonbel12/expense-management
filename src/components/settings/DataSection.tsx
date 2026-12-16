@@ -9,7 +9,7 @@ import { restoreFromFile } from "@/app/(app)/cai-dat/actions";
 import { MAX_RESTORE_BYTES, RESTORE_TOO_BIG } from "@/lib/restore-limit";
 import { useSettingsAction } from "./shared";
 
-const rowCls = "flex min-h-16 w-full items-center gap-3 px-4 py-2 text-left hover:bg-giay";
+const rowCls = "flex min-h-16 w-full items-center gap-3 px-4 py-2 text-left hover:bg-tim-soft";
 
 function RowIcon({ children }: { children: React.ReactNode }) {
   return (
@@ -60,8 +60,8 @@ export default function DataSection() {
   }
 
   return (
-    <div className="mx-4">
-      <ul className="overflow-hidden rounded-card bg-card">
+    <div>
+      <ul className="border-t border-line">
         <li className="border-b border-line">
           <a href="/api/export?format=json" download className={rowCls}>
             <RowIcon>
@@ -88,7 +88,7 @@ export default function DataSection() {
           <input ref={input} type="file" accept="application/json,.json" onChange={pick} className="sr-only" tabIndex={-1} aria-hidden />
         </li>
       </ul>
-      <p role="status" className={`mt-2 min-h-[1.375rem] px-1 text-body font-medium ${pickError || restore.error ? "text-ra-warn" : "text-vao"}`}>
+      <p role="status" className={`mx-4 mt-3 min-h-[1.375rem] text-body font-medium ${pickError || restore.error ? "text-ra-warn" : "text-vao"}`}>
         {file ? null : (pickError ?? restore.error ?? notice)}
       </p>
 

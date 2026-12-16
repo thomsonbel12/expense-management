@@ -26,7 +26,7 @@ export default function ScreenHeader({
   return (
     <header className="px-6 pb-4 pt-[calc(1.5rem+env(safe-area-inset-top))]">
       {back && (
-        <Link href={back.href} className="hero-chip -ml-3 -mt-2 mb-1 inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-body font-medium text-tim-text">
+        <Link href={back.href} className="hero-chip -ml-2 -mt-2 mb-1 inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-body font-medium text-tim-text">
           <ChevronLeft aria-hidden size={18} />
           {back.label}
         </Link>

@@ -2,6 +2,8 @@
 
 import { useEffect } from "react";
 import ErrorScreen from "@/components/ErrorScreen";
+import ThemeScript from "@/components/ThemeScript";
+import ThemeSync from "@/components/ThemeSync";
 import "./globals.css";
 
 /** Replaces the root layout when even it fails: needs its own <html> and <body>. */
@@ -10,11 +12,16 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
     console.error(error);
   }, [error]);
   return (
-    <html lang="vi">
+    <html lang="vi" suppressHydrationWarning>
+      <head>
+        <ThemeScript />
+      </head>
       <body className="font-sans antialiased">
-        <main className="mx-auto min-h-dvh max-w-[480px] bg-giay">
+        <main className="mx-auto min-h-dvh max-w-[480px]">
           <ErrorScreen reset={reset} />
         </main>
+        {/* this <html> is rendered by React, which drops the attribute the head script set: apply it again */}
+        <ThemeSync />
       </body>
     </html>
   );

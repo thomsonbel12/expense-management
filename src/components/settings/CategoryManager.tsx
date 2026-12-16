@@ -23,8 +23,8 @@ export default function CategoryManager({ categories }: { categories: SettingsCa
   const list = categories.filter((c) => c.kind === kind);
 
   return (
-    <div className="mx-4">
-      <div role="group" aria-label="Loại danh mục" className="flex gap-2">
+    <div>
+      <div role="group" className="mx-4 flex gap-2" aria-label="Loại danh mục">
         {TABS.map((t) => (
           <button
             key={t.kind}
@@ -39,14 +39,14 @@ export default function CategoryManager({ categories }: { categories: SettingsCa
           </button>
         ))}
       </div>
-      <ul className="mt-3 overflow-hidden rounded-card bg-card">
+      <ul className="mt-3 border-t border-line">
         {list.map((c) => (
           <li key={c.id} className="border-b border-line">
             <button
               type="button"
               onClick={() => setEditing(c)}
               aria-label={c.systemKey ? `Đổi tên ${c.name}` : `Sửa ${c.name}`}
-              className="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left hover:bg-giay"
+              className="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left hover:bg-tim-soft"
             >
               <CategoryIcon systemKey={c.systemKey} name={c.name} />
               <span className="min-w-0 flex-1">
@@ -166,7 +166,7 @@ function EditSheet({ category, onClose }: { category: SettingsCategory; onClose:
                 return res;
               });
             }}
-            className="mt-3 min-h-11 w-full rounded-control px-3 text-body font-semibold text-ra-warn hover:bg-ra-warn/10 disabled:opacity-60"
+            className="mt-3 min-h-11 w-full rounded-control bg-card px-3 text-body font-semibold text-ra-warn hover:bg-ra-warn/10 disabled:opacity-60"
           >
             {del.pending ? "Đang xoá…" : armed ? "Bấm lần nữa để xoá danh mục này" : "Xoá danh mục"}
           </button>

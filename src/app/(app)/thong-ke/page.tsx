@@ -1,12 +1,10 @@
-import Link from "next/link";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import CategoryChart from "@/components/CategoryChart";
 import MonthsChart from "@/components/MonthsChart";
+import MonthStrip from "@/components/MonthStrip";
 import ScreenHeader from "@/components/ui/ScreenHeader";
 import { requireUser } from "@/lib/auth/session";
 import { lastDayOfMonth, monthOf, monthParam, todayVN } from "@/lib/dates";
-import { formatVndShort } from "@/lib/money";
-import { categoryShares, expenseInsight, lastMonths, shiftMonth } from "@/lib/stats";
+import { categoryShares, expenseInsight, lastMonths } from "@/lib/stats";
 import { monthlyTotals, monthSummary, type Txn } from "@/lib/summary";
 import { readAll } from "@/lib/db/read-all";
 import { createServerSupabase } from "@/lib/supabase/server";
@@ -55,45 +53,21 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
     return { id: s.categoryId, name: c?.name ?? "Khác", systemKey: c?.system_key ?? null, amount: s.amount, percent: s.percent };
   });
   const isEmpty = !Object.keys(summary.byDay).length;
-  const navClass = "grid size-11 place-items-center rounded-control text-tim-text hover:bg-tim-soft focus-visible:outline-2";
 
   return (
     <>
       <ScreenHeader title={`Tháng ${Number(month.slice(5, 7))}, ${month.slice(0, 4)}`}>
-        <div className="flex items-center justify-between gap-3">
-          <dl className="grid flex-1 grid-cols-3 gap-2">
-            <div>
-              <dt className="text-caption text-muted">Vào</dt>
-              <dd className="text-row font-semibold tabular-nums text-vao">{formatVndShort(summary.income)}</dd>
-            </div>
-            <div>
-              <dt className="text-caption text-muted">Ra</dt>
-              <dd className="text-row font-semibold tabular-nums text-ink">{formatVndShort(summary.expense)}</dd>
-            </div>
-            <div>
-              <dt className="text-caption text-muted">Còn</dt>
-              <dd className="text-row font-semibold tabular-nums text-ink">{formatVndShort(summary.net)}</dd>
-            </div>
-          </dl>
-          <nav aria-label="Chuyển tháng" className="-mr-2 flex">
-            <Link href={`/thong-ke?m=${shiftMonth(month, -1)}`} aria-label="Tháng trước" className={navClass}>
-              <ChevronLeft aria-hidden size={22} />
-            </Link>
-            <Link href={`/thong-ke?m=${shiftMonth(month, 1)}`} aria-label="Tháng sau" className={navClass}>
-              <ChevronRight aria-hidden size={22} />
-            </Link>
-          </nav>
-        </div>
+        <MonthStrip path="/thong-ke" month={month} summary={summary} />
       </ScreenHeader>
 
-      <div className="space-y-8 px-5 pt-6">
-        {insight && <p className="rounded-card bg-tim-soft px-4 py-3 text-body text-ink">{insight}</p>}
+      <div className="space-y-4 px-4 pt-2">
+        {insight && <p className="glass-list rounded-[20px] px-4 py-3 text-body text-ink">{insight}</p>}
 
         {isEmpty ? (
           <EmptyMonth />
         ) : (
           bars.length > 0 && (
-            <section aria-labelledby="by-cat">
+            <section aria-labelledby="by-cat" className="glass-list rounded-panel px-4 pb-1 pt-4">
               <h2 id="by-cat" className="mb-1 text-section font-semibold">
                 Chi theo nhóm
               </h2>
@@ -102,7 +76,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
           )
         )}
 
-        <section aria-labelledby="six">
+        <section aria-labelledby="six" className="glass-list rounded-panel px-4 py-4">
           <h2 id="six" className="mb-3 text-section font-semibold">
             6 tháng gần nhất
           </h2>
@@ -113,10 +87,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
   );
 }
 
-/** Three bars, one with a pencil-purple accent: 1.5px ink strokes. */
+/** Three bars, one with a pencil-purple accent: 1.5px ink strokes, on a glass panel. */
 function EmptyMonth() {
   return (
-    <section>
+    <section className="glass-list rounded-panel px-5 py-6">
       <svg aria-hidden viewBox="0 0 128 96" className="h-24 w-auto text-ink" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
         <path d="M14 84h100" />
         <rect x="26" y="52" width="20" height="32" rx="3" />

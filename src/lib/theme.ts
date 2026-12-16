@@ -1,8 +1,10 @@
+import { useSyncExternalStore } from "react";
 import { TOKENS } from "./theme-tokens";
 
 export type ThemePref = "auto" | "light" | "dark";
 export type Theme = "light" | "dark";
-export const THEME_KEY = "vhy-theme";
+export { THEME_INIT_SCRIPT, THEME_KEY } from "./theme-script";
+import { THEME_KEY } from "./theme-script";
 
 const PREFS: readonly string[] = ["auto", "light", "dark"];
 
@@ -50,5 +52,17 @@ export function watchSystem(mql: MediaQueryList, onChange: (dark: boolean) => vo
   return () => mql.removeEventListener("change", listener);
 }
 
-/** Runs in <head> before first paint; self-contained (cannot import anything). */
-export const THEME_INIT_SCRIPT = `(function(){try{var p=null;try{p=localStorage.getItem(${JSON.stringify(THEME_KEY)})}catch(e){}var t=p==="light"||p==="dark"?p:(window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");var d=document.documentElement;d.dataset.theme=t;d.style.colorScheme=t}catch(e){}})();`;
+function subscribeTheme(onChange: () => void): () => void {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  return () => observer.disconnect();
+}
+
+/** The theme on screen right now (follows the picker, the phone in "Tự động", other tabs). "light" while rendering on the server. */
+export function useTheme(): Theme {
+  return useSyncExternalStore(
+    subscribeTheme,
+    () => (document.documentElement.dataset.theme === "dark" ? "dark" : "light"),
+    () => "light",
+  );
+}

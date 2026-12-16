@@ -46,7 +46,7 @@ export default async function Page() {
     <>
       <ScreenHeader title="Cài đặt">
         {user.isDemo && (
-          <p className="text-body text-muted">Bạn đang dùng thử. Dữ liệu mẫu tự quay về như cũ mỗi ngày.</p>
+          <p className="glass-list rounded-[20px] px-4 py-3 text-body text-muted">Bạn đang dùng thử. Dữ liệu mẫu tự quay về như cũ mỗi ngày.</p>
         )}
       </ScreenHeader>
 
@@ -72,10 +72,10 @@ export default async function Page() {
         </Section>
       )}
 
-      <form action={signOut} className="mx-4 mt-10 mb-4">
+      <form action={signOut} className="mx-4 mt-4 mb-4">
         <button
           type="submit"
-          className="flex min-h-12 w-full items-center justify-center gap-2 rounded-control border border-line bg-card text-body font-semibold text-ink hover:bg-tim-soft"
+          className="flex min-h-12 w-full items-center justify-center gap-2 glass-list rounded-[20px] text-body font-semibold text-ink hover:bg-tim-soft"
         >
           <LogOut aria-hidden size={18} />
           Đăng xuất
