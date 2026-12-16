@@ -505,7 +505,7 @@ function ReceiptPreview({ txnId }: { txnId: string }) {
         >
           {/* a signed, expiring storage URL: next/image would cache it under its own key */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={state.url} alt="" className="size-16 shrink-0 rounded-control border border-line object-cover" />
+          <img src={state.url} alt="" className="size-16 shrink-0 rounded-control border border-line object-cover object-top" />
           <ReceiptText aria-hidden size={18} />
           Xem hoá đơn
         </a>
