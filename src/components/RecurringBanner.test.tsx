@@ -30,6 +30,6 @@ describe("RecurringBanner", () => {
     render(<RecurringBanner items={[item]} today="2026-12-16" />);
     fireEvent.click(screen.getByRole("button", { name: "Ghi" }));
     await waitFor(() => expect(screen.getByRole("alert").textContent).toBe(SAVE_UNSURE));
-    expect(screen.getByRole("button", { name: "Ghi" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Ghi" })).toBeTruthy();
   });
 });

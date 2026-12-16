@@ -59,7 +59,9 @@ describe("ConfirmCard network failures", () => {
     await waitFor(() => expect(screen.getByRole("alert").textContent).toBe(SAVE_UNSURE));
     expect(onClose).not.toHaveBeenCalled();
     // after an unsure save, cancelling must not delete the photo the saved row may point at
-    fireEvent.click(screen.getByRole("button", { name: "Huỷ" }));
+    const cancel = screen.getByRole("button", { name: "Huỷ" }) as HTMLButtonElement;
+    await waitFor(() => expect(cancel.disabled).toBe(false));
+    fireEvent.click(cancel);
     expect(onClose).toHaveBeenCalledWith({ saved: false, unsure: true });
   });
 
