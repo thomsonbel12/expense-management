@@ -14,6 +14,7 @@ import { consumeQuota, QuotaExceededError } from "@/lib/ai/quota";
 import { isAcceptableReceipt, MAX_RECEIPT_BYTES } from "@/lib/image/receipt";
 import type { ParseContext, ParseInput, ParsedEntry } from "@/lib/ai/schema";
 import {
+  assertNotAfterToday,
   EntryError,
   normalizePerson,
   planCommit,
@@ -181,6 +182,7 @@ export async function commitEntry(
   const supabase = await createServerSupabase();
   let plan;
   try {
+    if (valid.type === "debt_payment") assertNotAfterToday(valid.date, todayVN());
     const [debts, cats] =
       valid.type === "debt_payment"
         ? await Promise.all([loadDebts(supabase), interestCategoryIds(supabase)])

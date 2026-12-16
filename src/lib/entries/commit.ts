@@ -105,12 +105,19 @@ export type CommitPlan = {
 };
 
 export class EntryError extends Error {
-  code: "NO_DEBT";
-  constructor(code: "NO_DEBT", message: string) {
+  code: "NO_DEBT" | "FUTURE_DATE";
+  constructor(code: "NO_DEBT" | "FUTURE_DATE", message: string) {
     super(message);
     this.name = "EntryError";
     this.code = code;
   }
+}
+
+export const FUTURE_DATE_MESSAGE = "Ngày này chưa tới, bạn chọn hôm nay hoặc trước đó nhé";
+
+/** Debt payments and waivers happen on a real day: never after today (Vietnam time). */
+export function assertNotAfterToday(date: string, today: string): void {
+  if (date > today) throw new EntryError("FUTURE_DATE", FUTURE_DATE_MESSAGE);
 }
 
 /** Name key for matching debt people: case-, diacritic- and spacing-insensitive. */

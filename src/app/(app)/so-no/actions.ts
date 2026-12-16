@@ -8,7 +8,8 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import type { Database, Json } from "@/lib/db/types";
 import { DebtError } from "@/lib/debt/debt";
 import { interestCategoryIds, loadDebts, type StoredDebt } from "@/lib/debt/loadDebts";
-import { EntryError, planCommit, planWaiver, type CommitPlan } from "@/lib/entries/commit";
+import { assertNotAfterToday, EntryError, planCommit, planWaiver, type CommitPlan } from "@/lib/entries/commit";
+import { todayVN } from "@/lib/dates";
 
 type Db = SupabaseClient<Database>;
 export type DebtResult = { ok: true } | { ok: false; error: string; owed?: number };
@@ -55,6 +56,7 @@ export async function recordPayment(debtId: string, amountVnd: number, date: str
   const v = parsed.data;
   const supabase = await createServerSupabase();
   try {
+    assertNotAfterToday(v.date, todayVN());
     const debt = await findDebt(supabase, v.debtId);
     if (!debt) return { ok: false, error: NOT_FOUND };
     const plan = planCommit(
@@ -83,6 +85,7 @@ export async function waive(
   const v = parsed.data;
   const supabase = await createServerSupabase();
   try {
+    assertNotAfterToday(v.date, todayVN());
     const debt = await findDebt(supabase, v.debtId);
     if (!debt) return { ok: false, error: NOT_FOUND };
     return await commit(supabase, planWaiver(debt, v.date, v.amounts, v.noteText));

@@ -206,7 +206,7 @@ function PaySheet({ debtId, person, direction, today, minDate, totalOwed, onClos
         <div className="flex gap-3">
           <div className="w-40 shrink-0">
             <Field label="Ngày" htmlFor={`${id}-d`}>
-              <input id={`${id}-d`} type="date" min={minDate} value={date} onChange={(e) => setDate(e.target.value)} className={inputCls} />
+              <input id={`${id}-d`} type="date" min={minDate} max={today} value={date} onChange={(e) => setDate(e.target.value)} className={inputCls} />
             </Field>
           </div>
           <div className="min-w-0 flex-1">
@@ -255,7 +255,7 @@ function WaiveSheet({ debtId, today, minDate, principal, interest, onClose, onDo
         <div className="flex gap-3">
           <div className="w-40 shrink-0">
             <Field label="Ngày" htmlFor={`${id}-d`}>
-              <input id={`${id}-d`} type="date" min={minDate} value={date} onChange={(e) => setDate(e.target.value)} className={inputCls} />
+              <input id={`${id}-d`} type="date" min={minDate} max={today} value={date} onChange={(e) => setDate(e.target.value)} className={inputCls} />
             </Field>
           </div>
           <div className="min-w-0 flex-1">

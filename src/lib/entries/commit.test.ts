@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DebtError } from "@/lib/debt/debt";
-import { EntryError, normalizePerson, planCommit, type OpenDebt } from "./commit";
+import { assertNotAfterToday, EntryError, FUTURE_DATE_MESSAGE, normalizePerson, planCommit, type OpenDebt } from "./commit";
 
 const cats = { lai_cho_muon: "cat-lai-cho-muon", lai_di_vay: "cat-lai-di-vay" };
 
@@ -227,5 +227,24 @@ describe("normalizePerson", () => {
     expect(normalizePerson("  Tuấn ")).toBe("tuan");
     expect(normalizePerson("ĐỨC  Anh")).toBe("duc anh");
     expect(normalizePerson("đức anh")).toBe(normalizePerson("Duc Anh"));
+  });
+});
+
+describe("assertNotAfterToday", () => {
+  it("allows today and earlier", () => {
+    expect(() => assertNotAfterToday("2026-12-16", "2026-12-16")).not.toThrow();
+    expect(() => assertNotAfterToday("2026-01-01", "2026-12-16")).not.toThrow();
+  });
+  it("refuses a date after today with a Vietnamese message", () => {
+    let caught: unknown;
+    try {
+      assertNotAfterToday("2026-12-17", "2026-12-16");
+    } catch (e) {
+      caught = e;
+    }
+    expect(caught).toBeInstanceOf(EntryError);
+    expect((caught as EntryError).code).toBe("FUTURE_DATE");
+    expect((caught as EntryError).message).toBe(FUTURE_DATE_MESSAGE);
+    expect(FUTURE_DATE_MESSAGE).toBe("Ngày này chưa tới, bạn chọn hôm nay hoặc trước đó nhé");
   });
 });
