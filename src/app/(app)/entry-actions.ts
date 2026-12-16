@@ -11,6 +11,7 @@ import { DebtError, snapshot } from "@/lib/debt/debt";
 import { interestCategoryIds, loadDebts } from "@/lib/debt/loadDebts";
 import { getEntryParser } from "@/lib/ai/parse";
 import { consumeQuota, QuotaExceededError } from "@/lib/ai/quota";
+import { isAcceptableReceipt, MAX_RECEIPT_BYTES } from "@/lib/image/receipt";
 import type { ParseContext, ParseInput, ParsedEntry } from "@/lib/ai/schema";
 import {
   EntryError,
@@ -116,7 +117,13 @@ export async function interpretReceipt(
     console.error("download receipt", error);
     return { ok: false, error: "AI_ERROR", receiptPath };
   }
-  const base64 = Buffer.from(await blob.arrayBuffer()).toString("base64");
+  // checked before anything is read into memory or sent to the AI
+  const bytes = blob.size <= MAX_RECEIPT_BYTES ? new Uint8Array(await blob.arrayBuffer()) : null;
+  if (!bytes || !isAcceptableReceipt(bytes)) {
+    console.error("receipt refused", { size: blob.size, type: blob.type });
+    return { ok: false, error: "AI_ERROR", receiptPath };
+  }
+  const base64 = Buffer.from(bytes).toString("base64");
   const result = await interpret({ image: { base64, mediaType: "image/jpeg" } });
   return { ...result, receiptPath };
 }
