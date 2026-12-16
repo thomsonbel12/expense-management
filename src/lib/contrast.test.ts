@@ -1,4 +1,6 @@
+// @vitest-environment node
 import { readFileSync } from "node:fs";
+import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import { contrastRatio, filterBackdrop, over } from "./contrast";
 import { TOKENS } from "./theme-tokens";
@@ -25,73 +27,109 @@ describe("contrast helpers", () => {
   });
 });
 
-// Colors sampled from the real art (public/scenes/*.webp, 576x1024) with PIL after a 12px gaussian
-// blur (frosted glass averages what is behind it). Per region: the lightest and darkest blurred pixel,
-// and the 2nd/98th percentile of the sharp pixels in "raw" (small stars and flowers; hero text is
-// checked against these too). Regions, in art pixels:
+// The panel pairs are measured on the real art, not on a table of sampled colors: panelPixels() decodes
+// public/scenes/*.webp (576x1024), blurs it like the backdrop does (8px css on .glass/.glass-list, 20px on
+// .glass-strong; one art pixel is about .82 css px at 390x844), applies the exact CSS saturate() and
+// brightness() to every pixel (not monotone for warm hues, so the extremes are taken AFTER filtering), then
+// the translucent fill, then the sheen and glow at full strength everywhere (worst case), and returns the
+// lightest and darkest luminance of the result. The text-shadow halo is NOT counted for any pair: it
+// measured at only ~.1-.4 effective coverage, so it is a bonus, not a proof.
+// Regions, in art pixels:
 //   hero  = x 71-400, y 49-279     (title and amount, about y 40-230 of an 844px phone, left side)
 //   mid   = x 120-456, y 360-720   (the open middle that glass cards sit on)
 //   body  = x 0-576,  y 279-1024   (everything below the hero: lists, entry bar, nav, sheets)
-// The hero also has its true min/max pixel (trueLightest/trueDarkest, found by scanning every pixel of
-// the region, not a percentile): hero text sits straight on the art and nothing blurs it. Panels are
-// checked against the blurred and the raw-percentile extremes: a lone brighter pixel (a firefly, one
-// flower) is averaged away by the 8px backdrop blur (20px on floating surfaces), and any spot big enough
-// to survive it is far more than 2% of a region, so the 2nd/98th percentile already contains it.
-// Panels are .glass/.glass-strong/.glass-list: the art behind is saturated and brightened/dimmed by the
-// backdrop filter (--glass-saturate, --glass-brightness), then the translucent fill, then the sheen and
-// glow layers. panelOver() models all of it, with the sheen and glow at full strength everywhere (worst
-// case), and it is checked against all four extremes of every region (blurred and raw; the raw ones are
-// stricter than the real 24px blur needs).
+// The hero is unblurred text straight on the art, so it keeps its sampled blurred/raw colors and the true
+// min/max pixel (trueLightest/trueDarkest, a scan of every pixel of the region, not a percentile).
+const REGIONS = { mid: [120, 360, 456, 720], body: [0, 279, 576, 1024] } as const;
+const ART_PER_CSS_PX = 1 / 0.824;
+const MIN_RATIO = 4.65; // 4.5 plus .15 headroom for what the model cannot see (subpixel text, rounding)
 type Region = { lightest: string; darkest: string; rawLightest: string; rawDarkest: string };
 type HeroRegion = Region & { trueLightest: string; trueDarkest: string };
-const SCENE: Record<Theme, { hero: HeroRegion; mid: Region; body: Region }> = {
+const SCENE: Record<Theme, { hero: HeroRegion }> = {
   light: {
     hero: { lightest: "#F8FAF0", darkest: "#A8AA8A", rawLightest: "#F9FCF5", rawDarkest: "#A49481", trueLightest: "#FFFFFE", trueDarkest: "#4F3513" },
-    mid: { lightest: "#FEFCF0", darkest: "#D0D7B1", rawLightest: "#FFFDF0", rawDarkest: "#E5EECC" },
-    body: { lightest: "#FEFCF0", darkest: "#B09581", rawLightest: "#FEFCF0", rawDarkest: "#7F9872" },
   },
   dark: {
     hero: { lightest: "#7D7262", darkest: "#141831", rawLightest: "#BCAC92", rawDarkest: "#131732", trueLightest: "#FFFDE8", trueDarkest: "#000004" },
-    mid: { lightest: "#A87A60", darkest: "#151931", rawLightest: "#518086", rawDarkest: "#151934" },
-    body: { lightest: "#B58689", darkest: "#151830", rawLightest: "#B2A09C", rawDarkest: "#191831" },
   },
 };
 const ALL_TEXT = ["text", "muted", "tim-text", "vao", "ra-warn", "no"];
-type Where = keyof Region;
-const WHERE: Where[] = ["lightest", "darkest", "rawLightest", "rawDarkest"];
-const HERO_WHERE: (keyof HeroRegion)[] = [...WHERE, "trueLightest", "trueDarkest"];
+const HERO_WHERE: (keyof HeroRegion)[] = ["lightest", "darkest", "rawLightest", "rawDarkest", "trueLightest", "trueDarkest"];
 
-/** What the eye gets behind a glyph of text on a panel token over art color `bg`: backdrop filter, fill, then sheen and glow at full strength. */
-function panelOver(t: Record<string, string>, key: string, bg: string, halo = false): string {
-  const filtered = filterBackdrop(bg, parseFloat(t["glass-saturate"]), parseFloat(t["glass-brightness"]));
-  const panel = over(t["glass-glow"], over(t["glass-sheen-a"], over(t[key], filtered)));
-  // the text-shadow halo, counted as one layer of its color (the CSS stacks three, so near the glyph
-  // strokes the real coverage is higher; farther out it fades, which is why one layer is the model)
-  return halo ? over(t["glass-halo"], panel) : panel;
+function rgbaParts(c: string): [number, number, number, number] {
+  const [r, g, b, a = 1] = c.match(/rgba?\(([^)]+)\)/)![1].split(",").map(parseFloat);
+  return [r, g, b, a];
+}
+const lin = (v: number) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
+
+const artCache = new Map<string, Promise<{ data: Buffer; width: number }>>();
+function blurredArt(theme: Theme, sigmaCss: number) {
+  const key = `${theme}-${sigmaCss}`;
+  if (!artCache.has(key)) {
+    const file = `public/scenes/${theme === "light" ? "day" : "night"}.webp`;
+    artCache.set(
+      key,
+      sharp(file)
+        .removeAlpha()
+        .blur(sigmaCss * ART_PER_CSS_PX)
+        .raw()
+        .toBuffer({ resolveWithObject: true })
+        .then((r) => ({ data: r.data, width: r.info.width })),
+    );
+  }
+  return artCache.get(key)!;
 }
 
-// glass (.35/.38) holds stat cards and text without money: the open middle only.
+/** Lightest and darkest luminance of a surface over every pixel of an art region: backdrop blur, saturate, brightness, fill, then extra layers. */
+async function panelPixels(theme: Theme, region: keyof typeof REGIONS, key: string, blurCss: number, extra: string[] = []) {
+  const t = TOKENS[theme];
+  const { data, width } = await blurredArt(theme, blurCss);
+  const [x0, y0, x1, y1] = REGIONS[region];
+  const sat = parseFloat(t["glass-saturate"]);
+  const bri = parseFloat(t["glass-brightness"]);
+  const m = [
+    [0.213 + 0.787 * sat, 0.715 - 0.715 * sat, 0.072 - 0.072 * sat],
+    [0.213 - 0.213 * sat, 0.715 + 0.285 * sat, 0.072 - 0.072 * sat],
+    [0.213 - 0.213 * sat, 0.715 - 0.715 * sat, 0.072 + 0.928 * sat],
+  ];
+  const layers = [t[key], t["glass-sheen-a"], t["glass-glow"], ...extra].map(rgbaParts);
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (let y = y0; y < y1; y++) {
+    for (let x = x0; x < x1; x++) {
+      const i = (y * width + x) * 3;
+      const r = data[i], g = data[i + 1], b = data[i + 2];
+      let c = m.map((row) => Math.max(0, Math.min(255, Math.round((row[0] * r + row[1] * g + row[2] * b) * bri))));
+      for (const [lr, lg, lb, la] of layers) c = [lr * la + c[0] * (1 - la), lg * la + c[1] * (1 - la), lb * la + c[2] * (1 - la)].map(Math.round);
+      const l = 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
+      if (l < lo) lo = l;
+      if (l > hi) hi = l;
+    }
+  }
+  return { lo, hi };
+}
+/** Worst contrast of a #RRGGBB text color over a surface whose luminance spans [lo, hi]. */
+function worstRatio(fgHex: string, { lo, hi }: { lo: number; hi: number }): number {
+  const fg = lin(parseInt(fgHex.slice(1, 3), 16)) * 0.2126 + lin(parseInt(fgHex.slice(3, 5), 16)) * 0.7152 + lin(parseInt(fgHex.slice(5, 7), 16)) * 0.0722;
+  if (fg >= lo && fg <= hi) return 1;
+  const r = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  return Math.min(r(fg, lo), r(fg, hi));
+}
+
+// glass (stat cards, text without money): the open middle only.
 // glass-strong (nav, entry bar, sheets): text, muted and links anywhere below the hero.
 // glass-list holds amounts and small status text, so it must pass for everything, anywhere below the hero.
-const SURFACES: { key: string; tokens: string[]; region: "mid" | "body" }[] = [
-  { key: "glass", tokens: ["text", "muted"], region: "mid" },
-  { key: "glass-strong", tokens: ["text", "muted", "tim-text"], region: "body" },
-  { key: "glass-list-bg", tokens: ALL_TEXT, region: "body" },
+const SURFACES: { key: string; tokens: string[]; region: keyof typeof REGIONS; blur: number }[] = [
+  { key: "glass", tokens: ["text", "muted"], region: "mid", blur: 8 },
+  { key: "glass-strong", tokens: ["text", "muted", "tim-text"], region: "body", blur: 20 },
+  { key: "glass-list-bg", tokens: ALL_TEXT, region: "body", blur: 8 },
 ];
 
 describe.each(["light", "dark"] as const)("%s theme contrast", (theme) => {
   const t = TOKENS[theme];
-  for (const { key, tokens, region } of SURFACES) {
-    for (const where of WHERE) {
-      it.each(tokens)(`%s on ${key} over the ${region} ${where} art`, (tok) => {
-        expect(contrastRatio(t[tok], panelOver(t, key, SCENE[theme][region][where], true))).toBeGreaterThanOrEqual(4.5);
-      });
-    }
-  }
-  // the main text needs no help from the halo at all
-  for (const where of WHERE) {
-    it(`text on glass-list-bg over the body ${where} art, without the halo`, () => {
-      expect(contrastRatio(t.text, panelOver(t, "glass-list-bg", SCENE[theme].body[where]))).toBeGreaterThanOrEqual(4.5);
+  for (const { key, tokens, region, blur } of SURFACES) {
+    it.each(tokens)(`%s on ${key} over every filtered pixel of the ${region} art`, async (tok) => {
+      expect(worstRatio(t[tok], await panelPixels(theme, region, key, blur))).toBeGreaterThanOrEqual(MIN_RATIO);
     });
   }
   it.each(["glass", "glass-strong", "glass-list-bg"])("%s is see-through (opacity at most .5)", (key) => {
@@ -122,11 +160,9 @@ describe.each(["light", "dark"] as const)("%s theme contrast", (theme) => {
   ])("text on a %s fill uses %s", (fill, on) => {
     expect(contrastRatio(t[on], t[fill])).toBeGreaterThanOrEqual(4.5);
   });
-  it.each(["text", "muted", "tim-text"])("%s on an input fill over a sheet", (tok) => {
-    for (const where of WHERE) {
-      const sheet = panelOver(t, "glass-strong", SCENE[theme].body[where]);
-      expect(contrastRatio(t[tok], over(t.field, sheet))).toBeGreaterThanOrEqual(4.5);
-    }
+  it.each(["text", "muted", "tim-text"])("%s on an input fill over a sheet", async (tok) => {
+    const sheet = await panelPixels(theme, "body", "glass-strong", 20, [t.field]);
+    expect(worstRatio(t[tok], sheet)).toBeGreaterThanOrEqual(MIN_RATIO);
   });
   it("tim-text on a tim-soft fill (selected chip, stamp, notice)", () => {
     expect(contrastRatio(t["tim-text"], t["tim-soft"])).toBeGreaterThanOrEqual(4.5);

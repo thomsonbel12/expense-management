@@ -1,8 +1,7 @@
 // Progressive refraction for the two small floating surfaces (nav pill, entry bar: .glass-refract).
 // The filter below bends the art behind a surface near its edges, like the rim of a glass lens. Only
 // Chromium renders an SVG filter in backdrop-filter, so a tiny script sets `has-refraction` on <html>
-// where the browser is Chromium (it has navigator.userAgentData), parses the url() backdrop filter and runs
-// at 1x pixel density. Safari and Firefox never get the class, so they keep plain frosted glass. Panels with
+// where the browser is Chromium (it has navigator.userAgentData), and runs at 1x pixel density. Safari and Firefox never get the class, so they keep plain frosted glass. Panels with
 // money never use it. The 1x limit is deliberate: in headless Chromium at 2x the SVG backdrop filter came out
 // wrong (the unblurred backdrop showed through, offset inside the pill), at 1x it renders correctly, so the
 // bending is only switched on where it was seen working (verify on a real 2x desktop before widening it).
@@ -22,7 +21,10 @@ const MAP = [
   `</svg>`,
 ].join("");
 
-const FEATURE_TEST = `(function(){try{if(navigator.userAgentData&&window.devicePixelRatio===1&&window.CSS&&CSS.supports("backdrop-filter","url(#liquid-glass) blur(1px)")){document.documentElement.classList.add("has-refraction")}}catch(e){}})();`;
+// Chromium only (navigator.userAgentData). The url() backdrop filter is not feature-tested through CSS.supports:
+// it parses in every engine, so that check says nothing. Re-evaluated when the pixel density changes (window
+// moved between screens, browser zoom), because the filter is only switched on at 1x.
+const FEATURE_TEST = `(function(){try{var h=document.documentElement,m=window.matchMedia("(resolution: 1dppx)");function f(){h.classList.toggle("has-refraction",!!navigator.userAgentData&&m.matches)}f();m.addEventListener("change",f)}catch(e){}})();`;
 
 export default function LiquidGlass() {
   return (
@@ -30,7 +32,7 @@ export default function LiquidGlass() {
       <svg aria-hidden focusable="false" width="0" height="0" style={{ position: "absolute" }}>
         <filter id="liquid-glass" x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
           <feImage href={`data:image/svg+xml,${MAP}`} x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" result="map" />
-          <feDisplacementMap in="SourceGraphic" in2="map" scale="90" xChannelSelector="R" yChannelSelector="G" />
+          <feDisplacementMap in="SourceGraphic" in2="map" scale="140" xChannelSelector="R" yChannelSelector="G" />
         </filter>
       </svg>
       <script dangerouslySetInnerHTML={{ __html: FEATURE_TEST }} />

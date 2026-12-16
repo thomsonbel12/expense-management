@@ -18,7 +18,7 @@
   --field: rgba(255,255,255,.85);
   --vao: #1f6a47;
   --ra-warn: #9a3a24;
-  --no: #1a6482;
+  --no: #155a76;
   --muted: #4a5268;
   --float-shadow: 0 -4px 16px rgba(27, 35, 64, 0.08);
 
@@ -64,7 +64,7 @@
 /* Night theme: set on <html> by the inline script in ThemeScript (before first paint). */
 [data-theme="dark"] {
   --text: #eef0ff;
-  --tim-text: #b9a6ff;
+  --tim-text: #c8bbff;
   --tim-soft: #2a2150;
   --giay: #0b1124;
   --card: #141c3a;
@@ -73,20 +73,20 @@
   --on-ink: #0b1230;
   --field: rgba(8,12,28,.5);
   --vao: #7fd6a4;
-  --ra-warn: #ff9a7a;
+  --ra-warn: #ffab8e;
   --no: #7cc4e0;
-  --muted: #a9b1cc;
+  --muted: #bac1da;
   --float-shadow: 0 -4px 16px rgba(0, 0, 0, 0.35);
   --sky-top: #15172d;
   --hero-scrim: rgba(10,14,36,.7);
   --glass: rgba(20,30,60,.32);
   --glass-strong: rgba(20,30,60,.42);
-  --glass-list-bg: rgba(20,30,60,.36);
+  --glass-list-bg: rgba(20,30,60,.4);
   --glass-edge: rgba(255,255,255,.16);
   --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
   /* dark theme dims the art behind a panel so light text keeps its contrast at low opacity */
   --glass-saturate: 1.5;
-  --glass-brightness: .8;
+  --glass-brightness: .4;
   --glass-sheen-a: rgba(255,255,255,.06);
   --glass-sheen-b: rgba(255,255,255,.03);
   --glass-glow: rgba(150,170,255,.08);
@@ -277,8 +277,8 @@ body {
      url() backdrop filter, so Safari and Firefox keep plain frosted glass. Never on panels with money. */
   @media not (prefers-reduced-transparency: reduce) {
     :root.has-refraction:not(.no-glass) .glass-refract {
-      -webkit-backdrop-filter: blur(8px) url(#liquid-glass) saturate(var(--glass-saturate)) brightness(var(--glass-brightness));
-      backdrop-filter: blur(8px) url(#liquid-glass) saturate(var(--glass-saturate)) brightness(var(--glass-brightness));
+      -webkit-backdrop-filter: blur(20px) url(#liquid-glass) saturate(var(--glass-saturate)) brightness(var(--glass-brightness));
+      backdrop-filter: blur(20px) url(#liquid-glass) saturate(var(--glass-saturate)) brightness(var(--glass-brightness));
     }
   }
 
