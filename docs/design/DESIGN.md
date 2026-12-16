@@ -83,3 +83,24 @@ Plain Vietnamese, the user's words: "Lưu", "Huỷ", "Ghi trả nợ", "Đã lư
 ## Quality floor
 
 Visible focus ring (2px `tim`, 2px offset), contrast ≥ 4.5:1, `prefers-reduced-motion` respected, no horizontal scroll at 360px, works at 1024px+ by centering a 480px column.
+
+## Richness (added after research — keeps the screens from feeling flat)
+
+References looked at: paper-ledger apps that let you write lines directly (Yurit Budget, BillNote), text-first entry (Purple Ledger), and fintech concepts that use vivid charts on light content plus gentle contextual nudges.
+
+1. **Category tints from the note family.** Each category gets a tint used for its icon circle (12% tint background + full-color icon) and its chart slice/bar:
+   | Tint | Hex | Note | Categories |
+   |---|---|---|---|
+   | `t-tim` | `#5B3FA0` | mực tím | Ăn uống, Lương |
+   | `t-500k` | `#2A8FA8` | 500k cyan | Đi lại, Lãi tiết kiệm |
+   | `t-50k` | `#A0457A` | 50k pink-purple | Mua sắm, Thưởng |
+   | `t-10k` | `#B07A2A` | 10k ochre | Nhà ở, Điện nước |
+   | `t-100k` | `#2E7D5B` | 100k green | Gia đình, Lãi cho mượn |
+   | `t-20k` | `#1F6E8C` | 20k blue | Sức khoẻ, Học tập, Lãi đi vay |
+   | `t-ink` | `#667085` | — | Giải trí, Khác, custom categories |
+   Text on tints stays `ink`; tint colors are for icons, bars and slices only (check 3:1 for graphical objects).
+2. **The "Đã ghi" stamp.** When an entry is saved, the new row shows a small rotated (−6°) outlined stamp "Đã ghi" in `tim` for ~900ms that fades out, like a teacher's stamp in a notebook. This is the second and last motion moment (with the bottom sheet). Disabled under `prefers-reduced-motion`.
+3. **Line-art empty states.** Each screen's empty state has a small inline SVG drawn in 1.5px `ink` strokes with one `tim` accent (home: open notebook + pen; Lịch: calendar page; Thống kê: three bars; Sổ nợ: two hands passing a note). 96px tall, left-aligned above the empty-state sentence.
+4. **Calendar heat.** Day cells get a `tim` background at 0/6/12/20/30% opacity by expense quantile of the month, so heavy days are visible at a glance.
+5. **One insight line on Thống kê.** A single plain sentence above the charts comparing this month with last ("Tháng này chi ít hơn tháng trước 12%." / "… nhiều hơn …"), computed from `monthlyTotals`. No nudges or popups elsewhere.
+6. **Handwritten touch, sparingly.** The confirm sheet shows the parsed original text the user typed in `muted` italic under the fields ("bạn gõ: trà sữa 35k"), so it reads like a note next to the ledger line.
