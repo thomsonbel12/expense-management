@@ -93,6 +93,19 @@ html {
       text-align: left;
       margin: 0;
     }
+    /* Safari zooms the page in when a box with text under 16px gets focus: form controls get 16px.
+       Bigger utilities (text-row, the amount's text-screen) still win over this base rule. */
+    input,
+    select,
+    textarea {
+      font-size: 1rem;
+    }
+  }
+  /* the small size utilities are beaten here by a more specific selector in the same layer */
+  @layer utilities {
+    :is(input, select, textarea):is(.text-body, .text-caption) {
+      font-size: 1rem;
+    }
   }
 }
 
