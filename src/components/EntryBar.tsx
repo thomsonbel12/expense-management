@@ -123,7 +123,7 @@ export default function EntryBar({
       <div className="fixed bottom-[calc(3.5rem+1px+env(safe-area-inset-bottom))] left-1/2 z-30 w-full max-w-[480px] -translate-x-1/2">
         <p
           aria-live="polite"
-          className={`mx-4 mb-2 w-fit rounded-full bg-ink px-4 py-2 text-body font-medium text-white transition-opacity ${status ? "opacity-100" : "pointer-events-none opacity-0"}`}
+          className={`mx-4 mb-2 w-fit rounded-full bg-ink px-4 py-2 text-body font-medium text-on-ink transition-opacity ${status ? "opacity-100" : "pointer-events-none opacity-0"}`}
         >
           {status?.text}
         </p>

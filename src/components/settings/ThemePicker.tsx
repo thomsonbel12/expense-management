@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { applyTheme, readPref, resolveTheme, watchSystem, writePref, type ThemePref } from "@/lib/theme";
+import { applyTheme, readPref, resolveTheme, writePref, type ThemePref } from "@/lib/theme";
 
 const OPTIONS: { value: ThemePref; label: string }[] = [
   { value: "auto", label: "Tự động" },
@@ -11,7 +11,7 @@ const OPTIONS: { value: ThemePref; label: string }[] = [
 
 const DARK_QUERY = "(prefers-color-scheme: dark)";
 
-/** Three-way light/dark choice, kept on this device. "Tự động" follows the phone, live. */
+/** Three-way light/dark choice, kept on this device. ThemeSync does the live following in "Tự động". */
 export default function ThemePicker() {
   // "auto" on the server and first client render; the stored choice is read after mount
   const [pref, setPref] = useState<ThemePref>("auto");
@@ -19,13 +19,6 @@ export default function ThemePicker() {
   useEffect(() => {
     setPref(readPref(localStorage));
   }, []);
-
-  useEffect(() => {
-    if (pref !== "auto") return;
-    const mql = window.matchMedia(DARK_QUERY);
-    applyTheme(document, resolveTheme("auto", mql.matches));
-    return watchSystem(mql, (dark) => applyTheme(document, resolveTheme("auto", dark)));
-  }, [pref]);
 
   function choose(next: ThemePref) {
     setPref(next);
@@ -45,7 +38,7 @@ export default function ThemePicker() {
             onChange={() => choose(o.value)}
             className="peer sr-only"
           />
-          <span className="flex min-h-11 cursor-pointer items-center justify-center rounded-[9px] text-body font-semibold text-muted peer-checked:bg-tim peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-tim">
+          <span className="flex min-h-11 cursor-pointer items-center justify-center rounded-[9px] text-body font-semibold text-muted peer-checked:bg-tim peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-tim-text">
             {o.label}
           </span>
         </label>

@@ -262,7 +262,7 @@ export default function ConfirmCard({
   }
 
   const fieldBox = (field: Field) =>
-    `rounded-control border bg-card has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-tim ${uncertain.has(field) ? "border-2 border-t-10k" : "border-line"}`;
+    `rounded-control border bg-card has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-tim-text ${uncertain.has(field) ? "border-2 border-t-10k" : "border-line"}`;
   const label = (field: Field, text: string, htmlFor?: string) => (
     <div className="mb-1.5 flex items-center justify-between gap-2">
       <label htmlFor={htmlFor} className="text-caption font-medium text-muted">
@@ -326,7 +326,7 @@ export default function ConfirmCard({
                   onChange={() => set("mode", m.value)}
                   className="peer sr-only"
                 />
-                <span className="inline-flex min-h-11 items-center rounded-full border border-line px-4 text-body font-medium text-ink peer-checked:border-tim peer-checked:bg-tim-soft peer-checked:text-tim-text peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-tim">
+                <span className="inline-flex min-h-11 items-center rounded-full border border-line px-4 text-body font-medium text-ink peer-checked:border-tim peer-checked:bg-tim-soft peer-checked:text-tim-text peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-tim-text">
                   {m.label}
                 </span>
               </label>

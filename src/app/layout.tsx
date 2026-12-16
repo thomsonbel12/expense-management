@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Be_Vietnam_Pro } from "next/font/google";
 import "./globals.css";
 import RegisterSW from "@/components/RegisterSW";
+import ThemeSync from "@/components/ThemeSync";
 import ThemeScript from "@/components/ThemeScript";
 import { TOKENS } from "@/lib/theme-tokens";
 
@@ -40,6 +41,7 @@ export default function RootLayout({
       <body className="font-sans antialiased">
         {children}
         <RegisterSW />
+        <ThemeSync />
       </body>
     </html>
   );

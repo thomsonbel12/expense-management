@@ -22,22 +22,39 @@ const SCENE: Record<Theme, { darkest: string; lightest: string }> = {
   light: { darkest: "#245536", lightest: "#A9D6F0" },
   dark: { darkest: "#030807", lightest: "#173246" },
 };
-const TEXT_TOKENS = ["text", "muted", "tim-text", "vao", "ra-warn", "no"];
+const ALL_TEXT = ["text", "muted", "tim-text", "vao", "ra-warn", "no"];
+// glass (.55) is for panels over open sky with no money text: checked on the lightest scene only.
+// glass-strong (nav, entry bar, sheets): text, muted and links on every scene.
+// glass-list (.85) holds amounts and small status text, so it must pass for everything on every scene.
+const SURFACES: { key: string; tokens: string[]; scenes: ("darkest" | "lightest")[] }[] = [
+  { key: "glass", tokens: ["text", "muted"], scenes: ["lightest"] },
+  { key: "glass-strong", tokens: ["text", "muted", "tim-text"], scenes: ["darkest", "lightest"] },
+  { key: "glass-list-bg", tokens: ALL_TEXT, scenes: ["darkest", "lightest"] },
+];
 
 describe.each(["light", "dark"] as const)("%s theme contrast", (theme) => {
   const t = TOKENS[theme];
-  for (const [where, bg] of Object.entries(SCENE[theme])) {
-    for (const key of ["glass", "glass-strong"]) {
-      it.each(TEXT_TOKENS)(`%s on ${key} over ${where} scene`, (tok) => {
-        expect(contrastRatio(t[tok], over(t[key], bg))).toBeGreaterThanOrEqual(4.5);
+  for (const { key, tokens, scenes } of SURFACES) {
+    for (const where of scenes) {
+      it.each(tokens)(`%s on ${key} over ${where} scene`, (tok) => {
+        expect(contrastRatio(t[tok], over(t[key], SCENE[theme][where]))).toBeGreaterThanOrEqual(4.5);
       });
     }
   }
   it.each(["text", "muted"])("%s on the sky behind the hero amount", (tok) => {
     expect(contrastRatio(t[tok], t["sky-top"])).toBeGreaterThanOrEqual(4.5);
   });
-  it.each(TEXT_TOKENS)("%s on the solid fallback card", (tok) => {
+  it.each(ALL_TEXT)("%s on the solid fallback card", (tok) => {
     expect(contrastRatio(t[tok], t.card)).toBeGreaterThanOrEqual(4.5);
+  });
+  it.each([
+    ["ra-warn", "on-ra-warn"],
+    ["text", "on-ink"],
+  ])("text on a %s fill uses %s", (fill, on) => {
+    expect(contrastRatio(t[on], t[fill])).toBeGreaterThanOrEqual(4.5);
+  });
+  it("focus ring (tim-text) reaches 3:1 on the card", () => {
+    expect(contrastRatio(t["tim-text"], t.card)).toBeGreaterThanOrEqual(3);
   });
 });
 

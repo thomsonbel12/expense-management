@@ -6,7 +6,7 @@
   --text: #1b2340;
   --ink: var(--text);
   --tim: #5b3fa0;
-  --tim-text: #451f85;
+  --tim-text: #5b3fa0;
   --tim-soft: #eee9f8;
   --giay: #f4f6f8;
   --card: #ffffff;
@@ -14,10 +14,12 @@
   --oly-line: #c9d3e6;
   --oly-margin: #e9c9d8;
   --oly-paper: #fbfcfe;
-  --vao: #10482c;
-  --ra-warn: #6c2310;
-  --no: #0d3f57;
-  --muted: #363e55;
+  --on-ra-warn: #ffffff;
+  --on-ink: #ffffff;
+  --vao: #1f6a47;
+  --ra-warn: #9a3a24;
+  --no: #1a6482;
+  --muted: #4a5268;
   --float-shadow: 0 -4px 16px rgba(27, 35, 64, 0.08);
 
   /* scene sky color: the page behind/outside the 480px column */
@@ -26,6 +28,7 @@
   /* glass surfaces (see .glass / .glass-strong) */
   --glass: rgba(255,255,255,.55);
   --glass-strong: rgba(255,255,255,.72);
+  --glass-list-bg: rgba(255,255,255,.85);
   --glass-edge: rgba(255,255,255,.8);
   --glass-shadow: 0 8px 32px rgba(20, 40, 70, 0.14);
 
@@ -50,6 +53,8 @@
   --oly-line: #1f2a4d;
   --oly-margin: #4a2c52;
   --oly-paper: #10173a;
+  --on-ra-warn: #1b2340;
+  --on-ink: #0b1230;
   --vao: #7fd6a4;
   --ra-warn: #ff9a7a;
   --no: #7cc4e0;
@@ -58,6 +63,7 @@
   --sky-top: #070b22;
   --glass: rgba(20,30,60,.45);
   --glass-strong: rgba(20,30,60,.62);
+  --glass-list-bg: rgba(20,30,60,.78);
   --glass-edge: rgba(255,255,255,.16);
   --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
 }
@@ -75,6 +81,8 @@
   --color-oly-margin: var(--oly-margin);
   --color-vao: var(--vao);
   --color-ra-warn: var(--ra-warn);
+  --color-on-ra-warn: var(--on-ra-warn);
+  --color-on-ink: var(--on-ink);
   --color-no: var(--no);
   --color-muted: var(--muted);
   --color-t-tim: var(--t-tim);
@@ -157,7 +165,7 @@ body {
 /* (in the base layer so a component can move the ring to a wrapper with utilities) */
 @layer base {
   :focus-visible {
-    outline: 2px solid var(--tim);
+    outline: 2px solid var(--tim-text);
     outline-offset: 2px;
   }
 }
@@ -188,6 +196,28 @@ body {
 /* Floating surfaces (sheets, dialogs, entry bar, nav): more opaque, they sit over busy content. */
 @utility glass-strong {
   background: var(--glass-strong);
+  -webkit-backdrop-filter: blur(22px) saturate(1.6);
+  backdrop-filter: blur(22px) saturate(1.6);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-edge);
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    background: var(--card);
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    background: var(--card);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  :root.no-glass & {
+    background: var(--card);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* Panels with amounts or small text that may sit low over trees: nearly opaque so text always reads. */
+@utility glass-list {
+  background: var(--glass-list-bg);
   -webkit-backdrop-filter: blur(22px) saturate(1.6);
   backdrop-filter: blur(22px) saturate(1.6);
   border: 1px solid var(--glass-edge);

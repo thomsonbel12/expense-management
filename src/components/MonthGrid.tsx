@@ -45,7 +45,7 @@ export default function MonthGrid({
                   aria-current={c.date === today ? "date" : undefined}
                   aria-label={`Ngày ${day}${c.expense ? `, chi ${formatVndShort(c.expense)}` : ""}${c.income ? `, thu ${formatVndShort(c.income)}` : ""}`}
                   className={`flex min-h-[4.5rem] flex-col items-center rounded-control px-0.5 pt-1 text-caption tabular-nums focus-visible:-outline-offset-2 ${HEAT[level]} ${
-                    isSelected ? "outline-2 -outline-offset-2 outline-tim" : ""
+                    isSelected ? "outline-2 -outline-offset-2 outline-tim-text" : ""
                   }`}
                 >
                   <span

@@ -56,6 +56,13 @@ test("smoke: owner-like flow, then demo", async ({ page }) => {
   await expect(page.getByText("−35k").first()).toBeVisible();
   await shot(page, "lich");
 
+  // an owner-only note, to prove the demo account does not see owner data
+  await page.goto("/");
+  await enter(page, "quà sinh nhật Bống 12k");
+  await page.getByRole("dialog").getByRole("button", { name: "Lưu", exact: true }).click();
+  await expect(page.getByText("Xem lại rồi lưu")).toBeHidden();
+  await expect(page.getByText("Bống").first()).toBeVisible();
+
   // CSV export (same session cookies)
   const csv = await page.request.get("/api/export?format=csv");
   expect(csv.status()).toBe(200);
@@ -67,8 +74,7 @@ test("smoke: owner-like flow, then demo", async ({ page }) => {
   await expect(page).toHaveURL(/\/login/);
   await page.getByRole("button", { name: "Dùng thử" }).click();
   await expect(page.getByLabel("Ghi một khoản")).toBeVisible();
-  // (the demo seed picks drink names at random, so "Trà sữa" may legitimately appear; isolation is
-  // covered by the export 403 below)
+  await expect(page.getByText("Bống")).toHaveCount(0);
   await shot(page, "demo-home");
 
   expect((await page.request.get("/api/export?format=csv")).status()).toBe(403);

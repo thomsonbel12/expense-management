@@ -29,15 +29,11 @@ describe("ThemePicker", () => {
     expect(localStorage.getItem("vhy-theme")).toBe("dark");
     expect(document.documentElement.dataset.theme).toBe("dark");
   });
-  it("follows the system live while on Tự động", () => {
-    let listener: ((e: { matches: boolean }) => void) | undefined;
-    vi.stubGlobal("matchMedia", () => ({
-      matches: false,
-      addEventListener: (_: string, l: typeof listener) => (listener = l),
-      removeEventListener: () => (listener = undefined),
-    }));
+  it("does not override a stored theme on open (stored dark, light system)", () => {
+    localStorage.setItem("vhy-theme", "dark");
+    document.documentElement.dataset.theme = "dark"; // what the init script did
     render(<ThemePicker />);
-    listener?.({ matches: true });
+    expect(screen.getByRole("radio", { name: "Tối" })).toHaveProperty("checked", true);
     expect(document.documentElement.dataset.theme).toBe("dark");
   });
 });

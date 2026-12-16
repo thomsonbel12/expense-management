@@ -59,7 +59,7 @@ function DebtSheet({ title, onClose, children }: { title: string; onClose: () =>
 }
 
 const inputCls =
-  "min-h-11 w-full rounded-control border border-line bg-card px-3 text-body text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tim tabular-nums";
+  "min-h-11 w-full rounded-control border border-line bg-card px-3 text-body text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tim-text tabular-nums";
 
 function Field({ label, htmlFor, hint, children }: { label: string; htmlFor: string; hint?: string; children: React.ReactNode }) {
   return (

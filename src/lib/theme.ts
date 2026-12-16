@@ -1,3 +1,5 @@
+import { TOKENS } from "./theme-tokens";
+
 export type ThemePref = "auto" | "light" | "dark";
 export type Theme = "light" | "dark";
 export const THEME_KEY = "vhy-theme";
@@ -29,6 +31,17 @@ export function resolveTheme(pref: ThemePref, systemDark: boolean): Theme {
 export function applyTheme(doc: Document, theme: Theme): void {
   doc.documentElement.dataset.theme = theme;
   doc.documentElement.style.colorScheme = theme;
+  // keep the status bar color in step, also when the person forced a theme against the system's
+  const color = TOKENS[theme]["sky-top"];
+  const metas = doc.querySelectorAll('meta[name="theme-color"]');
+  if (metas.length === 0) {
+    const meta = doc.createElement("meta");
+    meta.name = "theme-color";
+    meta.content = color;
+    doc.head.appendChild(meta);
+  } else {
+    metas.forEach((m) => m.setAttribute("content", color));
+  }
 }
 
 export function watchSystem(mql: MediaQueryList, onChange: (dark: boolean) => void): () => void {
