@@ -1,0 +1,49 @@
+import { describe, it, expect } from "vitest";
+import { monthSummary, monthlyTotals, budgetStatus, type Txn } from "./summary";
+
+const t = (id: string, kind: Txn["kind"], categoryId: string, amount: number, occurredOn: string): Txn => ({ id, kind, categoryId, amount, occurredOn });
+const txns: Txn[] = [
+  t("1", "expense", "food", 35_000, "2026-12-01"),
+  t("2", "expense", "food", 20_000, "2026-12-01"),
+  t("3", "expense", "rent", 100_000, "2026-12-15"),
+  t("4", "income", "salary", 500_000, "2026-12-15"),
+  t("5", "expense", "food", 999, "2026-11-30"),
+];
+
+describe("monthSummary", () => {
+  it("ignores other months and sums by day and category", () => {
+    const s = monthSummary(txns, "2026-12");
+    expect(s.income).toBe(500_000);
+    expect(s.expense).toBe(155_000);
+    expect(s.net).toBe(345_000);
+    expect(s.expenseByCategory).toEqual({ food: 55_000, rent: 100_000 });
+    expect(s.byDay).toEqual({
+      "2026-12-01": { income: 0, expense: 55_000 },
+      "2026-12-15": { income: 500_000, expense: 100_000 },
+    });
+  });
+  it("is zero for an empty month", () => {
+    expect(monthSummary(txns, "2026-10")).toEqual({ income: 0, expense: 0, net: 0, expenseByCategory: {}, byDay: {} });
+  });
+});
+
+describe("monthlyTotals", () => {
+  it("returns one entry per month in order, zeros when empty", () => {
+    expect(monthlyTotals(txns, ["2026-11", "2026-10", "2026-12"])).toEqual([
+      { month: "2026-11", income: 0, expense: 999 },
+      { month: "2026-10", income: 0, expense: 0 },
+      { month: "2026-12", income: 500_000, expense: 155_000 },
+    ]);
+  });
+});
+
+describe("budgetStatus", () => {
+  it("thresholds", () => {
+    expect(budgetStatus(799_999, 1_000_000)).toBe("ok");
+    expect(budgetStatus(800_000, 1_000_000)).toBe("warn");
+    expect(budgetStatus(999_999, 1_000_000)).toBe("warn");
+    expect(budgetStatus(1_000_000, 1_000_000)).toBe("over");
+    expect(budgetStatus(5, null)).toBe("none");
+    expect(budgetStatus(5, 0)).toBe("none");
+  });
+});
