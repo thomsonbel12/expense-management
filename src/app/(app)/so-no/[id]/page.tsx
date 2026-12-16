@@ -1,6 +1,4 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronLeft } from "lucide-react";
 import DebtActions from "@/components/DebtActions";
 import Money from "@/components/ui/Money";
 import ScreenHeader from "@/components/ui/ScreenHeader";
@@ -27,12 +25,13 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
 
   return (
     <>
-      <ScreenHeader title={debt.person} amount={snap.totalOwed} amountKind="debt" amountLabel={snap.status === "closed" ? "Đã xong" : "Còn nợ tính đến hôm nay"}>
-        <Link href="/so-no" className="-ml-2 inline-flex min-h-11 items-center gap-1 rounded-control px-2 text-body font-medium text-tim">
-          <ChevronLeft aria-hidden size={18} />
-          Sổ nợ
-        </Link>
-      </ScreenHeader>
+      <ScreenHeader
+        title={debt.person}
+        back={{ href: "/so-no", label: "Sổ nợ" }}
+        amount={snap.totalOwed}
+        amountKind="debt"
+        amountLabel={snap.status === "closed" ? "Đã xong" : "Còn nợ tính đến hôm nay"}
+      />
 
       <section aria-label="Điều khoản" className="mx-4 mt-5 rounded-card bg-card px-4 py-3">
         <p className="text-body text-ink">

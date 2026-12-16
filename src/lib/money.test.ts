@@ -28,7 +28,10 @@ describe("format", () => {
     expect(formatVnd(35000)).toBe("35.000đ");
     expect(formatVnd(1200000)).toBe("1.200.000đ");
     expect(formatVnd(-35000)).toBe("-35.000đ");
-    expect(formatVndShort(3_200_000)).toBe("3.2tr");
     expect(formatVndShort(85_000)).toBe("85k");
   });
+  it.each([
+    [1_540_000, "1,54tr"], [3_200_000, "3,2tr"], [2_000_000, "2tr"], [78_667, "78,7k"],
+    [85_000, "85k"], [999_950, "1tr"], [999_400, "999,4k"], [500, "500đ"], [0, "0đ"], [-85_000, "-85k"],
+  ])("formatVndShort(%i) = %s", (n, s) => expect(formatVndShort(n)).toBe(s));
 });

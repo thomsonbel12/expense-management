@@ -53,11 +53,16 @@ export function formatVnd(amount: number): string {
   return `${sign}${digits.replace(/\B(?=(\d{3})+(?!\d))/g, ".")}đ`;
 }
 
+/** Compact amount for tight spots: `1,54tr`, `78,7k`, `85k`, `500đ` (comma decimal, zeros trimmed). */
 export function formatVndShort(amount: number): string {
   const sign = amount < 0 ? "-" : "";
-  const abs = Math.abs(amount);
-  const trim = (n: number) => String(Math.round(n * 10) / 10);
-  if (abs >= 1_000_000) return `${sign}${trim(abs / 1_000_000)}tr`;
-  if (abs >= 1_000) return `${sign}${trim(abs / 1_000)}k`;
-  return `${sign}${abs}`;
+  const abs = Math.abs(Math.round(amount));
+  const fmt = (scaled: number, decimals: number) => {
+    const f = 10 ** decimals;
+    return String(Math.round(scaled * f) / f).replace(".", ",");
+  };
+  const tenthsOfK = Math.round(abs / 100); // 1 decimal of nghìn, integer math avoids float drift
+  if (abs >= 1_000_000 || tenthsOfK >= 10_000) return `${sign}${fmt(Math.round(abs / 10_000) / 100, 2)}tr`;
+  if (abs >= 1_000) return `${sign}${fmt(tenthsOfK / 10, 1)}k`;
+  return `${sign}${abs}đ`;
 }
