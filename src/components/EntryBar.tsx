@@ -6,6 +6,7 @@ import ConfirmCard, { type CategoryOption, type SheetRequest, type SheetResult }
 import { announceSaved } from "@/components/TxnList";
 import { interpretReceipt, interpretText } from "@/app/(app)/entry-actions";
 import { compressImage } from "@/lib/image/compress";
+import { NETWORK_ERROR } from "@/lib/network";
 
 // the Supabase browser client is only needed for receipt photos: load it on demand
 const browserSupabase = () => import("@/lib/supabase/client").then((m) => m.createBrowserSupabase());
@@ -37,11 +38,15 @@ export default function EntryBar({
 
   useEffect(() => {
     if (!status) return;
-    const t = setTimeout(() => setStatus(null), 3000);
+    const t = setTimeout(() => setStatus(null), status.tone === "error" ? 6000 : 3000);
     return () => clearTimeout(t);
   }, [status]);
 
   const open = (request: SheetRequest) => setSheet((s) => ({ key: (s?.key ?? 0) + 1, request }));
+  const removeReceipt = (path: string) =>
+    void browserSupabase()
+      .then((sb) => sb.storage.from("receipts").remove([path]))
+      .catch(() => {});
 
   function submitText(e: React.FormEvent) {
     e.preventDefault();
@@ -49,7 +54,14 @@ export default function EntryBar({
     if (!typed || busy) return;
     setStatus(null);
     startTransition(async () => {
-      const res = await interpretText(typed);
+      let res;
+      try {
+        res = await interpretText(typed);
+      } catch {
+        // the typed text stays in the box for another try
+        setStatus({ text: NETWORK_ERROR, tone: "error" });
+        return;
+      }
       if (res.ok) open({ mode: "create", entry: res.entry, typed, source: "text" });
       else open({ mode: "create", entry: null, notice: FALLBACK[res.error], typed, source: "manual" });
     });
@@ -74,7 +86,14 @@ export default function EntryBar({
         setStatus({ text: "Không tải được ảnh lên, bạn thử lại nhé", tone: "error" });
         return;
       }
-      const res = await interpretReceipt(path);
+      let res;
+      try {
+        res = await interpretReceipt(path);
+      } catch {
+        removeReceipt(path);
+        setStatus({ text: NETWORK_ERROR, tone: "error" });
+        return;
+      }
       if (res.ok) {
         open({ mode: "create", entry: res.entry, receiptPath: path, source: "receipt" });
       } else {
@@ -90,10 +109,9 @@ export default function EntryBar({
       setText("");
       announceSaved(result.savedIds);
       setStatus({ text: result.message, tone: "ok" });
-    } else if (request.mode === "create" && request.receiptPath) {
+    } else if (request.mode === "create" && request.receiptPath && !result.unsure) {
       // cancelled: the uploaded photo belongs to nothing, drop it
-      const path = request.receiptPath;
-      void browserSupabase().then((sb) => sb.storage.from("receipts").remove([path]));
+      removeReceipt(request.receiptPath);
     }
   }
 

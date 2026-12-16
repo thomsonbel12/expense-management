@@ -1,0 +1,80 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+
+const actions = vi.hoisted(() => ({
+  commitEntry: vi.fn(),
+  updateTransaction: vi.fn(),
+  deleteTransaction: vi.fn(),
+  receiptUrl: vi.fn(),
+}));
+vi.mock("@/app/(app)/entry-actions", () => actions);
+
+import ConfirmCard, { type CategoryOption } from "./ConfirmCard";
+import { NETWORK_ERROR, SAVE_UNSURE } from "@/lib/network";
+
+const CAT = "22222222-2222-4222-8222-222222222222";
+const categories: CategoryOption[] = [{ id: CAT, name: "Ăn uống", kind: "expense", systemKey: "an_uong" }];
+const entry = {
+  type: "transaction" as const,
+  kind: "expense" as const,
+  amount: 35000,
+  categoryName: "Ăn uống",
+  person: null,
+  direction: null,
+  monthlyRatePercent: null,
+  date: "2026-12-16",
+  note: "Trà sữa",
+  merchant: null,
+  question: null,
+  uncertainFields: [],
+};
+
+beforeEach(() => {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+  };
+});
+afterEach(() => {
+  cleanup();
+  vi.resetAllMocks();
+});
+
+describe("ConfirmCard network failures", () => {
+  it("keeps the card open and warns the save may have gone through", async () => {
+    actions.commitEntry.mockRejectedValue(new TypeError("Failed to fetch"));
+    const onClose = vi.fn();
+    render(
+      <ConfirmCard
+        request={{ mode: "create", entry, source: "receipt", receiptPath: "u/p.jpg" }}
+        categories={categories}
+        today="2026-12-16"
+        onClose={onClose}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Lưu" }));
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toBe(SAVE_UNSURE));
+    expect(onClose).not.toHaveBeenCalled();
+    // after an unsure save, cancelling must not delete the photo the saved row may point at
+    fireEvent.click(screen.getByRole("button", { name: "Huỷ" }));
+    expect(onClose).toHaveBeenCalledWith({ saved: false, unsure: true });
+  });
+
+  it("shows the network message when a delete never answers", async () => {
+    actions.deleteTransaction.mockRejectedValue(new TypeError("Failed to fetch"));
+    render(
+      <ConfirmCard
+        request={{ mode: "edit", txn: { id: "t1", kind: "expense", categoryId: CAT, amount: 35000, date: "2026-12-16", note: "" } }}
+        categories={categories}
+        today="2026-12-16"
+        onClose={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Xoá" }));
+    fireEvent.click(screen.getByRole("button", { name: "Bấm lần nữa để xoá" }));
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toBe(NETWORK_ERROR));
+  });
+});

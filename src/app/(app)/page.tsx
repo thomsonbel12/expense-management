@@ -7,7 +7,7 @@ import ScreenHeader from "@/components/ui/ScreenHeader";
 import { requireUser } from "@/lib/auth/session";
 import { lastDayOfMonth, monthOf, todayVN } from "@/lib/dates";
 import type { TxnKind } from "@/lib/entries/commit";
-import { dueRecurring } from "@/lib/recurring";
+import { dueDate, dueRecurring } from "@/lib/recurring";
 import { monthSummary } from "@/lib/summary";
 import { createServerSupabase } from "@/lib/supabase/server";
 
@@ -96,7 +96,14 @@ export default async function Page() {
         <BudgetBar spent={summary.expense} budget={profile.data?.monthly_budget ?? null} />
       </ScreenHeader>
       <RecurringBanner
-        items={due.map((i) => ({ id: i.id, kind: i.kind, categoryId: i.categoryId, amount: i.amount, note: i.note }))}
+        items={due.map((i) => ({
+          id: i.id,
+          kind: i.kind,
+          categoryId: i.categoryId,
+          amount: i.amount,
+          note: i.note,
+          dueDate: dueDate(i, month),
+        }))}
         today={today}
       />
       <TxnList rows={rows} categories={categories} today={today} />

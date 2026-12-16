@@ -8,6 +8,7 @@ import { commitEntry, deleteTransaction, updateTransaction } from "@/app/(app)/e
 import type { ParsedEntry } from "@/lib/ai/schema";
 import type { EntryDraft, TxnDraft, TxnKind, TxnSource } from "@/lib/entries/commit";
 import { formatVnd, parseVndAmount } from "@/lib/money";
+import { NETWORK_ERROR, SAVE_UNSURE } from "@/lib/network";
 
 export type CategoryOption = { id: string; name: string; kind: TxnKind; systemKey: string | null };
 
@@ -25,7 +26,8 @@ export type SheetRequest =
   | { mode: "edit"; txn: TxnDraft & { id: string } };
 
 export type SheetResult =
-  | { saved: false }
+  /** unsure: a save was sent but its answer was lost, so it may have gone through */
+  | { saved: false; unsure?: boolean }
   | { saved: true; savedIds: string[]; message: string };
 
 type Mode = "expense" | "income" | "lend" | "borrow" | "repaid" | "repay";
@@ -127,6 +129,7 @@ export default function ConfirmCard({
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [pending, startTransition] = useTransition();
+  const [unsure, setUnsure] = useState(false);
   const id = useId();
 
   const editing = request.mode === "edit";
@@ -148,7 +151,7 @@ export default function ConfirmCard({
 
   const close = (result: SheetResult) => {
     dialogRef.current?.close();
-    onClose(result);
+    onClose(!result.saved && unsure ? { saved: false, unsure: true } : result);
   };
 
   const set = <K extends keyof Form>(key: K, value: Form[K]) => {
@@ -205,17 +208,29 @@ export default function ConfirmCard({
     startTransition(async () => {
       if (request.mode === "edit") {
         if (draft.type !== "transaction") return;
-        const res = await updateTransaction(request.txn.id, {
-          kind: draft.kind,
-          categoryId: draft.categoryId,
-          amount: draft.amount,
-          date: draft.date,
-          note: draft.note,
-        });
+        let res;
+        try {
+          res = await updateTransaction(request.txn.id, {
+            kind: draft.kind,
+            categoryId: draft.categoryId,
+            amount: draft.amount,
+            date: draft.date,
+            note: draft.note,
+          });
+        } catch {
+          // an update is safe to repeat
+          return setError(NETWORK_ERROR);
+        }
         if (!res.ok) return setError(res.error);
         return close({ saved: true, savedIds: [], message: "Đã lưu thay đổi" });
       }
-      const res = await commitEntry(draft);
+      let res;
+      try {
+        res = await commitEntry(draft);
+      } catch {
+        setUnsure(true);
+        return setError(SAVE_UNSURE);
+      }
       if (!res.ok) return setError(res.error);
       close({ saved: true, savedIds: res.savedIds, message: SAVED_MESSAGE[form.mode] });
     });
@@ -228,7 +243,12 @@ export default function ConfirmCard({
       return;
     }
     startTransition(async () => {
-      const res = await deleteTransaction(request.txn.id);
+      let res;
+      try {
+        res = await deleteTransaction(request.txn.id);
+      } catch {
+        return setError(NETWORK_ERROR);
+      }
       if (!res.ok) return setError(res.error);
       close({ saved: true, savedIds: [], message: "Đã xoá" });
     });

@@ -6,8 +6,10 @@ import { announceSaved } from "@/components/TxnList";
 import { commitEntry } from "@/app/(app)/entry-actions";
 import type { TxnKind } from "@/lib/entries/commit";
 import { formatVndShort } from "@/lib/money";
+import { SAVE_UNSURE } from "@/lib/network";
 
-export type DueItem = { id: string; kind: TxnKind; categoryId: string; amount: number; note: string };
+/** dueDate: this month's due day of the item (dueDate in src/lib/recurring.ts), the date it is recorded on */
+export type DueItem = { id: string; kind: TxnKind; categoryId: string; amount: number; note: string; dueDate: string };
 
 /** One prompt per fixed item that is due and not yet logged this month. */
 export default function RecurringBanner({ items, today }: { items: DueItem[]; today: string }) {
@@ -28,17 +30,23 @@ function DueRow({ item, today, onDone }: { item: DueItem; today: string; onDone:
   const [error, setError] = useState<string | null>(null);
 
   function log() {
+    setError(null);
     startTransition(async () => {
-      const res = await commitEntry({
-        type: "transaction",
-        kind: item.kind,
-        categoryId: item.categoryId,
-        amount: item.amount,
-        date: today,
-        note: item.note,
-        source: "recurring",
-        recurringItemId: item.id,
-      });
+      let res;
+      try {
+        res = await commitEntry({
+          type: "transaction",
+          kind: item.kind,
+          categoryId: item.categoryId,
+          amount: item.amount,
+          date: item.dueDate,
+          note: item.note,
+          source: "recurring",
+          recurringItemId: item.id,
+        });
+      } catch {
+        return setError(SAVE_UNSURE);
+      }
       if (!res.ok) return setError(res.error);
       announceSaved(res.savedIds);
       onDone();
@@ -48,7 +56,7 @@ function DueRow({ item, today, onDone }: { item: DueItem; today: string; onDone:
   return (
     <li className="rounded-card border border-tim/25 bg-tim-soft px-4 py-3">
       <p className="text-body text-ink">
-        Hôm nay đóng {item.note} {formatVndShort(item.amount)}, ghi luôn?
+        {item.dueDate === today ? "Hôm nay" : `Ngày ${Number(item.dueDate.slice(8))}`} đóng {item.note} {formatVndShort(item.amount)}, ghi luôn?
       </p>
       {error && (
         <p role="alert" className="mt-1 text-caption font-medium text-ra-warn">
