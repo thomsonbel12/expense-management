@@ -1,0 +1,238 @@
+import {
+  DebtError,
+  allocatePayment,
+  replay,
+  snapshot,
+  splitPayment,
+  type DebtEvent,
+  type DebtTerms,
+} from "@/lib/debt/debt";
+import { formatVnd } from "@/lib/money";
+
+export type TxnKind = "expense" | "income";
+export type DebtDirection = "lent" | "borrowed";
+export type TxnSource = "text" | "receipt" | "manual" | "recurring";
+
+export type EntryDraft =
+  | {
+      type: "transaction";
+      kind: TxnKind;
+      categoryId: string;
+      amount: number;
+      date: string;
+      note: string;
+      receiptPath?: string;
+      source: TxnSource;
+      recurringItemId?: string;
+    }
+  | {
+      type: "debt_open";
+      direction: DebtDirection;
+      person: string;
+      principal: number;
+      ratePercent: number;
+      date: string;
+      note: string;
+    }
+  | {
+      type: "debt_payment";
+      direction: DebtDirection;
+      person: string;
+      amount: number;
+      date: string;
+      note: string;
+    };
+
+/** Editable fields of an existing (non-debt) transaction. */
+export type TxnDraft = { kind: TxnKind; categoryId: string; amount: number; date: string; note: string };
+
+export type OpenDebt = {
+  id: string;
+  person: string;
+  direction: DebtDirection;
+  terms: DebtTerms;
+  events: DebtEvent[];
+};
+
+/** Rows handed to the `commit_entry` Postgres function (snake_case = column names). */
+export type PlannedTransaction = {
+  kind: TxnKind;
+  category_id: string;
+  amount: number;
+  occurred_on: string;
+  note: string;
+  receipt_path: string | null;
+  source: TxnSource;
+  recurring_item_id: string | null;
+};
+
+export type PlannedDebt = {
+  direction: DebtDirection;
+  person: string;
+  principal: number;
+  rate_bp: number;
+  start_date: string;
+  note: string;
+};
+
+export type PlannedInterestTransaction = {
+  kind: TxnKind;
+  category_id: string;
+  amount: number;
+  occurred_on: string;
+  note: string;
+};
+
+export type PlannedDebtEvent = {
+  debt_id: string;
+  kind: "payment";
+  on_date: string;
+  amount: number;
+  interest_part: number;
+  principal_part: number;
+  note: string;
+  /** recorded with source "debt", linked to this event */
+  interest_transaction: PlannedInterestTransaction | null;
+};
+
+export type CommitPlan = {
+  inserts: {
+    debts?: PlannedDebt[];
+    debtEvents?: PlannedDebtEvent[];
+    transactions?: PlannedTransaction[];
+  };
+};
+
+export class EntryError extends Error {
+  code: "NO_DEBT";
+  constructor(code: "NO_DEBT", message: string) {
+    super(message);
+    this.name = "EntryError";
+    this.code = code;
+  }
+}
+
+/** Name key for matching debt people: case-, diacritic- and spacing-insensitive. */
+export function normalizePerson(name: string): string {
+  return name
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .replace(/[đĐ]/g, "d")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/**
+ * Turns a confirmed entry into the rows to insert. Debt payments are matched to the
+ * person's open debts in the same direction, oldest first, and split interest-first.
+ * Throws DebtError (OVERPAY with `owed`, BACKDATED, NON_POSITIVE) or EntryError (NO_DEBT).
+ */
+export function planCommit(
+  draft: EntryDraft,
+  openDebts: OpenDebt[],
+  categoryIds: { lai_cho_muon: string; lai_di_vay: string },
+): CommitPlan {
+  switch (draft.type) {
+    case "transaction":
+      return {
+        inserts: {
+          transactions: [
+            {
+              kind: draft.kind,
+              category_id: draft.categoryId,
+              amount: draft.amount,
+              occurred_on: draft.date,
+              note: draft.note.trim(),
+              receipt_path: draft.receiptPath ?? null,
+              source: draft.source,
+              recurring_item_id: draft.recurringItemId ?? null,
+            },
+          ],
+        },
+      };
+
+    case "debt_open":
+      return {
+        inserts: {
+          debts: [
+            {
+              direction: draft.direction,
+              person: draft.person.trim(),
+              principal: draft.principal,
+              rate_bp: Math.round(draft.ratePercent * 100),
+              start_date: draft.date,
+              note: draft.note.trim(),
+            },
+          ],
+        },
+      };
+
+    case "debt_payment":
+      return { inserts: { debtEvents: planPayment(draft, openDebts, categoryIds) } };
+  }
+}
+
+function planPayment(
+  draft: Extract<EntryDraft, { type: "debt_payment" }>,
+  openDebts: OpenDebt[],
+  categoryIds: { lai_cho_muon: string; lai_di_vay: string },
+): PlannedDebtEvent[] {
+  const key = normalizePerson(draft.person);
+  const matching = openDebts
+    .filter((d) => d.direction === draft.direction && normalizePerson(d.person) === key)
+    .map((d) => ({ debt: d, state: replay(d.terms, d.events) }))
+    .filter(({ debt, state }) => snapshot(debt.terms, debt.events, state.lastDate).status === "open")
+    // stable: same start date keeps the caller's (creation) order
+    .sort((a, b) => (a.debt.terms.startDate < b.debt.terms.startDate ? -1 : a.debt.terms.startDate > b.debt.terms.startDate ? 1 : 0));
+
+  if (matching.length === 0) {
+    throw new EntryError("NO_DEBT", `Không có khoản nợ nào đang mở với ${draft.person.trim()}`);
+  }
+  // the name as written in Sổ nợ, not as typed
+  const person = matching[0].debt.person.trim();
+  for (const { state } of matching) {
+    if (draft.date < state.lastDate) {
+      const [y, m, d] = state.lastDate.split("-");
+      throw new DebtError("BACKDATED", `Ngày trả không được trước ${d}/${m}/${y}`);
+    }
+  }
+
+  let allocations: { debtId: string; amount: number }[];
+  try {
+    allocations = allocatePayment(
+      matching.map(({ debt }) => ({ id: debt.id, owed: snapshot(debt.terms, debt.events, draft.date).totalOwed })),
+      draft.amount,
+    );
+  } catch (e) {
+    if (e instanceof DebtError && e.code === "OVERPAY" && e.owed !== undefined) {
+      throw new DebtError("OVERPAY", `${person} chỉ còn nợ ${formatVnd(e.owed)}`, e.owed);
+    }
+    throw e;
+  }
+
+  return allocations.map(({ debtId, amount }) => {
+    const { debt, state } = matching.find((m) => m.debt.id === debtId)!;
+    const { interestPart, principalPart } = splitPayment(state, debt.terms.rateBp, draft.date, amount);
+    const lent = draft.direction === "lent";
+    return {
+      debt_id: debtId,
+      kind: "payment",
+      on_date: draft.date,
+      amount,
+      interest_part: interestPart,
+      principal_part: principalPart,
+      note: draft.note.trim(),
+      interest_transaction:
+        interestPart > 0
+          ? {
+              kind: lent ? "income" : "expense",
+              category_id: lent ? categoryIds.lai_cho_muon : categoryIds.lai_di_vay,
+              amount: interestPart,
+              occurred_on: draft.date,
+              note: lent ? `Lãi ${person} trả` : `Lãi trả ${person}`,
+            }
+          : null,
+    };
+  });
+}

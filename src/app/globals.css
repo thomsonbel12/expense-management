@@ -16,7 +16,16 @@
   --ra-warn: #b4472f;
   --no: #1f6e8c;
   --muted: #667085;
-  --shadow-float: 0 -4px 16px rgba(27, 35, 64, 0.08);
+  --float-shadow: 0 -4px 16px rgba(27, 35, 64, 0.08);
+
+  /* category tints (polymer note family), icons/bars/slices only — never text */
+  --t-tim: #5b3fa0;
+  --t-500k: #2a8fa8;
+  --t-50k: #a0457a;
+  --t-10k: #b07a2a;
+  --t-100k: #2e7d5b;
+  --t-20k: #1f6e8c;
+  --t-ink: #667085;
 }
 
 @theme inline {
@@ -32,6 +41,13 @@
   --color-ra-warn: var(--ra-warn);
   --color-no: var(--no);
   --color-muted: var(--muted);
+  --color-t-tim: var(--t-tim);
+  --color-t-500k: var(--t-500k);
+  --color-t-50k: var(--t-50k);
+  --color-t-10k: var(--t-10k);
+  --color-t-100k: var(--t-100k);
+  --color-t-20k: var(--t-20k);
+  --color-t-ink: var(--t-ink);
 
   --font-sans: var(--font-be-vietnam-pro), system-ui, sans-serif;
 
@@ -53,7 +69,7 @@
   --radius-card: 1rem;
   --radius-control: 0.75rem;
 
-  --shadow-float: var(--shadow-float);
+  --shadow-float: var(--float-shadow);
 }
 
 html {
@@ -71,9 +87,12 @@ body {
 }
 
 /* One visible focus treatment for every interactive element */
-:focus-visible {
-  outline: 2px solid var(--tim);
-  outline-offset: 2px;
+/* (in the base layer so a component can move the ring to a wrapper with utilities) */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--tim);
+    outline-offset: 2px;
+  }
 }
 
 /* Giấy ô ly: header blocks only. 8px ruled lines, a pink margin line. */
@@ -98,5 +117,57 @@ body {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* Confirm card: the bottom sheet slides up (the one motion moment, 220ms). */
+.sheet[open] {
+  animation: sheet-up 220ms ease-out;
+}
+.sheet::backdrop {
+  background: rgb(27 35 64 / 0.32);
+}
+.sheet[open]::backdrop {
+  animation: sheet-fade 220ms ease-out;
+}
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+@keyframes sheet-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* "Đã ghi" stamp on a freshly saved row: rotated −6°, fades out after ~900ms. */
+.stamp {
+  animation: stamp 900ms ease-out forwards;
+  transform: rotate(-6deg);
+}
+@keyframes stamp {
+  0% {
+    opacity: 0;
+    transform: rotate(-6deg) scale(1.25);
+  }
+  15% {
+    opacity: 1;
+    transform: rotate(-6deg) scale(1);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(-6deg) scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stamp {
+    display: none;
   }
 }

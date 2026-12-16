@@ -157,7 +157,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "consume_ai_quota":
+            "commit_entry":
+{ Args: { "p_plan": Json }; Returns: (string)[]
+                           },
+"consume_ai_quota":
 { Args: { "p_bucket": string,"p_day": string }; Returns: boolean
                            }
           }

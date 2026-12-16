@@ -38,6 +38,35 @@ const ICONS: Record<string, LucideIcon> = {
   khac_thu: Plus,
 };
 
+// Icon circle tint per category (DESIGN.md "Richness" 1): 12% tint behind a full-color icon.
+// Full class strings so Tailwind can see them.
+const TIM = "bg-t-tim/12 text-t-tim";
+const C500K = "bg-t-500k/12 text-t-500k";
+const C50K = "bg-t-50k/12 text-t-50k";
+const C10K = "bg-t-10k/12 text-t-10k";
+const C100K = "bg-t-100k/12 text-t-100k";
+const C20K = "bg-t-20k/12 text-t-20k";
+const INK = "bg-t-ink/12 text-t-ink";
+
+const TINTS: Record<string, string> = {
+  an_uong: TIM,
+  luong: TIM,
+  di_lai: C500K,
+  lai_tiet_kiem: C500K,
+  mua_sam: C50K,
+  thuong: C50K,
+  nha_o: C10K,
+  dien_nuoc: C10K,
+  gia_dinh: C100K,
+  lai_cho_muon: C100K,
+  suc_khoe: C20K,
+  hoc_tap: C20K,
+  lai_di_vay: C20K,
+  giai_tri: INK,
+  khac_chi: INK,
+  khac_thu: INK,
+};
+
 /** Category glyph; custom categories (no system key) get their first letter. */
 export default function CategoryIcon({
   systemKey,
@@ -49,14 +78,14 @@ export default function CategoryIcon({
   const Icon = systemKey ? ICONS[systemKey] : undefined;
   if (Icon) {
     return (
-      <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-giay text-ink">
+      <span aria-hidden className={`flex size-10 shrink-0 items-center justify-center rounded-full ${TINTS[systemKey!] ?? INK}`}>
         <Icon size={20} strokeWidth={1.75} />
       </span>
     );
   }
   const letter = name.trim().charAt(0).toLocaleUpperCase("vi") || "?";
   return (
-    <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-tim-soft text-body font-semibold text-tim">
+    <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-t-ink/12 text-body font-semibold text-ink">
       {letter}
     </span>
   );

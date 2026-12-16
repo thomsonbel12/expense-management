@@ -1,17 +1,108 @@
+import BudgetBar from "@/components/BudgetBar";
+import type { CategoryOption } from "@/components/ConfirmCard";
+import EntryBar from "@/components/EntryBar";
+import RecurringBanner from "@/components/RecurringBanner";
+import TxnList, { type TxnRow } from "@/components/TxnList";
 import ScreenHeader from "@/components/ui/ScreenHeader";
-import { todayVN } from "@/lib/dates";
+import { requireUser } from "@/lib/auth/session";
+import { lastDayOfMonth, monthOf, todayVN } from "@/lib/dates";
+import type { TxnKind } from "@/lib/entries/commit";
+import { dueRecurring } from "@/lib/recurring";
+import { monthSummary } from "@/lib/summary";
+import { createServerSupabase } from "@/lib/supabase/server";
 
-export default function Page() {
-  const month = Number(todayVN().slice(5, 7));
+export default async function Page() {
+  const user = await requireUser();
+  const supabase = await createServerSupabase();
+  const today = todayVN();
+  const month = monthOf(today);
+  const monthStart = `${month}-01`;
+  const monthEnd = `${month}-${String(lastDayOfMonth(month)).padStart(2, "0")}`;
+
+  const [cats, profile, monthTxns, recent, recurring] = await Promise.all([
+    supabase.from("categories").select("id, name, kind, system_key").order("created_at"),
+    supabase.from("profiles").select("monthly_budget").eq("user_id", user.id).maybeSingle(),
+    supabase
+      .from("transactions")
+      .select("id, kind, category_id, amount, occurred_on, recurring_item_id")
+      .gte("occurred_on", monthStart)
+      .lte("occurred_on", monthEnd),
+    supabase
+      .from("transactions")
+      .select("id, kind, category_id, amount, occurred_on, note, source")
+      .order("occurred_on", { ascending: false })
+      .order("created_at", { ascending: false })
+      .limit(30),
+    supabase
+      .from("recurring_items")
+      .select("id, kind, category_id, amount, day_of_month, note, active")
+      .eq("active", true),
+  ]);
+  for (const r of [cats, profile, monthTxns, recent, recurring]) {
+    if (r.error) throw new Error(`home: ${r.error.message}`);
+  }
+
+  const categories: CategoryOption[] = (cats.data ?? []).map((c) => ({
+    id: c.id,
+    name: c.name,
+    kind: c.kind as TxnKind,
+    systemKey: c.system_key,
+  }));
+
+  const summary = monthSummary(
+    (monthTxns.data ?? []).map((t) => ({
+      id: t.id,
+      kind: t.kind as TxnKind,
+      categoryId: t.category_id,
+      amount: t.amount,
+      occurredOn: t.occurred_on,
+    })),
+    month,
+  );
+
+  const logged = new Set((monthTxns.data ?? []).flatMap((t) => (t.recurring_item_id ? [t.recurring_item_id] : [])));
+  const due = dueRecurring(
+    (recurring.data ?? []).map((i) => ({
+      id: i.id,
+      kind: i.kind as TxnKind,
+      categoryId: i.category_id,
+      amount: i.amount,
+      dayOfMonth: i.day_of_month,
+      note: i.note,
+      active: i.active,
+    })),
+    logged,
+    today,
+  );
+
+  const rows: TxnRow[] = (recent.data ?? []).map((t) => ({
+    id: t.id,
+    kind: t.kind as TxnKind,
+    categoryId: t.category_id,
+    amount: t.amount,
+    occurredOn: t.occurred_on,
+    note: t.note,
+    source: t.source,
+  }));
+
   return (
     <>
-      <ScreenHeader title={`Tháng ${month}`} amount={0} amountLabel="Đã chi trong tháng" />
-      <section className="px-5 pt-6">
-        <h2 className="text-body font-semibold text-muted">Hôm nay</h2>
-        <p className="mt-3 rounded-card bg-card px-4 py-5 text-body text-ink">
-          Chưa có khoản nào hôm nay. Gõ thử &ldquo;cà phê 25k&rdquo; ở ô bên dưới.
-        </p>
-      </section>
+      <ScreenHeader
+        title={`Tháng ${Number(month.slice(5, 7))}`}
+        amount={summary.expense}
+        amountKind="expense"
+        amountLabel="Đã chi trong tháng"
+      >
+        <BudgetBar spent={summary.expense} budget={profile.data?.monthly_budget ?? null} />
+      </ScreenHeader>
+      <RecurringBanner
+        items={due.map((i) => ({ id: i.id, kind: i.kind, categoryId: i.categoryId, amount: i.amount, note: i.note }))}
+        today={today}
+      />
+      <TxnList rows={rows} categories={categories} today={today} />
+      {/* room for the entry bar, which floats above the bottom nav */}
+      <div aria-hidden className="h-20" />
+      <EntryBar userId={user.id} categories={categories} today={today} />
     </>
   );
 }
