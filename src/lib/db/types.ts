@@ -163,6 +163,14 @@ isOneToOne: false
 "consume_ai_quota":
 { Args: { "p_bucket": string,"p_day": string }; Returns: boolean
                            },
+"default_categories":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "icon": string,"kind": string,"name": string,"system_key": string
+            }[]
+                           },
+"reset_demo_user":
+{ Args: { "p_seed": Json,"p_user": string }; Returns: undefined
+                           },
 "restore_bundle":
 { Args: { "p_bundle": Json }; Returns: undefined
                            }

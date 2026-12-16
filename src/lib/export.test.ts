@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { restoreBundle, toCsv, validateBundle, type ExportBundle } from "./export";
+import { buildExport, restoreBundle, toCsv, validateBundle, type ExportBundle } from "./export";
 
 const CAT_FOOD = "0b6f1c1e-1111-4111-8111-111111111111";
 const CAT_SALARY = "0b6f1c1e-2222-4222-8222-222222222222";
@@ -146,5 +146,51 @@ describe("restoreBundle", () => {
     rpc.mockClear();
     await expect(restoreBundle({ rpc } as never, USER, { ...sample, version: 2 } as never)).rejects.toThrow();
     expect(rpc).not.toHaveBeenCalled();
+  });
+});
+
+describe("buildExport", () => {
+  const A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  const B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+  const row = (user_id: string, n: number) => ({ id: `${user_id.slice(0, 8)}-${n}`, user_id, created_at: "2026-01-01T00:00:00Z" });
+  const tables: Record<string, Record<string, unknown>[]> = {
+    profiles: [
+      { user_id: A, monthly_budget: 111 },
+      { user_id: B, monthly_budget: 222 },
+    ],
+    categories: [row(A, 1), row(B, 1), row(B, 2)],
+    transactions: [row(B, 3), row(A, 2), row(B, 4)],
+    debts: [row(B, 5), row(A, 3)],
+    debt_events: [row(A, 4), row(B, 6)],
+    recurring_items: [row(B, 7), row(A, 5)],
+  };
+
+  /** Like the service-role client: no RLS, a query returns every account's rows unless it filters. */
+  function noRlsClient() {
+    const from = (table: string) => {
+      let rows = tables[table];
+      const q = {
+        select: () => q,
+        order: () => q,
+        eq: (col: string, value: unknown) => {
+          rows = rows.filter((r) => r[col] === value);
+          return q;
+        },
+        range: (a: number, b: number) => Promise.resolve({ data: rows.slice(a, b + 1), error: null }),
+        maybeSingle: () =>
+          Promise.resolve(rows.length > 1 ? { data: null, error: { message: "multiple rows" } } : { data: rows[0] ?? null, error: null }),
+      };
+      return q;
+    };
+    return { from } as unknown as Parameters<typeof buildExport>[0];
+  }
+
+  it("filters every table by user_id itself, so a bundle for A holds no row of B even without RLS", async () => {
+    const bundle = await buildExport(noRlsClient(), A);
+    expect(bundle.profile.monthly_budget).toBe(111);
+    const rows = [...bundle.categories, ...bundle.transactions, ...bundle.debts, ...bundle.debtEvents, ...bundle.recurringItems];
+    expect(rows).toHaveLength(5);
+    expect(rows.every((r) => r.user_id === A)).toBe(true);
+    expect(JSON.stringify(bundle)).not.toContain(B);
   });
 });

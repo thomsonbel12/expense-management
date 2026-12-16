@@ -1,36 +1,129 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Ví Hiểu Ý
 
-## Getting Started
+Sổ thu chi cá nhân bằng tiếng Việt, cài được lên điện thoại như một app (PWA). Gõ một câu như
+"ăn phở 45k" hoặc chụp hoá đơn, Claude hiểu và đưa ra thẻ xác nhận; bấm lưu mới ghi vào sổ.
+Có lịch, thống kê, ngân sách tháng, sổ nợ có lãi đơn, khoản cố định, xuất dữ liệu, tài khoản
+dùng thử và sao lưu hằng tuần.
 
-First, run the development server:
+Công nghệ: Next.js 15 (App Router), Supabase (Postgres + đăng nhập + Storage), Claude API,
+Vercel (chạy web và tác vụ theo lịch). Tất cả dùng gói miễn phí, chỉ AI là tốn tiền.
+
+## 1. Chạy trên máy (local)
+
+Cần: Node.js 22, Docker.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npx supabase start          # bật Supabase local (Postgres, Auth, Storage) và chạy migration
+cp .env.example .env.local  # rồi điền các giá trị bên dưới
+npx tsx --env-file=.env.local scripts/create-local-users.ts   # tạo tài khoản chủ app + demo
+npm run dev                 # mở http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Điền `.env.local` cho máy local:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`: lấy từ
+  `npx supabase status` (API URL, anon key, service_role key).
+- `OWNER_EMAIL`, `OWNER_PASSWORD`: tài khoản của bạn trên máy local (script ở trên tạo nó).
+- `DEMO_EMAIL`, `DEMO_PASSWORD`: tài khoản dùng thử (script tạo và đánh dấu `is_demo`).
+- `CRON_SECRET`: một chuỗi ngẫu nhiên bất kỳ, ví dụ `openssl rand -hex 32`.
+- `AI_FAKE=1` nếu muốn chạy không cần Claude (bộ hiểu câu giả, đủ để thử giao diện).
+  Để `AI_FAKE=0` thì cần khoá Anthropic (xem mục 4).
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Sau mỗi lần `npx supabase db reset`, chạy lại script `create-local-users.ts`.
 
-## Learn More
+Kiểm tra:
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npm test                 # unit test (Vitest)
+npx supabase test db     # test database (pgTAP): RLS, các hàm SQL
+npx tsc --noEmit && npm run lint && npm run build
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Gọi thử tác vụ theo lịch trên máy (cần `CRON_SECRET` trong môi trường):
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+curl -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/reset-demo
+curl -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/backup
+```
 
-## Deploy on Vercel
+## 2. Tạo project Supabase (bản thật)
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+1. Tạo project mới trên [supabase.com](https://supabase.com) (gói Free). Chọn vùng gần
+   Việt Nam (ví dụ Singapore).
+2. **Tắt đăng ký công khai**: Authentication → Sign In / Providers → tắt "Allow new users to sign up".
+   App chỉ có đăng nhập và nút "Dùng thử", không có trang đăng ký.
+3. **Chạy migration** từ máy của bạn:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+   ```bash
+   npx supabase login
+   npx supabase link --project-ref <mã-project>
+   npx supabase db push
+   ```
+
+   Migration tạo bảng, Row Level Security, hàm SQL, hai bucket Storage (`receipts`, `backups`)
+   và trigger tự tạo hồ sơ + 16 danh mục mặc định cho mỗi tài khoản mới.
+4. **Tạo tài khoản chủ app SAU khi chạy migration** (để trigger kịp tạo hồ sơ và danh mục):
+   Authentication → Users → Add user → Create new user, điền email + mật khẩu, tích
+   "Auto Confirm User".
+5. **Tạo tài khoản demo** cũng như trên (email và mật khẩu này sẽ là `DEMO_EMAIL`,
+   `DEMO_PASSWORD`), rồi đánh dấu nó là demo trong SQL Editor:
+
+   ```sql
+   update public.profiles set is_demo = true
+   where user_id = (select id from auth.users where email = '<email-demo>');
+   ```
+
+   Tài khoản demo không đổi được mật khẩu, không xuất dữ liệu, và mỗi ngày tự về dữ liệu mẫu.
+   Đừng bao giờ đặt `is_demo` cho tài khoản thật: tác vụ reset sẽ xoá sạch dữ liệu của nó.
+6. Lấy khoá ở Project Settings → API: Project URL, anon key, service_role key.
+
+## 3. Biến môi trường
+
+| Biến | Dùng ở đâu | Ghi chú |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | trình duyệt + server | URL project Supabase |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | trình duyệt + server | anon key (công khai được, RLS bảo vệ dữ liệu) |
+| `SUPABASE_SERVICE_ROLE_KEY` | **chỉ server** | bỏ qua RLS, tuyệt đối không để lộ |
+| `DEMO_EMAIL` | **chỉ server** | email tài khoản dùng thử |
+| `DEMO_PASSWORD` | **chỉ server** | mật khẩu tài khoản dùng thử (nút "Dùng thử" đăng nhập hộ) |
+| `CRON_SECRET` | **chỉ server** | khoá bảo vệ hai tác vụ theo lịch |
+| `ANTHROPIC_API_KEY` | **chỉ server** | khoá Claude API |
+| `ANTHROPIC_MODEL` | chỉ server | mặc định `claude-haiku-5-5` |
+| `AI_FAKE` | chỉ server | `1` = dùng bộ hiểu câu giả, không gọi Claude; bản thật để `0` |
+| `OWNER_EMAIL`, `OWNER_PASSWORD` | chỉ script local | dùng cho `scripts/create-local-users.ts`, không cần trên Vercel |
+
+Biến không có tiền tố `NEXT_PUBLIC_` không bao giờ được gửi xuống trình duyệt.
+
+## 4. Khoá Anthropic (Claude)
+
+- Trên máy: đăng nhập bằng `ant auth login`, hoặc đặt `ANTHROPIC_API_KEY` trong `.env.local`.
+- Trên Vercel: đặt `ANTHROPIC_API_KEY` trong Environment Variables.
+- Giới hạn có sẵn: tài khoản thật 100 lần gọi AI/ngày; demo 300 lần/ngày tổng và 15 lần mỗi
+  trình duyệt.
+
+## 5. Đưa lên Vercel
+
+1. Đẩy code lên GitHub, rồi trên [vercel.com](https://vercel.com) chọn Add New → Project và
+   import repo (gói Hobby). Framework tự nhận là Next.js.
+2. Settings → Environment Variables: thêm tất cả biến ở bảng trên (trừ `OWNER_*`), với
+   `AI_FAKE=0`. `CRON_SECRET` là một chuỗi ngẫu nhiên dài, ví dụ `openssl rand -hex 32`.
+   Vercel tự gửi `Authorization: Bearer <CRON_SECRET>` khi chạy tác vụ theo lịch.
+3. Deploy. Tác vụ theo lịch trong `vercel.json` (giờ UTC):
+   - `/api/cron/reset-demo` lúc `0 17 * * *` = 00:00 giờ Việt Nam mỗi ngày: đưa tài khoản demo
+     về dữ liệu mẫu (khoảng 3 tháng, tính theo ngày hôm nay) và xoá ảnh hoá đơn của demo.
+   - `/api/cron/backup` lúc `0 18 * * 0` = 01:00 sáng thứ Hai giờ Việt Nam: lưu bản sao lưu
+     JSON của mỗi tài khoản thật vào Storage `backups/<user_id>/<ngày>.json`, giữ 4 bản mới
+     nhất. Tác vụ này cũng giữ project Supabase Free không bị tạm dừng vì 7 ngày không hoạt động.
+4. Chạy reset demo lần đầu (không cần chờ tới nửa đêm): Vercel → Settings → Cron Jobs → Run,
+   hoặc dùng `curl` như ở mục 1 với địa chỉ thật.
+
+Lấy lại bản sao lưu: Supabase → Storage → `backups` → tải file JSON, rồi vào app → Cài đặt →
+"Khôi phục" để nhập lại.
+
+## 6. Cài lên điện thoại
+
+- iPhone (Safari): mở trang web → nút Chia sẻ → "Thêm vào MH chính".
+- Android (Chrome): mở trang web → menu ⋮ → "Cài đặt ứng dụng" (hoặc "Thêm vào màn hình chính").
+
+App mở toàn màn hình như app thường, có icon riêng.
