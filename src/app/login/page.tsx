@@ -21,7 +21,7 @@ export default async function LoginPage({
             đ
           </div>
           <h1 className="mt-4 text-screen font-bold leading-10">Ví Hiểu Ý</h1>
-          <p className="text-body text-muted">
+          <p className="hero-chip inline-block rounded-2xl px-3 py-0.5 text-body text-muted">
             Sổ thu chi cá nhân, ghi bằng lời của bạn.
           </p>
         </header>

@@ -130,7 +130,7 @@ export default function EntryBar({
         <form
           onSubmit={submitText}
           aria-busy={busy}
-          className="glass-strong flex items-center gap-1.5 rounded-full py-1.5 pl-4 pr-1.5"
+          className="glass-strong glass-refract flex items-center gap-1.5 rounded-full py-1.5 pl-4 pr-1.5"
         >
           <input
             ref={inputRef}

@@ -28,11 +28,25 @@
   --hero-scrim: rgba(255,255,255,.5);
 
   /* glass surfaces (see .glass / .glass-strong) */
-  --glass: rgba(255,255,255,.55);
-  --glass-strong: rgba(255,255,255,.72);
-  --glass-list-bg: rgba(255,255,255,.85);
+  --glass: rgba(255,255,255,.28);
+  --glass-strong: rgba(255,255,255,.38);
+  --glass-list-bg: rgba(255,255,255,.32);
   --glass-edge: rgba(255,255,255,.8);
   --glass-shadow: 0 8px 32px rgba(20, 40, 70, 0.14);
+  /* what the backdrop-filter does to the art behind a panel (tests model it: src/lib/contrast.test.ts) */
+  --glass-saturate: 1.5;
+  --glass-brightness: 1.08;
+  /* liquid look: faint diagonal sheen (top-left, bottom-right), inner bottom-right glow, rim light */
+  --glass-sheen-a: rgba(255,255,255,.22);
+  --glass-sheen-b: rgba(255,255,255,.1);
+  --glass-glow: rgba(255,255,255,.35);
+  --glass-rim-hi: rgba(255,255,255,.95);
+  --glass-rim-lo: rgba(255,255,255,.35);
+  /* soft halo around text inside a panel (text-shadow): keeps small text readable over the busiest art
+     while the panel itself stays see-through; tests count it as this color over the panel */
+  --glass-halo: rgba(255,255,255,.6);
+  /* soft backing behind small text that sits straight on the art (hero caption, back link) */
+  --hero-chip: rgba(255,255,255,.82);
 
   /* category tints (banknote family), icons/bars/slices only — never text */
   --t-tim: #5b3fa0;
@@ -65,11 +79,21 @@
   --float-shadow: 0 -4px 16px rgba(0, 0, 0, 0.35);
   --sky-top: #15172d;
   --hero-scrim: rgba(10,14,36,.7);
-  --glass: rgba(20,30,60,.65);
-  --glass-strong: rgba(20,30,60,.72);
-  --glass-list-bg: rgba(20,30,60,.78);
+  --glass: rgba(20,30,60,.32);
+  --glass-strong: rgba(20,30,60,.42);
+  --glass-list-bg: rgba(20,30,60,.36);
   --glass-edge: rgba(255,255,255,.16);
   --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+  /* dark theme dims the art behind a panel so light text keeps its contrast at low opacity */
+  --glass-saturate: 1.5;
+  --glass-brightness: .8;
+  --glass-sheen-a: rgba(255,255,255,.06);
+  --glass-sheen-b: rgba(255,255,255,.03);
+  --glass-glow: rgba(150,170,255,.08);
+  --glass-rim-hi: rgba(255,255,255,.4);
+  --glass-rim-lo: rgba(255,255,255,.1);
+  --glass-halo: rgba(8,12,28,.6);
+  --hero-chip: rgba(10,14,36,.85);
   /* category tints, lighter so icons and bars read on dark glass */
   --t-tim: #b9a6ff;
   --t-500k: #5cc3dc;
@@ -184,70 +208,86 @@ body {
   }
 }
 
-/* Frosted glass: blur + saturation + light edge + soft depth. Solid card when the browser has no
-   backdrop-filter, when the person asks for less transparency, or under html.no-glass (test hook). */
-@utility glass {
-  background: var(--glass);
-  -webkit-backdrop-filter: blur(22px) saturate(1.6);
-  backdrop-filter: blur(22px) saturate(1.6);
-  border: 1px solid var(--glass-edge);
-  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-edge);
-  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    background: var(--card);
+/* Liquid glass, on every engine: the art behind is lightly blurred (more on floating surfaces), saturated and brightened/dimmed (--glass-brightness,
+   which is what keeps text readable at low opacity), then a translucent fill and a faint diagonal sheen sit on
+   top. The edge is lit with inset shadows: a bright rim top-left, a dim one bottom-right, and a soft inner
+   glow bottom-right. (A mask-based gradient border needs a pseudo-element, which breaks scrolling dialogs.)
+   .glass: stat cards in the open middle. .glass-strong: sheets, nav, entry bar, login. .glass-list: panels with
+   amounts and small status text. The shadows are tokens, so there is no raw color here. */
+@layer components {
+  .glass,
+  .glass-strong,
+  .glass-list {
+    --glass-fill: var(--glass);
+    /* light blur on panels so the animals, trees and flowers stay recognisable behind them */
+    --glass-blur: 8px;
+    background:
+      linear-gradient(135deg, var(--glass-sheen-a) 0%, transparent 38%, transparent 66%, var(--glass-sheen-b) 100%),
+      var(--glass-fill);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate)) brightness(var(--glass-brightness));
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate)) brightness(var(--glass-brightness));
+    border: 1px solid var(--glass-edge);
+    text-shadow: 0 0 2px var(--glass-halo), 0 0 5px var(--glass-halo), 0 0 10px var(--glass-halo);
+    box-shadow:
+      var(--glass-shadow),
+      inset 1px 1px 0 var(--glass-rim-hi),
+      inset -1px -1px 0 var(--glass-rim-lo),
+      inset 10px 14px 18px -14px var(--glass-rim-lo),
+      inset -10px -14px 18px -12px var(--glass-glow);
   }
-  @media (prefers-reduced-transparency: reduce) {
-    background: var(--card);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
+  /* solid fills (buttons, chips, inputs) need no halo */
+  :is(.bg-tim, .bg-ink, .bg-ra-warn, .bg-tim-soft, .bg-field, .bg-card) {
+    text-shadow: none;
   }
-  :root.no-glass & {
-    background: var(--card);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
+  /* floating surfaces and sheets sit over list text: more blur so that text turns to haze */
+  .glass-strong {
+    --glass-fill: var(--glass-strong);
+    --glass-blur: 20px;
   }
-}
+  .glass-list {
+    --glass-fill: var(--glass-list-bg);
+  }
 
-/* Floating surfaces (sheets, dialogs, entry bar, nav): more opaque, they sit over busy content. */
-@utility glass-strong {
-  background: var(--glass-strong);
-  -webkit-backdrop-filter: blur(22px) saturate(1.6);
-  backdrop-filter: blur(22px) saturate(1.6);
-  border: 1px solid var(--glass-edge);
-  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-edge);
+  /* Solid card when the browser has no backdrop-filter, when the person asks for less transparency,
+     or under html.no-glass (test hook). The lit edge stays. */
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    background: var(--card);
+    .glass,
+    .glass-strong,
+    .glass-list {
+      background: var(--card);
+    }
   }
   @media (prefers-reduced-transparency: reduce) {
+    .glass,
+    .glass-strong,
+    .glass-list {
+      background: var(--card);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+  :root.no-glass :is(.glass, .glass-strong, .glass-list) {
     background: var(--card);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
-  :root.no-glass & {
-    background: var(--card);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-}
 
-/* Panels with amounts or small text that may sit low over trees: nearly opaque so text always reads. */
-@utility glass-list {
-  background: var(--glass-list-bg);
-  -webkit-backdrop-filter: blur(22px) saturate(1.6);
-  backdrop-filter: blur(22px) saturate(1.6);
-  border: 1px solid var(--glass-edge);
-  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-edge);
-  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    background: var(--card);
+  /* Refraction (Chromium only): the floating nav pill and entry bar bend the art at their edges through the
+     SVG filter in LiquidGlass.tsx. The class on <html> is set only where the browser is Chromium and accepts a
+     url() backdrop filter, so Safari and Firefox keep plain frosted glass. Never on panels with money. */
+  @media not (prefers-reduced-transparency: reduce) {
+    :root.has-refraction:not(.no-glass) .glass-refract {
+      -webkit-backdrop-filter: blur(8px) url(#liquid-glass) saturate(var(--glass-saturate)) brightness(var(--glass-brightness));
+      backdrop-filter: blur(8px) url(#liquid-glass) saturate(var(--glass-saturate)) brightness(var(--glass-brightness));
+    }
   }
-  @media (prefers-reduced-transparency: reduce) {
-    background: var(--card);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-  :root.no-glass & {
-    background: var(--card);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
+
+  /* Small text straight on the art (hero caption, back link, login tagline): a soft chip behind it,
+     tested against the true extremes of the art (contrast.test.ts). */
+  .hero-chip {
+    background: var(--hero-chip);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
   }
 }
 
@@ -263,13 +303,14 @@ body {
 }
 
 /* Confirm card: the bottom sheet slides up (the one motion moment, 220ms). */
-/* Sheet body: the bottom padding strip (incl. safe area) is a solid card fill so list rows never ghost through it. */
+/* Sheet body: the bottom padding strip (incl. safe area) melts into the card colour with a soft gradient,
+   not a hard band; the 20px blur plus the brightness filter keep list text behind it unreadable. */
 .sheet-body {
   padding-bottom: calc(1.25rem + env(safe-area-inset-bottom));
   background: linear-gradient(
     to top,
-    var(--card) calc(1.25rem + env(safe-area-inset-bottom)),
-    transparent calc(1.25rem + env(safe-area-inset-bottom))
+    color-mix(in srgb, var(--card) 85%, transparent) 0,
+    transparent calc(3rem + env(safe-area-inset-bottom))
   );
 }
 .sheet[open] {

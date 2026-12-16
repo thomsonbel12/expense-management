@@ -108,3 +108,14 @@ References looked at: paper-ledger apps that let you write lines directly (Yurit
 ## Backgrounds (credit)
 
 The day and night forest backgrounds (`public/scenes/day.webp`, `public/scenes/night.webp`, 576x1024) were supplied by the project owner. The generated `day.svg` / `night.svg` (from `scripts/make-scenes.py`) stay underneath as a fallback until the image loads. A soft scrim (`--hero-scrim`, `.scene-scrim`) sits under the hero text only, so the title and amount keep 4.5:1 on the art; sampled art colors and the contrast checks are in `src/lib/contrast.test.ts`.
+
+## Glass surfaces (liquid glass)
+
+Three kinds, all tokens in `globals.css` (`.glass`, `.glass-strong`, `.glass-list`); no raw color in components.
+
+- **See-through by design.** Panel fills are .28 to .38 white (light) and .32 to .42 navy (dark), never above .5, so the animals, trees and flowers of the scene show through. Panels blur lightly (8px) and floating surfaces (nav, entry bar, sheets, login) blur 20px, so list text behind them turns to haze. Every panel also runs `saturate(var(--glass-saturate)) brightness(var(--glass-brightness))` (light 1.08, dark .8) on its backdrop.
+- **Readability is structural, not opacity.** Text inside a panel carries a soft halo (`text-shadow` in `--glass-halo`, three stacked layers), which keeps small money text at 4.5:1 over the busiest art while the fill stays thin. Solid fills (`bg-tim`, `bg-field`, ...) opt out. Small text that sits straight on the art (hero caption, back link, login tagline) gets a `.hero-chip` behind it. `src/lib/contrast.test.ts` models filter, fill, sheen, glow and halo against the blurred and raw-percentile extremes of every region, and the hero text against the true min/max pixel.
+- **Liquid edge, on every engine.** A bright rim top-left and a dim one bottom-right (inset shadows, `--glass-rim-*`), a soft inner glow bottom-right (`--glass-glow`) and a faint diagonal sheen (`--glass-sheen-a/b`) inside the surface. A mask-based gradient border was not used: it needs a pseudo-element, which scrolls with a dialog's content.
+- **Fallbacks.** No `backdrop-filter`, `prefers-reduced-transparency`, and `html.no-glass` turn the fill into the solid `card` colour and keep the lit edge.
+- **Refraction, progressive.** `.glass-refract` (nav pill and entry bar only, never a panel with money) bends the art at its edge through the SVG filter in `LiquidGlass.tsx`. It is enabled by a feature test (Chromium, url() backdrop filters, 1x density) through `html.has-refraction`; Safari and Firefox keep plain frosted glass.
+- **Sheets** end in a soft fade to the card colour (`.sheet-body`), not a hard band.

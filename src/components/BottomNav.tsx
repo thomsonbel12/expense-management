@@ -17,7 +17,7 @@ export default function BottomNav() {
   return (
     <nav
       aria-label="Điều hướng chính"
-      className="glass-strong fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-[456px] rounded-full p-1.5"
+      className="glass-strong glass-refract fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-[456px] rounded-full p-1.5"
     >
       <ul className="flex">
         {ITEMS.map(({ href, label, icon: Icon }) => {

@@ -26,7 +26,7 @@ export default function ScreenHeader({
   return (
     <header className="px-6 pb-4 pt-[calc(1.5rem+env(safe-area-inset-top))]">
       {back && (
-        <Link href={back.href} className="-ml-3 -mt-2 mb-1 inline-flex min-h-11 items-center gap-1 rounded-control px-2 text-body font-medium text-tim-text">
+        <Link href={back.href} className="hero-chip -ml-3 -mt-2 mb-1 inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-body font-medium text-tim-text">
           <ChevronLeft aria-hidden size={18} />
           {back.label}
         </Link>
@@ -35,7 +35,7 @@ export default function ScreenHeader({
       {amount !== undefined && (
         <div className="mt-2">
           <Money amount={amount} kind={amountKind} size="hero" className="block leading-12" />
-          {amountLabel && <p className="text-caption text-muted">{amountLabel}</p>}
+          {amountLabel && <p className="hero-chip inline-block rounded-full px-3 text-caption text-muted">{amountLabel}</p>}
         </div>
       )}
       {children && <div className="mt-4">{children}</div>}
