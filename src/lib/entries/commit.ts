@@ -1,6 +1,7 @@
 import {
   DebtError,
   allocatePayment,
+  applyWaiver,
   replay,
   snapshot,
   splitPayment,
@@ -85,7 +86,7 @@ export type PlannedInterestTransaction = {
 
 export type PlannedDebtEvent = {
   debt_id: string;
-  kind: "payment";
+  kind: "payment" | "adjustment";
   on_date: string;
   amount: number;
   interest_part: number;
@@ -235,4 +236,33 @@ function planPayment(
           : null,
     };
   });
+}
+
+/**
+ * A waiver (bỏ lãi / bỏ gốc) is an `adjustment` event: no cash moves, so no interest transaction.
+ * Throws DebtError (OVER_WAIVE with the cap in `owed`, BACKDATED, NON_POSITIVE).
+ */
+export function planWaiver(
+  debt: { id: string; terms: DebtTerms; events: DebtEvent[] },
+  date: string,
+  waive: { interest: number; principal: number },
+  note: string,
+): CommitPlan {
+  const { interestPart, principalPart } = applyWaiver(replay(debt.terms, debt.events), debt.terms.rateBp, date, waive);
+  return {
+    inserts: {
+      debtEvents: [
+        {
+          debt_id: debt.id,
+          kind: "adjustment",
+          on_date: date,
+          amount: interestPart + principalPart,
+          interest_part: interestPart,
+          principal_part: principalPart,
+          note: note.trim(),
+          interest_transaction: null,
+        },
+      ],
+    },
+  };
 }

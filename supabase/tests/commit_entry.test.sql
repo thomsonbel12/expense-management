@@ -1,6 +1,6 @@
 -- commit_entry: atomic insert of a planCommit plan, under the caller's RLS.
 begin;
-select plan(16);
+select plan(19);
 
 insert into auth.users (id, email)
 values ('11111111-1111-1111-1111-111111111111', 'a@test.local'),
@@ -89,6 +89,18 @@ select throws_ok(
     "occurred_on":"2026-12-16","note":"","receipt_path":null,"source":"debt","recurring_item_id":null}]}')$$,
     current_setting('test.a_lai_cho_muon')),
   '22023', null, 'plain transactions cannot claim source debt');
+
+-- A waiver is an adjustment event with no cash and no transaction.
+select lives_ok(
+  format($$select public.commit_entry('{"debtEvents":[{"debt_id":"%s","kind":"adjustment","on_date":"2026-03-01",
+    "amount":10000,"interest_part":10000,"principal_part":0,"note":"bỏ lãi","interest_transaction":null}]}')$$,
+    current_setting('test.debt')),
+  'A records a waiver (adjustment event)');
+select is((select count(*)::int from public.transactions where source = 'debt'), 1,
+  'a waiver adds no transaction');
+delete from public.debt_events where kind = 'payment';
+select is((select count(*)::int from public.transactions where source = 'debt'), 0,
+  'deleting a payment event cascades its interest transaction');
 
 -- ---------------------------------------------------------------- anonymous
 reset role;

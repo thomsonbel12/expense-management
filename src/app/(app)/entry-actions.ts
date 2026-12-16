@@ -8,6 +8,7 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import type { Database, Json } from "@/lib/db/types";
 import { todayVN } from "@/lib/dates";
 import { DebtError, snapshot } from "@/lib/debt/debt";
+import { interestCategoryIds, loadDebts } from "@/lib/debt/loadDebts";
 import { getEntryParser } from "@/lib/ai/parse";
 import { consumeQuota, QuotaExceededError } from "@/lib/ai/quota";
 import type { ParseContext, ParseInput, ParsedEntry } from "@/lib/ai/schema";
@@ -27,33 +28,6 @@ type WriteResult = { ok: true } | { ok: false; error: string };
 const SAVE_FAILED = "Không lưu được, bạn thử lại nhé";
 
 // ------------------------------------------------------------------ loading
-
-async function loadDebts(supabase: Db): Promise<OpenDebt[]> {
-  const { data, error } = await supabase
-    .from("debts")
-    .select(
-      "id, person, direction, principal, rate_bp, start_date, created_at, debt_events (kind, on_date, amount, interest_part, principal_part, created_at)",
-    )
-    .order("start_date")
-    .order("created_at");
-  if (error) throw new Error(`load debts: ${error.message}`);
-  return data.map((d) => ({
-    id: d.id,
-    person: d.person,
-    direction: d.direction as OpenDebt["direction"],
-    terms: { principal: d.principal, rateBp: d.rate_bp, startDate: d.start_date },
-    events: [...d.debt_events]
-      // replay keeps same-day events in this order
-      .sort((a, b) => (a.created_at < b.created_at ? -1 : a.created_at > b.created_at ? 1 : 0))
-      .map((e) => ({
-        kind: e.kind as "payment" | "adjustment",
-        onDate: e.on_date,
-        amount: e.amount,
-        interestPart: e.interest_part,
-        principalPart: e.principal_part,
-      })),
-  }));
-}
 
 function isOpen(d: OpenDebt, today: string): boolean {
   return snapshot(d.terms, d.events, today).status === "open";
@@ -185,20 +159,6 @@ const EntryDraftSchema = z.discriminatedUnion("type", [
     note,
   }),
 ]);
-
-async function interestCategoryIds(supabase: Db): Promise<{ lai_cho_muon: string; lai_di_vay: string }> {
-  const { data, error } = await supabase
-    .from("categories")
-    .select("id, system_key")
-    .in("system_key", ["lai_cho_muon", "lai_di_vay"]);
-  if (error) throw new Error(`load interest categories: ${error.message}`);
-  const find = (key: string) => {
-    const id = data.find((c) => c.system_key === key)?.id;
-    if (!id) throw new Error(`missing system category ${key}`);
-    return id;
-  };
-  return { lai_cho_muon: find("lai_cho_muon"), lai_di_vay: find("lai_di_vay") };
-}
 
 export async function commitEntry(
   draft: EntryDraft,
