@@ -90,3 +90,17 @@ export default function CategoryIcon({
     </span>
   );
 }
+
+const TINT_VARS: Record<string, string> = {
+  [TIM]: "var(--t-tim)",
+  [C500K]: "var(--t-500k)",
+  [C50K]: "var(--t-50k)",
+  [C10K]: "var(--t-10k)",
+  [C100K]: "var(--t-100k)",
+  [C20K]: "var(--t-20k)",
+};
+
+/** CSS color of a category's banknote tint, for chart bars. Custom categories use the ink-grey tint. */
+export function categoryTintVar(systemKey: string | null): string {
+  return (systemKey && TINT_VARS[TINTS[systemKey]]) || "var(--t-ink)";
+}
