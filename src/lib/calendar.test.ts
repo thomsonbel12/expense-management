@@ -32,5 +32,11 @@ describe("heatLevel", () => {
     expect([10, 20, 30, 40].map((e) => heatLevel(e, month))).toEqual([1, 2, 3, 4]);
   });
   it("single spending day is the top level", () => expect(heatLevel(5, [5, 0])).toBe(4));
-  it("ties share a level", () => expect(heatLevel(7, [7, 7, 7, 7])).toBe(heatLevel(7, [7, 7, 7, 7])));
+  it("all days tied: every day gets the top level", () => {
+    expect([7, 7, 7, 7].map((e) => heatLevel(e, [7, 7, 7, 7]))).toEqual([4, 4, 4, 4]);
+  });
+  it("ties share a level", () => {
+    const days = [10, 10, 20, 40];
+    expect(days.map((e) => heatLevel(e, days))).toEqual([2, 2, 3, 4]);
+  });
 });
