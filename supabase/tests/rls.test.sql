@@ -2,7 +2,7 @@
 -- Users A and B are created directly in auth.users; the signup trigger must
 -- give each a profile and the 16 default categories.
 begin;
-select plan(41);
+select plan(51);
 
 -- A = 1111..., B = 2222...
 insert into auth.users (id, email)
@@ -116,10 +116,41 @@ select throws_ok(
   $$update public.profiles set is_demo = true$$,
   '42501', null, 'A cannot change is_demo');
 
--- AI quota.
-select is(public.consume_ai_quota('user', '2026-12-16', 2), true, 'quota call 1 of 2 allowed');
-select is(public.consume_ai_quota('user', '2026-12-16', 2), true, 'quota call 2 of 2 allowed');
-select is(public.consume_ai_quota('user', '2026-12-16', 2), false, 'quota call 3 of 2 refused');
+-- AI quota: limits are fixed inside the function.
+select is(
+  (select count(*)::int from generate_series(1, 100) g
+    where public.consume_ai_quota('user', '2026-12-16')),
+  100, 'user bucket allows 100 calls a day');
+select is(public.consume_ai_quota('user', '2026-12-16'), false, 'user call 101 refused');
+select is(public.consume_ai_quota('user', '2026-12-17'), true, 'user quota resets the next day');
+select is(
+  (select count(*)::int from generate_series(1, 15) g
+    where public.consume_ai_quota('demo-session:x', '2026-12-16')),
+  15, 'demo-session bucket allows 15 calls');
+select is(public.consume_ai_quota('demo-session:x', '2026-12-16'), false, 'demo-session call 16 refused');
+select is(
+  (select count(*)::int from generate_series(1, 300) g
+    where public.consume_ai_quota('demo', '2026-12-16')),
+  300, 'demo bucket allows 300 calls a day');
+select is(public.consume_ai_quota('demo', '2026-12-16'), false, 'demo call 301 refused');
+select throws_ok(
+  $$select public.consume_ai_quota('vip', '2026-12-16')$$,
+  '22023', null, 'unknown bucket raises');
+select throws_ok(
+  $$select public.consume_ai_quota('demo-session:', '2026-12-16')$$,
+  '22023', null, 'demo-session bucket needs an id');
+select throws_ok(
+  $$insert into public.ai_usage (bucket, day, count) values ('user', '2026-12-18', 0)$$,
+  '42501', null, 'user cannot insert ai_usage rows directly');
+select throws_ok(
+  $$update public.ai_usage set count = 0$$,
+  '42501', null, 'user cannot reset ai_usage directly');
+select throws_ok(
+  $$delete from public.ai_usage$$,
+  '42501', null, 'user cannot delete ai_usage rows directly');
+select is(
+  (select count from public.ai_usage where bucket = 'user' and day = '2026-12-16'),
+  100, 'user can read own usage count');
 
 -- Storage: own prefix only.
 select lives_ok(
@@ -161,7 +192,7 @@ select throws_ok(
     values ('expense', current_setting('test.b_cat')::uuid, 1000, '2026-12-16', 'recurring',
             'aaaaaaaa-0000-0000-0000-000000000003')$$,
   '23503', null, 'B cannot link a transaction to A''s recurring item');
-select is(public.consume_ai_quota('user', '2026-12-16', 2), true, 'B has a separate quota');
+select is(public.consume_ai_quota('user', '2026-12-16'), true, 'B has a separate quota');
 select is(
   (select count(*)::int from storage.objects where bucket_id = 'receipts'),
   0, 'B cannot list A''s receipts');

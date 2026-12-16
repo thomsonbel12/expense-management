@@ -158,7 +158,7 @@ isOneToOne: false
           }
           Functions: {
             "consume_ai_quota":
-{ Args: { "p_bucket": string,"p_day": string,"p_limit": number }; Returns: boolean
+{ Args: { "p_bucket": string,"p_day": string }; Returns: boolean
                            }
           }
           Enums: {

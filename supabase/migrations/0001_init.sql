@@ -207,38 +207,53 @@ create trigger on_auth_user_created
 
 -- ============================================================ AI quota
 
+-- Users can read their own usage, but only consume_ai_quota may write it.
+revoke insert, update, delete on public.ai_usage from anon, authenticated;
+
 -- Atomically counts one AI call for the current user in (bucket, day).
--- Returns false (and counts nothing) when the call would exceed p_limit.
-create function public.consume_ai_quota(p_bucket text, p_day date, p_limit int)
+-- Limits are fixed here, not passed by the caller:
+--   'user' → 100/day, 'demo' → 300/day, 'demo-session:<id>' → 15/day.
+-- Returns false (and counts nothing) when the call would exceed the limit.
+create function public.consume_ai_quota(p_bucket text, p_day date)
 returns boolean
 language plpgsql
-security invoker
+security definer
 set search_path = ''
 as $$
 declare
   v_uid uuid := auth.uid();
+  v_limit int;
   v_count int;
 begin
   if v_uid is null then
     raise exception 'not authenticated' using errcode = '42501';
   end if;
-  if p_limit is null or p_limit < 1 then
-    return false;
+  if p_day is null then
+    raise exception 'p_day is required' using errcode = '22004';
+  end if;
+
+  v_limit := case
+    when p_bucket = 'user' then 100
+    when p_bucket = 'demo' then 300
+    when p_bucket like 'demo-session:_%' then 15
+  end;
+  if v_limit is null then
+    raise exception 'unknown AI quota bucket: %', p_bucket using errcode = '22023';
   end if;
 
   insert into public.ai_usage as u (user_id, bucket, day, count)
   values (v_uid, p_bucket, p_day, 1)
   on conflict (user_id, bucket, day)
     do update set count = u.count + 1
-    where u.count < p_limit
+    where u.count < v_limit
   returning u.count into v_count;
 
   return v_count is not null;
 end;
 $$;
 
-revoke execute on function public.consume_ai_quota(text, date, int) from public, anon;
-grant execute on function public.consume_ai_quota(text, date, int) to authenticated;
+revoke execute on function public.consume_ai_quota(text, date) from public, anon;
+grant execute on function public.consume_ai_quota(text, date) to authenticated;
 
 -- ============================================================ storage
 
