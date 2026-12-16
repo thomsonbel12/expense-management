@@ -8,6 +8,7 @@ import { lastDayOfMonth, monthOf, todayVN } from "@/lib/dates";
 import { formatVndShort } from "@/lib/money";
 import { categoryShares, expenseInsight, lastMonths, shiftMonth } from "@/lib/stats";
 import { monthlyTotals, monthSummary, type Txn } from "@/lib/summary";
+import { readAll } from "@/lib/db/read-all";
 import { createServerSupabase } from "@/lib/supabase/server";
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -23,13 +24,23 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
 
   const [cats, txns] = await Promise.all([
     supabase.from("categories").select("id, name, system_key"),
-    supabase.from("transactions").select("id, kind, category_id, amount, occurred_on").gte("occurred_on", from).lte("occurred_on", to),
+    // six months can pass the 1000-row cap of one select: read them page by page
+    readAll(
+      (a, b) =>
+        supabase
+          .from("transactions")
+          .select("id, kind, category_id, amount, occurred_on")
+          .gte("occurred_on", from)
+          .lte("occurred_on", to)
+          .order("occurred_on")
+          .order("id")
+          .range(a, b),
+      "thong-ke",
+    ),
   ]);
-  for (const r of [cats, txns]) {
-    if (r.error) throw new Error(`thong-ke: ${r.error.message}`);
-  }
+  if (cats.error) throw new Error(`thong-ke: ${cats.error.message}`);
 
-  const all: Txn[] = (txns.data ?? []).map((t) => ({
+  const all: Txn[] = txns.map((t) => ({
     id: t.id,
     kind: t.kind as Txn["kind"],
     categoryId: t.category_id,

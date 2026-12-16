@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/lib/db/types";
+import { readAll } from "@/lib/db/read-all";
 import type { Txn } from "@/lib/summary";
 
 type Db = SupabaseClient<Database>;
@@ -137,21 +138,6 @@ export function toCsv(
 }
 
 // ---------------------------------------------------------------- export / restore
-
-const PAGE = 1000; // PostgREST max_rows
-
-/** Reads every row of a table for the signed-in user (RLS scopes it), page by page. */
-async function readAll<T>(
-  query: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>,
-): Promise<T[]> {
-  const out: T[] = [];
-  for (let from = 0; ; from += PAGE) {
-    const { data, error } = await query(from, from + PAGE - 1);
-    if (error) throw new Error(`export: ${error.message}`);
-    out.push(...(data ?? []));
-    if (!data || data.length < PAGE) return out;
-  }
-}
 
 export async function buildExport(supabase: Db, userId: string): Promise<ExportBundle> {
   const [profile, categories, transactions, debts, debtEvents, recurringItems] = await Promise.all([
