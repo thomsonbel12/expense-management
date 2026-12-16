@@ -154,7 +154,8 @@ html {
 }
 
 body {
-  background: var(--giay);
+  /* transparent: <html> paints the sky color and the fixed Scene shows through */
+  background: transparent;
   color: var(--ink);
   font-family: var(--font-sans);
   font-size: var(--text-body);
@@ -311,5 +312,33 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .stamp {
     display: none;
+  }
+}
+
+/* Forest scene (src/components/Scene.tsx): day shows for light, night for dark. */
+.scene-night {
+  display: none;
+}
+[data-theme="dark"] .scene-day {
+  display: none;
+}
+[data-theme="dark"] .scene-night {
+  display: block;
+}
+.twinkle {
+  opacity: 0.9;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .twinkle {
+    animation: twinkle 7s ease-in-out infinite;
+  }
+  @keyframes twinkle {
+    0%,
+    100% {
+      opacity: 0.9;
+    }
+    50% {
+      opacity: 0.25;
+    }
   }
 }
