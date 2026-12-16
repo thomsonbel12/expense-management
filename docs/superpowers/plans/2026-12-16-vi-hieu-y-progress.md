@@ -63,3 +63,44 @@ Task 9: fix round 1/5 (1 addressed, 0 open — tautological ties test; commits 2
 Task 9: re-reviewer note on trailer model name dismissed — trailer follows session attribution reminder (Opus 5.5)
 Task 9: complete (commits 75a6000..495bd0f, review clean)
 Paused by user after Task 9 (limit). Resume at Task 10: brief at .superpowers/sdd/2026-12-16-vi-hieu-y/task-10-brief.md written, implementer NOT dispatched yet. HEAD 495bd0f.
+Live demo (paused): minor (deferred): fake parser puts "tiền trọ 3tr5" in Ăn uống — map trọ/nhà → Nhà ở in fakeParse; date input shows US mm/dd (already listed)
+Resumed. Task 10: dispatched sonnet implementer (BASE 080aeff)
+Task 10: review spec ✅ quality Approved, no Critical/Important
+Task 10: minor (deferred): ?m= year 0000-0099 → Date.UTC 19xx / Postgres 500 on year 0 (thong-ke + lich) — tighten regex to (19|20)\d\d
+Task 10: minor (deferred): Còn negative uses ASCII "-" (net, not expense); duplicated Vào/Ra/Còn header with Lịch; tooltip borderRadius hard-coded
+Task 10: ⚠️ 360/390 layout — controller viewed t10 screenshots
+Task 10: complete (commits 080aeff..15deb62, review clean)
+Task 11: dispatched opus implementer (BASE 15deb62)
+Ruling: restore via security-invoker RPC restore_bundle in migration 0003 (atomic, user_id forced to auth.uid(), demo refused) — non-atomic client-side delete+insert could wipe data on partial failure — cost if wrong: one extra migration to drop
+Ruling: CSV guards formula injection (leading ' on = + - @ text cells) — spreadsheet safety for exported notes — cost: cosmetic apostrophe in rare notes
+Ruling: category delete refused if used by transactions OR recurring items — FK would 500 otherwise
+Task 11: implementer DONE_WITH_CONCERNS (632bb11): 5 concerns forwarded to opus reviewer; receipt images not in backup → deferred to T12/final
+Task 11: review (opus) spec ✅ quality Approved, no Critical/Important
+Task 11: ⚠️ demo reset must also restore system category names/icons, delete custom categories, reset budget + recurring items → carried into Task 12 dispatch
+Task 11: ⚠️ restore of ~5MB bundle vs authenticated statement_timeout 8s untimed → Task 12 implementer to time once; else final wave
+Task 11: minor (deferred): timestamp zod accepts any string → SQL 22007 shown as "thử lại" (use z.iso.datetime or map class 22)
+Task 11: minor (deferred): buildExport not a consistent snapshot (6 concurrent reads)
+Task 11: minor (deferred): bodySizeLimit 6mb applies to all server actions (consider route handler for restore)
+Task 11: minor (deferred): restore orphans receipt files; say receipts not in backup in confirm text
+Task 11: minor (deferred): shared Sheet duplicates DebtSheet in DebtActions.tsx; restoreBundle unused userId doc; BudgetForm "Đã lưu" stays while typing
+Task 11: complete (commits 15deb62..632bb11, review clean)
+Task 12: dispatched opus implementer (BASE 632bb11)
+Ruling: demo reset via security-definer reset_demo_user (service_role only, atomic, resets system category names/icons from shared defaults, custom cats, budget, ai_usage) — demo visitors can edit settings since T11 — cost: one migration
+Ruling: backup path must filter by user_id explicitly (admin client bypasses RLS) with a cross-user test
+Task 12: implementer DONE_WITH_CONCERNS (358c7f4): restore 5.37MB = 1.37s OK; 4 concerns forwarded to opus reviewer
+Task 12: review (opus) spec ✅ quality Approved, no Critical/Important; implementer concerns 1-4 accepted by reviewer
+Task 12: ⚠️ backups bucket per-user policies — confirmed: 0001_init.sql storage policies use <uid>/ prefix for receipts and backups (T4 reviewed)
+Task 12: minor (deferred): no route-level tests for cron routes; README restore step should mention 5MB in-app limit; DAILY_SPEND_CAP float literal
+Task 12: complete (commits 632bb11..358c7f4, review clean)
+Task 13: dispatched sonnet implementer (BASE 358c7f4)
+Ruling: e2e uses a dedicated e2e@vihieuy.local user (wiped each run) + demo reset via cron, never the owner — keeps owner data untouched and runs re-runnable
+Ruling: Lịch assertion uses U+2212 "−35k" — DESIGN mandates U+2212 for expenses; brief's ASCII "-35k" refers to that cell
+Task 13: review spec ✅ quality Approved, no Critical/Important
+Task 13: minor (deferred): demo landing has no positive seed assertion; "−35k" not scoped to today's cell; listUsers first page only; bare catch on .env.local load
+Task 13: complete (commits 358c7f4..2936162, review clean)
+All 13 tasks complete. Next: final whole-branch review (opus) over 1f75a62..HEAD
+Final review (opus, 1f75a62..2936162): Ready after fixes — 0 Critical, 5 Important (client action try/catch + error.tsx; demo password/global signOut; Thống kê 1000-row truncation; receipt photos never viewable; receipts bucket no size/mime limit), 5 Minor
+Ruling: implement receipt viewing (Important #4) in the fix wave — spec §5 requires "ảnh được lưu kèm giao dịch để xem lại"; plan gap, spec binding — cost if wrong: small UI addition to remove
+Ruling: fix wave also takes cheap minors: restore limit 4MB (Vercel 4.5MB), banner logs on due date, SW cache prune, future-date bound on debt events, receipt orphan on mode switch, ?m= regex (19|20)\d\d, fake parser trọ→Nhà ở, README 5MB/demo-password — all small and user-visible
+Final fix wave: 13 commits 2936162..c02d342 (all 13 findings), pushed; concerns: retry duplicate softened only, demo password change within 24h restored on next Dùng thử/nightly, Home/Lịch single-select per month, NETWORK_ERROR duplicates. Scoped re-review dispatched (sonnet).
+Final fix wave re-review: 13/13 addressed, no new Critical/Important. Final review clean.
