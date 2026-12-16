@@ -1,20 +1,28 @@
 "use client";
 
 import { useActionState } from "react";
+import Button from "@/components/ui/Button";
 import { signIn, type LoginState } from "./actions";
+
+const field =
+  "min-h-12 w-full rounded-control border border-line bg-card px-4 text-body text-ink outline-none transition-colors focus:border-tim";
 
 export default function LoginForm() {
   const [state, action, pending] = useActionState<LoginState, FormData>(signIn, {});
-  const input =
-    "w-full rounded-xl border border-stone-300 bg-white px-4 py-3 text-base outline-none focus:border-emerald-600";
   return (
-    <form action={action} className="space-y-3">
-      <input name="email" type="email" defaultValue={state.email} required autoComplete="email" placeholder="Email" className={input} />
-      <input name="password" type="password" required autoComplete="current-password" placeholder="Mật khẩu" className={input} />
-      {state.error && <p role="alert" className="text-sm text-red-600">{state.error}</p>}
-      <button disabled={pending} className="w-full rounded-xl bg-emerald-700 py-3 font-semibold text-white disabled:opacity-60">
+    <form action={action} className="space-y-4">
+      <div className="space-y-1.5">
+        <label htmlFor="email" className="block text-body font-medium">Email</label>
+        <input id="email" name="email" type="email" defaultValue={state.email} required autoComplete="email" inputMode="email" className={field} />
+      </div>
+      <div className="space-y-1.5">
+        <label htmlFor="password" className="block text-body font-medium">Mật khẩu</label>
+        <input id="password" name="password" type="password" required autoComplete="current-password" className={field} />
+      </div>
+      {state.error && <p role="alert" className="text-body text-ra-warn">{state.error}</p>}
+      <Button type="submit" disabled={pending} fullWidth className="min-h-12">
         {pending ? "Đang đăng nhập..." : "Đăng nhập"}
-      </button>
+      </Button>
     </form>
   );
 }

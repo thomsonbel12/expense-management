@@ -1,3 +1,5 @@
+import ScreenHeader from "@/components/ui/ScreenHeader";
+
 export default function Page() {
-  return <h1 className="text-xl font-bold">Cài đặt</h1>;
+  return <ScreenHeader title="Cài đặt" />;
 }

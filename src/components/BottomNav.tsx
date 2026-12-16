@@ -2,31 +2,42 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { CalendarDays, ChartPie, House, NotebookPen, Settings } from "lucide-react";
 
 const ITEMS = [
-  { href: "/", label: "Trang chính", icon: "🏠" },
-  { href: "/lich", label: "Lịch", icon: "📅" },
-  { href: "/thong-ke", label: "Thống kê", icon: "📊" },
-  { href: "/so-no", label: "Sổ nợ", icon: "📒" },
-  { href: "/cai-dat", label: "Cài đặt", icon: "⚙️" },
+  { href: "/", label: "Trang chính", icon: House },
+  { href: "/lich", label: "Lịch", icon: CalendarDays },
+  { href: "/thong-ke", label: "Thống kê", icon: ChartPie },
+  { href: "/so-no", label: "Sổ nợ", icon: NotebookPen },
+  { href: "/cai-dat", label: "Cài đặt", icon: Settings },
 ];
 
 export default function BottomNav() {
   const pathname = usePathname();
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-stone-200 bg-white pb-[env(safe-area-inset-bottom)]">
-      <ul className="mx-auto flex max-w-xl">
-        {ITEMS.map((i) => {
-          const active = i.href === "/" ? pathname === "/" : pathname.startsWith(i.href);
+    <nav
+      aria-label="Điều hướng chính"
+      className="fixed bottom-0 left-1/2 z-40 w-full max-w-[480px] -translate-x-1/2 border-t border-line bg-card pb-[env(safe-area-inset-bottom)]"
+    >
+      <ul className="flex">
+        {ITEMS.map(({ href, label, icon: Icon }) => {
+          const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
           return (
-            <li key={i.href} className="flex-1">
+            <li key={href} className="min-w-0 flex-1">
               <Link
-                href={i.href}
+                href={href}
                 aria-current={active ? "page" : undefined}
-                className={`flex flex-col items-center gap-0.5 py-2 text-[11px] ${active ? "font-semibold text-emerald-700" : "text-stone-500"}`}
+                className={`flex min-h-14 flex-col items-center justify-center gap-1 px-0.5 pb-1.5 pt-2 text-[0.75rem] leading-4 ${
+                  active ? "font-semibold text-tim" : "font-medium text-muted hover:text-ink"
+                }`}
               >
-                <span aria-hidden className="text-lg leading-none">{i.icon}</span>
-                {i.label}
+                <span
+                  aria-hidden
+                  className={`flex h-7 w-12 items-center justify-center rounded-full ${active ? "bg-tim-soft" : ""}`}
+                >
+                  <Icon size={20} strokeWidth={active ? 2.25 : 1.75} />
+                </span>
+                <span className="truncate">{label}</span>
               </Link>
             </li>
           );

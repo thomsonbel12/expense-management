@@ -1,26 +1,102 @@
 @import "tailwindcss";
 
+/* Design tokens — see docs/design/DESIGN.md. Components use the Tailwind
+   names (bg-giay, text-tim, text-vao, …), never raw hex. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --ink: #1b2340;
+  --tim: #5b3fa0;
+  --tim-soft: #eee9f8;
+  --giay: #f4f6f8;
+  --card: #ffffff;
+  --line: #e1e5ec;
+  --oly-line: #c9d3e6;
+  --oly-margin: #e9c9d8;
+  --oly-paper: #fbfcfe;
+  --vao: #2e7d5b;
+  --ra-warn: #b4472f;
+  --no: #1f6e8c;
+  --muted: #667085;
+  --shadow-float: 0 -4px 16px rgba(27, 35, 64, 0.08);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-ink: var(--ink);
+  --color-tim: var(--tim);
+  --color-tim-soft: var(--tim-soft);
+  --color-giay: var(--giay);
+  --color-card: var(--card);
+  --color-line: var(--line);
+  --color-oly-line: var(--oly-line);
+  --color-oly-margin: var(--oly-margin);
+  --color-vao: var(--vao);
+  --color-ra-warn: var(--ra-warn);
+  --color-no: var(--no);
+  --color-muted: var(--muted);
+
+  --font-sans: var(--font-be-vietnam-pro), system-ui, sans-serif;
+
+  /* type scale (px): 13 caption, 15 body, 17 row title, 20 section, 28 screen, 40 hero */
+  --text-caption: 0.8125rem;
+  --text-caption--line-height: 1.125rem;
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.375rem;
+  --text-row: 1.0625rem;
+  --text-row--line-height: 1.5rem;
+  --text-section: 1.25rem;
+  --text-section--line-height: 1.75rem;
+  --text-screen: 1.75rem;
+  --text-screen--line-height: 2.25rem;
+  --text-hero: 2.5rem;
+  --text-hero--line-height: 3rem;
+
+  /* radius by hierarchy: cards 16, controls 12, chips full */
+  --radius-card: 1rem;
+  --radius-control: 0.75rem;
+
+  --shadow-float: var(--shadow-float);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background: var(--giay);
+  color: var(--ink);
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+  background: var(--giay);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+}
+
+/* One visible focus treatment for every interactive element */
+:focus-visible {
+  outline: 2px solid var(--tim);
+  outline-offset: 2px;
+}
+
+/* Giấy ô ly: header blocks only. 8px ruled lines, a pink margin line. */
+.oly {
+  background-color: var(--oly-paper);
+  background-image:
+    linear-gradient(
+      to right,
+      transparent 27px,
+      var(--oly-margin) 27px,
+      var(--oly-margin) 28px,
+      transparent 28px
+    ),
+    repeating-linear-gradient(to bottom, transparent 0 7px, var(--oly-line) 7px 8px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
