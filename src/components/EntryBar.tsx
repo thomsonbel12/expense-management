@@ -145,7 +145,7 @@ export default function EntryBar({
             className="min-h-11 min-w-0 flex-1 rounded-control border border-line bg-giay px-3.5 text-body text-ink placeholder:text-muted disabled:opacity-60"
           />
           {busy ? (
-            <span className="flex size-11 shrink-0 items-center justify-center text-tim" role="status" aria-label="Đang đọc">
+            <span className="flex size-11 shrink-0 items-center justify-center text-tim-text" role="status" aria-label="Đang đọc">
               <LoaderCircle aria-hidden size={22} className="animate-spin motion-reduce:animate-none" />
             </span>
           ) : hasText ? (
@@ -170,7 +170,7 @@ export default function EntryBar({
             type="button"
             disabled={busy}
             onClick={() => open({ mode: "create", entry: null, typed: text.trim() || undefined, source: "manual" })}
-            className="min-h-11 shrink-0 rounded-control px-2 text-body font-semibold text-tim hover:bg-tim-soft disabled:opacity-60"
+            className="min-h-11 shrink-0 rounded-control px-2 text-body font-semibold text-tim-text hover:bg-tim-soft disabled:opacity-60"
           >
             Nhập tay
           </button>

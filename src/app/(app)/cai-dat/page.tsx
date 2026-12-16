@@ -3,6 +3,7 @@ import BudgetForm from "@/components/settings/BudgetForm";
 import CategoryManager, { type SettingsCategory } from "@/components/settings/CategoryManager";
 import DataSection from "@/components/settings/DataSection";
 import RecurringManager, { type SettingsRecurring } from "@/components/settings/RecurringManager";
+import ThemePicker from "@/components/settings/ThemePicker";
 import { Section } from "@/components/settings/Section";
 import ScreenHeader from "@/components/ui/ScreenHeader";
 import { signOut } from "@/app/login/actions";
@@ -48,6 +49,10 @@ export default async function Page() {
           <p className="text-body text-muted">Bạn đang dùng thử. Dữ liệu mẫu tự quay về như cũ mỗi ngày.</p>
         )}
       </ScreenHeader>
+
+      <Section id="giao-dien" title="Giao diện" intro="Tự động theo cài đặt của điện thoại, hoặc chọn sáng hay tối.">
+        <ThemePicker />
+      </Section>
 
       <Section id="ngan-sach" title="Ngân sách tháng" intro="Trang chính báo khi bạn chi gần hết hoặc vượt số này.">
         <BudgetForm budget={profile.data?.monthly_budget ?? null} />

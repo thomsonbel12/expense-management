@@ -152,7 +152,7 @@ export default function DebtActions(p: DebtActionsProps) {
           <button
             type="button"
             onClick={() => setSheet("edit")}
-            className="min-h-11 rounded-control px-3 text-body font-semibold text-tim hover:bg-tim-soft"
+            className="min-h-11 rounded-control px-3 text-body font-semibold text-tim-text hover:bg-tim-soft"
           >
             Sửa khoản này
           </button>

@@ -13,7 +13,7 @@ const rowCls = "flex min-h-16 w-full items-center gap-3 px-4 py-2 text-left hove
 
 function RowIcon({ children }: { children: React.ReactNode }) {
   return (
-    <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-tim-soft text-tim">
+    <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-tim-soft text-tim-text">
       {children}
     </span>
   );

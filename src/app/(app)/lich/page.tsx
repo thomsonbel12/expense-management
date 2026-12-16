@@ -88,7 +88,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
   const debtLines = [peopleLine("Đang cho mượn", book.lent), peopleLine("Đang mượn", book.borrowed)].filter(Boolean);
   const year = month.slice(0, 4);
   const navClass =
-    "grid size-11 place-items-center rounded-control text-tim hover:bg-tim-soft focus-visible:outline-2";
+    "grid size-11 place-items-center rounded-control text-tim-text hover:bg-tim-soft focus-visible:outline-2";
 
   return (
     <>
@@ -161,7 +161,7 @@ function EmptyMonth() {
         <rect x="24" y="12" width="80" height="76" rx="8" />
         <path d="M24 32h80M46 6v12M82 6v12" />
         <path d="M40 46h8M60 46h8M80 46h8M40 60h8M60 60h8M40 74h8M60 74h8" />
-        <path className="text-tim" stroke="currentColor" d="M78 56l6 6 10-12" />
+        <path className="text-tim-text" stroke="currentColor" d="M78 56l6 6 10-12" />
       </svg>
       <p className="mt-4 max-w-[34ch] text-body text-ink">Tháng này chưa có khoản nào. Ghi khoản đầu tiên ở ô nhập trên trang chính.</p>
     </section>

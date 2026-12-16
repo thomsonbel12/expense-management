@@ -99,7 +99,7 @@ export default function TxnList({
                   {stamped.has(r.id) && (
                     <span
                       aria-hidden
-                      className="stamp pointer-events-none absolute right-28 top-1/2 -mt-3.5 rounded-[6px] border-2 border-tim px-1.5 text-caption font-bold leading-6 text-tim"
+                      className="stamp pointer-events-none absolute right-28 top-1/2 -mt-3.5 rounded-[6px] border-2 border-tim px-1.5 text-caption font-bold leading-6 text-tim-text"
                     >
                       Đã ghi
                     </span>
@@ -175,7 +175,7 @@ function EmptyHome() {
         <path d="M102 22c-14-6-30-6-46 2v62c16-8 32-8 46-2z" />
         <path d="M18 36c10-3 21-2 30 2M18 46c10-3 21-2 30 2M18 56c10-3 21-2 30 2M64 38c9-4 20-5 30-2M64 48c9-4 20-5 30-2" />
         {/* the line being written, in mực tím */}
-        <path className="text-tim" stroke="currentColor" d="M64 58c6-3 11-3 15-2" />
+        <path className="text-tim-text" stroke="currentColor" d="M64 58c6-3 11-3 15-2" />
         {/* pen */}
         <path d="M118 30 86 70l-3 9 8-5 32-40z" />
         <path d="m113 36 5 4" />

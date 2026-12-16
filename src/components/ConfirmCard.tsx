@@ -300,7 +300,7 @@ export default function ConfirmCard({
 
         {(notice || question) && (
           <p className="mt-3 flex gap-2 rounded-control bg-tim-soft px-3 py-2.5 text-body text-ink">
-            <Info aria-hidden size={18} className="mt-0.5 shrink-0 text-tim" />
+            <Info aria-hidden size={18} className="mt-0.5 shrink-0 text-tim-text" />
             <span>{notice ?? question}</span>
           </p>
         )}
@@ -326,7 +326,7 @@ export default function ConfirmCard({
                   onChange={() => set("mode", m.value)}
                   className="peer sr-only"
                 />
-                <span className="inline-flex min-h-11 items-center rounded-full border border-line px-4 text-body font-medium text-ink peer-checked:border-tim peer-checked:bg-tim-soft peer-checked:text-tim peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-tim">
+                <span className="inline-flex min-h-11 items-center rounded-full border border-line px-4 text-body font-medium text-ink peer-checked:border-tim peer-checked:bg-tim-soft peer-checked:text-tim-text peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-tim">
                   {m.label}
                 </span>
               </label>
@@ -501,7 +501,7 @@ function ReceiptPreview({ txnId }: { txnId: string }) {
           href={state.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-3 rounded-control pr-3 text-body font-semibold text-tim hover:bg-tim-soft"
+          className="inline-flex items-center gap-3 rounded-control pr-3 text-body font-semibold text-tim-text hover:bg-tim-soft"
         >
           {/* a signed, expiring storage URL: next/image would cache it under its own key */}
           {/* eslint-disable-next-line @next/next/no-img-element */}

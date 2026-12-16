@@ -26,7 +26,7 @@ export default function ScreenHeader({
   return (
     <header className="oly border-b border-line pb-6 pl-10 pr-5 pt-[calc(1.5rem+env(safe-area-inset-top))]">
       {back && (
-        <Link href={back.href} className="-ml-2 -mt-2 mb-1 inline-flex min-h-11 items-center gap-1 rounded-control px-2 text-body font-medium text-tim">
+        <Link href={back.href} className="-ml-2 -mt-2 mb-1 inline-flex min-h-11 items-center gap-1 rounded-control px-2 text-body font-medium text-tim-text">
           <ChevronLeft aria-hidden size={18} />
           {back.label}
         </Link>

@@ -58,7 +58,7 @@ export default function MonthGrid({
                   {c.expense > 0 && <span className="leading-4 text-ink">−{formatVndShort(c.expense)}</span>}
                   {c.income > 0 && <span className="leading-4 font-semibold text-vao">+{formatVndShort(c.income)}</span>}
                   {c.dueIcons.length > 0 && (
-                    <Repeat aria-hidden size={12} strokeWidth={2} className="mt-0.5 text-tim" />
+                    <Repeat aria-hidden size={12} strokeWidth={2} className="mt-0.5 text-tim-text" />
                   )}
                 </Link>
               </div>

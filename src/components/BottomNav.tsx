@@ -28,7 +28,7 @@ export default function BottomNav() {
                 href={href}
                 aria-current={active ? "page" : undefined}
                 className={`flex min-h-14 flex-col items-center justify-center gap-1 px-0.5 pb-1.5 pt-2 text-[0.75rem] leading-4 ${
-                  active ? "font-semibold text-tim" : "font-medium text-muted hover:text-ink"
+                  active ? "font-semibold text-tim-text" : "font-medium text-muted hover:text-ink"
                 }`}
               >
                 <span

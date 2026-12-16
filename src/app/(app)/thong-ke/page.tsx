@@ -55,7 +55,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
     return { id: s.categoryId, name: c?.name ?? "Khác", systemKey: c?.system_key ?? null, amount: s.amount, percent: s.percent };
   });
   const isEmpty = !Object.keys(summary.byDay).length;
-  const navClass = "grid size-11 place-items-center rounded-control text-tim hover:bg-tim-soft focus-visible:outline-2";
+  const navClass = "grid size-11 place-items-center rounded-control text-tim-text hover:bg-tim-soft focus-visible:outline-2";
 
   return (
     <>
@@ -120,7 +120,7 @@ function EmptyMonth() {
       <svg aria-hidden viewBox="0 0 128 96" className="h-24 w-auto text-ink" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
         <path d="M14 84h100" />
         <rect x="26" y="52" width="20" height="32" rx="3" />
-        <rect x="54" y="28" width="20" height="56" rx="3" className="text-tim" stroke="currentColor" />
+        <rect x="54" y="28" width="20" height="56" rx="3" className="text-tim-text" stroke="currentColor" />
         <rect x="82" y="40" width="20" height="44" rx="3" />
       </svg>
       <p className="mt-4 max-w-[34ch] text-body text-ink">Chưa có giao dịch nào trong tháng này</p>

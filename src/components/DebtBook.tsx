@@ -72,7 +72,7 @@ export default function DebtBook({ data }: { data: BookData }) {
             aria-selected={tab === t.value}
             aria-controls={`${id}-panel`}
             onClick={() => setTab(t.value)}
-            className={`min-h-11 flex-1 rounded-[9px] text-body font-semibold transition-colors ${tab === t.value ? "bg-card text-tim shadow-sm" : "text-muted hover:text-ink"}`}
+            className={`min-h-11 flex-1 rounded-[9px] text-body font-semibold transition-colors ${tab === t.value ? "bg-card text-tim-text shadow-sm" : "text-muted hover:text-ink"}`}
           >
             {t.label}
             <span className="ml-1.5 text-caption font-medium tabular-nums">
@@ -141,7 +141,7 @@ function EmptyBook() {
         <path d="M108 42v24H96" />
         <path d="M94 48l-8 4" />
         {/* the note passing between them, in mực tím */}
-        <g className="text-tim" stroke="currentColor">
+        <g className="text-tim-text" stroke="currentColor">
           <path d="M52 16l26-4 5 28-26 4z" />
           <path d="M58 24l14-2M59 30l14-2M60 36l8-1" />
         </g>

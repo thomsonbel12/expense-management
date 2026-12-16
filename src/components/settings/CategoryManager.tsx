@@ -32,7 +32,7 @@ export default function CategoryManager({ categories }: { categories: SettingsCa
             aria-pressed={kind === t.kind}
             onClick={() => setKind(t.kind)}
             className={`min-h-11 rounded-full px-4 text-body font-semibold ${
-              kind === t.kind ? "bg-tim-soft text-tim" : "text-muted hover:bg-card"
+              kind === t.kind ? "bg-tim-soft text-tim-text" : "text-muted hover:bg-card"
             }`}
           >
             {t.label}
@@ -61,7 +61,7 @@ export default function CategoryManager({ categories }: { categories: SettingsCa
           <button
             type="button"
             onClick={() => setEditing("new")}
-            className="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left font-semibold text-tim hover:bg-tim-soft"
+            className="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left font-semibold text-tim-text hover:bg-tim-soft"
           >
             <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full border border-dashed border-tim">
               <Plus size={20} strokeWidth={1.75} />

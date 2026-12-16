@@ -3,8 +3,10 @@
 /* Design tokens — see docs/design/DESIGN.md. Components use the Tailwind
    names (bg-giay, text-tim, text-vao, …), never raw hex. */
 :root {
-  --ink: #1b2340;
+  --text: #1b2340;
+  --ink: var(--text);
   --tim: #5b3fa0;
+  --tim-text: #451f85;
   --tim-soft: #eee9f8;
   --giay: #f4f6f8;
   --card: #ffffff;
@@ -12,11 +14,20 @@
   --oly-line: #c9d3e6;
   --oly-margin: #e9c9d8;
   --oly-paper: #fbfcfe;
-  --vao: #2e7d5b;
-  --ra-warn: #b4472f;
-  --no: #1f6e8c;
-  --muted: #667085;
+  --vao: #10482c;
+  --ra-warn: #6c2310;
+  --no: #0d3f57;
+  --muted: #363e55;
   --float-shadow: 0 -4px 16px rgba(27, 35, 64, 0.08);
+
+  /* scene sky color: the page behind/outside the 480px column */
+  --sky-top: #a9d6f0;
+
+  /* glass surfaces (see .glass / .glass-strong) */
+  --glass: rgba(255,255,255,.55);
+  --glass-strong: rgba(255,255,255,.72);
+  --glass-edge: rgba(255,255,255,.8);
+  --glass-shadow: 0 8px 32px rgba(20, 40, 70, 0.14);
 
   /* category tints (polymer note family), icons/bars/slices only — never text */
   --t-tim: #5b3fa0;
@@ -28,9 +39,34 @@
   --t-ink: #667085;
 }
 
+/* Night theme: set on <html> by the inline script in ThemeScript (before first paint). */
+[data-theme="dark"] {
+  --text: #eef0ff;
+  --tim-text: #b9a6ff;
+  --tim-soft: #2a2150;
+  --giay: #0b1124;
+  --card: #141c3a;
+  --line: #2b3558;
+  --oly-line: #1f2a4d;
+  --oly-margin: #4a2c52;
+  --oly-paper: #10173a;
+  --vao: #7fd6a4;
+  --ra-warn: #ff9a7a;
+  --no: #7cc4e0;
+  --muted: #a9b1cc;
+  --float-shadow: 0 -4px 16px rgba(0, 0, 0, 0.35);
+  --sky-top: #070b22;
+  --glass: rgba(20,30,60,.45);
+  --glass-strong: rgba(20,30,60,.62);
+  --glass-edge: rgba(255,255,255,.16);
+  --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+}
+
 @theme inline {
   --color-ink: var(--ink);
   --color-tim: var(--tim);
+  --color-tim-text: var(--tim-text);
+  --color-sky: var(--sky-top);
   --color-tim-soft: var(--tim-soft);
   --color-giay: var(--giay);
   --color-card: var(--card);
@@ -73,7 +109,7 @@
 }
 
 html {
-  background: var(--giay);
+  background: var(--sky-top);
   color: var(--ink);
   -webkit-text-size-adjust: 100%;
 }
@@ -123,6 +159,51 @@ body {
   :focus-visible {
     outline: 2px solid var(--tim);
     outline-offset: 2px;
+  }
+}
+
+/* Frosted glass: blur + saturation + light edge + soft depth. Solid card when the browser has no
+   backdrop-filter, when the person asks for less transparency, or under html.no-glass (test hook). */
+@utility glass {
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(22px) saturate(1.6);
+  backdrop-filter: blur(22px) saturate(1.6);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-edge);
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    background: var(--card);
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    background: var(--card);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  :root.no-glass & {
+    background: var(--card);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* Floating surfaces (sheets, dialogs, entry bar, nav): more opaque, they sit over busy content. */
+@utility glass-strong {
+  background: var(--glass-strong);
+  -webkit-backdrop-filter: blur(22px) saturate(1.6);
+  backdrop-filter: blur(22px) saturate(1.6);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-edge);
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    background: var(--card);
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    background: var(--card);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  :root.no-glass & {
+    background: var(--card);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }
 
