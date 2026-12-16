@@ -51,8 +51,9 @@ export function fakeParse(input: ParseInput, ctx: ParseContext): ParsedEntry {
   }
 
   const income = /lương|thưởng|luong|thuong/iu.test(lower);
+  const housing = /tiền\s+trọ|tiền\s+nhà|thuê\s+nhà|tien\s+tro|tien\s+nha|thue\s+nha/iu.test(lower);
   const kind = income ? "income" : "expense";
-  const wanted = income ? "Lương" : "Ăn uống";
+  const wanted = income ? "Lương" : housing ? "Nhà ở" : "Ăn uống";
   const category =
     ctx.categories.find((c) => c.kind === kind && c.name === wanted)?.name ?? wanted;
   return {

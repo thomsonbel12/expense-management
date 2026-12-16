@@ -39,3 +39,16 @@ describe("fake parser", () => {
     expect((await parse("xin chào")).type).toBe("unclear");
   });
 });
+
+describe("fake parser: housing", () => {
+  const withHousing: ParseContext = { ...ctx, categories: [...ctx.categories, { name: "Nhà ở", kind: "expense" }] };
+  const parseH = (text: string) => createFakeParser().parse({ text }, withHousing);
+
+  it.each(["tiền trọ 2tr5", "tiền nhà 3tr", "thuê nhà 4tr", "Tiền Trọ tháng 12 2tr"])("%s → Nhà ở", async (text) => {
+    expect(await parseH(text)).toMatchObject({ type: "transaction", kind: "expense", categoryName: "Nhà ở" });
+  });
+
+  it("other spending stays Ăn uống", async () => {
+    expect(await parseH("bánh mì 20k")).toMatchObject({ categoryName: "Ăn uống" });
+  });
+});
