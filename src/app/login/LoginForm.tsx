@@ -5,7 +5,7 @@ import Button from "@/components/ui/Button";
 import { signIn, type LoginState } from "./actions";
 
 const field =
-  "min-h-12 w-full rounded-control border border-line bg-card px-4 text-body text-ink outline-none transition-colors focus:border-tim";
+  "min-h-12 w-full rounded-control border border-line bg-field px-4 text-body text-ink transition-colors";
 
 export default function LoginForm() {
   const [state, action, pending] = useActionState<LoginState, FormData>(signIn, {});
@@ -19,7 +19,7 @@ export default function LoginForm() {
         <label htmlFor="password" className="block text-body font-medium">Mật khẩu</label>
         <input id="password" name="password" type="password" required autoComplete="current-password" className={field} />
       </div>
-      {state.error && <p role="alert" className="text-body text-ra-warn">{state.error}</p>}
+      {state.error && <p role="alert" className="rounded-control bg-card px-3 py-2 text-body text-ra-warn">{state.error}</p>}
       <Button type="submit" disabled={pending} fullWidth className="min-h-12">
         {pending ? "Đang đăng nhập..." : "Đăng nhập"}
       </Button>

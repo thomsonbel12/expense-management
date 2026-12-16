@@ -4,6 +4,9 @@ import type { Theme } from "./theme";
 export const TOKENS: Record<Theme, Record<string, string>> = {
   light: {
     text: "#1b2340",
+    tim: "#5b3fa0",
+    "on-tim": "#ffffff",
+    field: "rgba(255,255,255,.85)",
     muted: "#4a5268",
     "tim-text": "#5b3fa0",
     vao: "#1f6a47",
@@ -21,6 +24,9 @@ export const TOKENS: Record<Theme, Record<string, string>> = {
   },
   dark: {
     text: "#eef0ff",
+    tim: "#5b3fa0",
+    "on-tim": "#ffffff",
+    field: "rgba(8,12,28,.5)",
     muted: "#a9b1cc",
     "tim-text": "#b9a6ff",
     vao: "#7fd6a4",

@@ -53,6 +53,15 @@ describe.each(["light", "dark"] as const)("%s theme contrast", (theme) => {
   ])("text on a %s fill uses %s", (fill, on) => {
     expect(contrastRatio(t[on], t[fill])).toBeGreaterThanOrEqual(4.5);
   });
+  it.each(["text", "muted", "tim-text"])("%s on an input fill over a sheet", (tok) => {
+    for (const where of ["darkest", "lightest"] as const) {
+      const sheet = over(t["glass-strong"], SCENE[theme][where]);
+      expect(contrastRatio(t[tok], over(t.field, sheet))).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+  it("white text on a primary button fill uses on-tim", () => {
+    expect(contrastRatio(t["on-tim"], t.tim)).toBeGreaterThanOrEqual(4.5);
+  });
   it("focus ring (tim-text) reaches 3:1 on the card", () => {
     expect(contrastRatio(t["tim-text"], t.card)).toBeGreaterThanOrEqual(3);
   });

@@ -98,7 +98,7 @@ export default function DataSection() {
             Mọi giao dịch, khoản nợ, danh mục và khoản cố định đang có sẽ được thay bằng nội dung của file{" "}
             <span className="font-semibold break-all">{file.name}</span>. Không hoàn tác được.
           </p>
-          <p role="alert" className="mt-3 min-h-[1.375rem] text-body font-medium text-ra-warn">
+          <p role="alert" className={`mt-3 min-h-[1.375rem] rounded-control text-body font-medium text-ra-warn ${restore.error ? "bg-card px-3" : ""}`}>
             {restore.error}
           </p>
           <div className="mt-2 flex gap-3">

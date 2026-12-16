@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Button from "@/components/ui/Button";
+import Sheet from "@/components/ui/Sheet";
 import { deleteDebt, deleteLatestEvent, editDebt, recordPayment, waive, type DebtResult } from "@/app/(app)/so-no/actions";
 import { formatVnd, parseVndAmount } from "@/lib/money";
 import MoneyInput from "@/components/ui/MoneyInput";
@@ -21,45 +22,11 @@ export type DebtActionsProps = {
   terms: { principal: number; ratePercent: number; startDate: string; note: string };
 };
 
-type Sheet = "pay" | "waive" | "edit" | null;
+type SheetKind = "pay" | "waive" | "edit" | null;
 const NETWORK_ERROR = "Chưa kết nối được, bạn kiểm tra mạng rồi thử lại nhé";
 
-function DebtSheet({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  const id = useId();
-  useEffect(() => {
-    if (ref.current && !ref.current.open) ref.current.showModal();
-  }, []);
-  const close = () => {
-    ref.current?.close();
-    onClose();
-  };
-  return (
-    <dialog
-      ref={ref}
-      aria-labelledby={`${id}-t`}
-      onCancel={(e) => {
-        e.preventDefault();
-        close();
-      }}
-      onClick={(e) => {
-        if (e.target === ref.current) close();
-      }}
-      className="sheet fixed inset-x-0 bottom-0 top-auto m-0 mx-auto max-h-[92dvh] w-full max-w-[480px] overflow-y-auto rounded-t-card bg-card p-0 text-ink shadow-float"
-    >
-      <div className="px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-3">
-        <div aria-hidden className="mx-auto mb-4 h-1 w-10 rounded-full bg-line" />
-        <h2 id={`${id}-t`} className="text-section font-semibold">
-          {title}
-        </h2>
-        {children}
-      </div>
-    </dialog>
-  );
-}
-
 const inputCls =
-  "min-h-11 w-full rounded-control border border-line bg-card px-3 text-body text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tim-text tabular-nums";
+  "min-h-11 w-full rounded-control border border-line bg-field px-3 text-body text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tim-text tabular-nums";
 
 function Field({ label, htmlFor, hint, children }: { label: string; htmlFor: string; hint?: string; children: React.ReactNode }) {
   return (
@@ -76,7 +43,7 @@ function Field({ label, htmlFor, hint, children }: { label: string; htmlFor: str
 function Footer({ error, pending, submit, onCancel }: { error: string | null; pending: boolean; submit: string; onCancel: () => void }) {
   return (
     <>
-      <p role="alert" className="mt-3 min-h-[1.375rem] text-body font-medium text-ra-warn">
+      <p role="alert" className={`mt-3 min-h-[1.375rem] rounded-control text-body font-medium text-ra-warn ${error ? "bg-card px-3" : ""}`}>
         {error}
       </p>
       <div className="mt-2 flex gap-3">
@@ -112,7 +79,7 @@ function useAction(onDone: () => void) {
 
 export default function DebtActions(p: DebtActionsProps) {
   const router = useRouter();
-  const [sheet, setSheet] = useState<Sheet>(null);
+  const [sheet, setSheet] = useState<SheetKind>(null);
   const [armed, setArmed] = useState<"latest" | "debt" | null>(null);
   const done = () => {
     setSheet(null);
@@ -194,7 +161,7 @@ function PaySheet({ debtId, person, direction, today, minDate, totalOwed, onClos
     run(() => recordPayment(debtId, n, date, note.trim()));
   }
   return (
-    <DebtSheet title={direction === "lent" ? `${person} trả` : `Trả ${person}`} onClose={onClose}>
+    <Sheet title={direction === "lent" ? `${person} trả` : `Trả ${person}`} onClose={onClose}>
       <form onSubmit={submit} noValidate>
         <Field label="Số tiền" htmlFor={`${id}-a`} hint={`Còn nợ ${formatVnd(totalOwed)} tính đến hôm nay. Lãi được trả trước, phần còn lại trừ vào gốc.`}>
           <div className="flex items-center gap-2">
@@ -218,7 +185,7 @@ function PaySheet({ debtId, person, direction, today, minDate, totalOwed, onClos
         </div>
         <Footer error={error} pending={pending} submit="Lưu" onCancel={onClose} />
       </form>
-    </DebtSheet>
+    </Sheet>
   );
 }
 
@@ -244,7 +211,7 @@ function WaiveSheet({ debtId, today, minDate, principal, interest, onClose, onDo
     <MoneyInput id={`${id}-${idSuffix}`} placeholder="0" value={v} onValueChange={(x) => { set(x); setError(null); }} className={inputCls} />
   );
   return (
-    <DebtSheet title="Điều chỉnh / bỏ qua" onClose={onClose}>
+    <Sheet title="Điều chỉnh / bỏ qua" onClose={onClose}>
       <p className="mt-2 text-body text-muted">Bỏ một phần lãi hoặc gốc mà không có tiền qua tay. Việc này không tạo khoản thu chi nào.</p>
       <form onSubmit={submit} noValidate>
         <Field label="Bỏ lãi" htmlFor={`${id}-i`} hint={`Tối đa ${formatVnd(interest)}`}>
@@ -267,7 +234,7 @@ function WaiveSheet({ debtId, today, minDate, principal, interest, onClose, onDo
         </div>
         <Footer error={error} pending={pending} submit="Lưu" onCancel={onClose} />
       </form>
-    </DebtSheet>
+    </Sheet>
   );
 }
 
@@ -291,7 +258,7 @@ function EditSheet({ debtId, person, terms, onClose, onDone }: SheetProps) {
     run(() => editDebt(debtId, { person: name.trim(), principal: n, ratePercent: r, startDate: date, note: note.trim() }));
   }
   return (
-    <DebtSheet title="Sửa khoản này" onClose={onClose}>
+    <Sheet title="Sửa khoản này" onClose={onClose}>
       <form onSubmit={submit} noValidate>
         <Field label="Người" htmlFor={`${id}-p`}>
           <input id={`${id}-p`} maxLength={60} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} className={inputCls} />
@@ -322,6 +289,6 @@ function EditSheet({ debtId, person, terms, onClose, onDone }: SheetProps) {
         </div>
         <Footer error={error} pending={pending} submit="Lưu" onCancel={onClose} />
       </form>
-    </DebtSheet>
+    </Sheet>
   );
 }

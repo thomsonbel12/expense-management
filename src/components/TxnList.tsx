@@ -99,7 +99,7 @@ export default function TxnList({
                   {stamped.has(r.id) && (
                     <span
                       aria-hidden
-                      className="stamp pointer-events-none absolute right-28 top-1/2 -mt-3.5 rounded-[6px] border-2 border-tim px-1.5 text-caption font-bold leading-6 text-tim-text"
+                      className="stamp pointer-events-none absolute right-28 top-1/2 -mt-3.5 rounded-[6px] border-2 border-tim-text bg-tim-soft px-1.5 text-caption font-bold leading-6 text-tim-text"
                     >
                       Đã ghi
                     </span>

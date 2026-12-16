@@ -152,7 +152,7 @@ export default function EntryBar({
             <button
               type="submit"
               aria-label="Gửi"
-              className="flex size-11 shrink-0 items-center justify-center rounded-full bg-tim text-white hover:bg-tim/90"
+              className="flex size-11 shrink-0 items-center justify-center rounded-full bg-tim text-on-tim hover:bg-tim/90"
             >
               <SendHorizontal aria-hidden size={20} />
             </button>
@@ -161,7 +161,7 @@ export default function EntryBar({
               type="button"
               aria-label="Chụp hoá đơn"
               onClick={() => fileRef.current?.click()}
-              className="flex size-11 shrink-0 items-center justify-center rounded-full bg-tim text-white hover:bg-tim/90"
+              className="flex size-11 shrink-0 items-center justify-center rounded-full bg-tim text-on-tim hover:bg-tim/90"
             >
               <Camera aria-hidden size={20} strokeWidth={1.75} />
             </button>

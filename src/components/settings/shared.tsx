@@ -6,7 +6,7 @@ import type { SettingsResult } from "@/app/(app)/cai-dat/actions";
 export const NETWORK_ERROR = "Chưa kết nối được, bạn kiểm tra mạng rồi thử lại nhé";
 
 export const inputCls =
-  "min-h-11 w-full rounded-control border border-line bg-card px-3 text-body text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tim-text";
+  "min-h-11 w-full rounded-control border border-line bg-field px-3 text-body text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tim-text";
 
 /** Runs a server action; a thrown error (network, server crash) becomes an inline message. */
 export function useSettingsAction(onDone?: () => void) {
@@ -41,7 +41,7 @@ export function Field({ label, htmlFor, hint, children }: { label: string; htmlF
 
 export function ErrorLine({ error }: { error: string | null }) {
   return (
-    <p role="alert" className="mt-3 min-h-[1.375rem] text-body font-medium text-ra-warn">
+    <p role="alert" className={`mt-3 min-h-[1.375rem] rounded-control text-body font-medium text-ra-warn ${error ? "bg-card px-3" : ""}`}>
       {error}
     </p>
   );

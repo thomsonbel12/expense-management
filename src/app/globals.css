@@ -13,6 +13,9 @@
   --line: #e1e5ec;
   --on-ra-warn: #ffffff;
   --on-ink: #ffffff;
+  --on-tim: #ffffff;
+  /* input fill on sheets and panels */
+  --field: rgba(255,255,255,.85);
   --vao: #1f6a47;
   --ra-warn: #9a3a24;
   --no: #1a6482;
@@ -52,6 +55,7 @@
   --line: #2b3558;
   --on-ra-warn: #1b2340;
   --on-ink: #0b1230;
+  --field: rgba(8,12,28,.5);
   --vao: #7fd6a4;
   --ra-warn: #ff9a7a;
   --no: #7cc4e0;
@@ -86,6 +90,8 @@
   --color-ra-warn: var(--ra-warn);
   --color-on-ra-warn: var(--on-ra-warn);
   --color-on-ink: var(--on-ink);
+  --color-on-tim: var(--on-tim);
+  --color-field: var(--field);
   --color-no: var(--no);
   --color-muted: var(--muted);
   --color-t-tim: var(--t-tim);
@@ -112,9 +118,9 @@
   --text-hero: 2.5rem;
   --text-hero--line-height: 3rem;
 
-  /* radius by hierarchy: cards 16, controls 12, chips full */
+  /* radius by hierarchy: cards 16, controls 14, chips full */
   --radius-card: 1rem;
-  --radius-control: 0.75rem;
+  --radius-control: 0.875rem;
 
   --shadow-float: var(--float-shadow);
 }
@@ -257,7 +263,10 @@ body {
   animation: sheet-up 220ms ease-out;
 }
 .sheet::backdrop {
-  background: rgb(27 35 64 / 0.32);
+  background: rgb(0 0 0 / 0.3);
+}
+[data-theme="dark"] .sheet::backdrop {
+  background: rgb(0 0 0 / 0.5);
 }
 .sheet[open]::backdrop {
   animation: sheet-fade 220ms ease-out;

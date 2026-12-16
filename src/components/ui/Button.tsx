@@ -3,13 +3,13 @@ import type { ButtonHTMLAttributes } from "react";
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 
 const VARIANT: Record<ButtonVariant, string> = {
-  primary: "bg-tim text-white hover:bg-tim/90",
-  secondary: "border border-tim bg-card text-tim-text hover:bg-tim-soft",
+  primary: "bg-tim text-on-tim hover:bg-tim/90",
+  secondary: "border border-tim-text bg-field text-tim-text hover:bg-tim-soft",
   ghost: "text-tim-text hover:bg-tim-soft",
   danger: "bg-ra-warn text-on-ra-warn hover:bg-ra-warn/90",
 };
 
-/** Action button: 44px minimum height, 12px radius. */
+/** Action button: 44px minimum height, 14px radius. */
 export default function Button({
   variant = "primary",
   fullWidth = false,

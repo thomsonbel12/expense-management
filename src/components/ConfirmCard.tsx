@@ -262,7 +262,7 @@ export default function ConfirmCard({
   }
 
   const fieldBox = (field: Field) =>
-    `rounded-control border bg-card has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-tim-text ${uncertain.has(field) ? "border-2 border-t-10k" : "border-line"}`;
+    `rounded-control border bg-field has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-tim-text ${uncertain.has(field) ? "border-2 border-t-10k" : "border-line"}`;
   const label = (field: Field, text: string, htmlFor?: string) => (
     <div className="mb-1.5 flex items-center justify-between gap-2">
       <label htmlFor={htmlFor} className="text-caption font-medium text-muted">
@@ -290,10 +290,10 @@ export default function ConfirmCard({
         // tap on the dimmed backdrop closes, like Huỷ
         if (e.target === dialogRef.current && !pending) close({ saved: false });
       }}
-      className="sheet fixed inset-x-0 bottom-0 top-auto m-0 mx-auto max-h-[92dvh] w-full max-w-[480px] overflow-y-auto rounded-t-card bg-card p-0 text-ink shadow-float"
+      className="sheet glass-strong fixed inset-x-0 bottom-0 top-auto m-0 mx-auto max-h-[92dvh] w-full max-w-[480px] overflow-y-auto rounded-t-[24px] p-0 text-ink"
     >
       <form onSubmit={save} noValidate className="px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-3">
-        <div aria-hidden className="mx-auto mb-4 h-1 w-10 rounded-full bg-line" />
+        <div aria-hidden className="mx-auto mb-4 h-1 w-10 rounded-full bg-muted/40" />
         <h2 id={`${id}-title`} className="text-section font-semibold">
           {editing ? "Sửa khoản này" : "Xem lại rồi lưu"}
         </h2>
@@ -326,7 +326,7 @@ export default function ConfirmCard({
                   onChange={() => set("mode", m.value)}
                   className="peer sr-only"
                 />
-                <span className="inline-flex min-h-11 items-center rounded-full border border-line px-4 text-body font-medium text-ink peer-checked:border-tim peer-checked:bg-tim-soft peer-checked:text-tim-text peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-tim-text">
+                <span className="inline-flex min-h-11 items-center rounded-full border border-line bg-field px-4 text-body font-medium text-ink peer-checked:border-tim peer-checked:bg-tim-soft peer-checked:text-tim-text peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-tim-text">
                   {m.label}
                 </span>
               </label>
@@ -448,7 +448,7 @@ export default function ConfirmCard({
 
         {request.mode === "edit" && request.txn.hasReceipt && <ReceiptPreview txnId={request.txn.id} />}
 
-        <p role="alert" className="mt-3 min-h-[1.375rem] text-body font-medium text-ra-warn">
+        <p role="alert" className={`mt-3 min-h-[1.375rem] rounded-control text-body font-medium text-ra-warn ${error ? "bg-card px-3" : ""}`}>
           {error}
         </p>
 
@@ -458,7 +458,7 @@ export default function ConfirmCard({
               type="button"
               onClick={remove}
               disabled={pending}
-              className="inline-flex min-h-11 items-center rounded-control px-3 text-body font-semibold text-ra-warn hover:bg-ra-warn/10 disabled:opacity-60"
+              className="inline-flex min-h-11 items-center rounded-control bg-card px-3 text-body font-semibold text-ra-warn hover:bg-ra-warn/10 disabled:opacity-60"
             >
               {confirmDelete ? "Bấm lần nữa để xoá" : "Xoá"}
             </button>
