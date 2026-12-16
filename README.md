@@ -74,7 +74,12 @@ curl -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/back
    where user_id = (select id from auth.users where email = '<email-demo>');
    ```
 
-   Tài khoản demo không đổi được mật khẩu, không xuất dữ liệu, và mỗi ngày tự về dữ liệu mẫu.
+   Tài khoản demo không xuất dữ liệu và mỗi ngày tự về dữ liệu mẫu. App không có chỗ đổi mật
+   khẩu, nhưng người đang dùng thử vẫn có thể gọi thẳng Auth API để đổi. Khi đó tác vụ reset
+   hằng ngày đặt lại mật khẩu về `DEMO_PASSWORD`, và nút "Dùng thử" cũng tự đặt lại một lần
+   rồi thử đăng nhập lại. Nên bật thêm Authentication → Providers → Email → "Secure password
+   change": phiên đăng nhập đã quá 24 giờ thì muốn đổi mật khẩu phải nhập mã gửi về email
+   (hộp thư demo không ai đọc). Phiên mới vẫn đổi được, nên hai cơ chế tự đặt lại ở trên vẫn cần.
    Đừng bao giờ đặt `is_demo` cho tài khoản thật: tác vụ reset sẽ xoá sạch dữ liệu của nó.
 6. Lấy khoá ở Project Settings → API: Project URL, anon key, service_role key.
 
