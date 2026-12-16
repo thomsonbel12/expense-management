@@ -6,7 +6,7 @@ import { FileJson, FileSpreadsheet, Upload } from "lucide-react";
 import Button from "@/components/ui/Button";
 import Sheet from "@/components/ui/Sheet";
 import { restoreFromFile } from "@/app/(app)/cai-dat/actions";
-import { MAX_RESTORE_BYTES } from "@/lib/restore-limit";
+import { MAX_RESTORE_BYTES, RESTORE_TOO_BIG } from "@/lib/restore-limit";
 import { useSettingsAction } from "./shared";
 
 const rowCls = "flex min-h-16 w-full items-center gap-3 px-4 py-2 text-left hover:bg-giay";
@@ -48,7 +48,7 @@ export default function DataSection() {
     setPickError(null);
     restore.setError(null);
     if (!f) return;
-    if (f.size > MAX_RESTORE_BYTES) return setPickError("File lớn quá 5 MB, không khôi phục được");
+    if (f.size > MAX_RESTORE_BYTES) return setPickError(RESTORE_TOO_BIG);
     setFile(f);
   }
 

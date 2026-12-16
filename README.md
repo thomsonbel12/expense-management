@@ -124,7 +124,9 @@ Biến không có tiền tố `NEXT_PUBLIC_` không bao giờ được gửi xu�
    hoặc dùng `curl` như ở mục 1 với địa chỉ thật.
 
 Lấy lại bản sao lưu: Supabase → Storage → `backups` → tải file JSON, rồi vào app → Cài đặt →
-"Khôi phục" để nhập lại.
+"Khôi phục" để nhập lại. App chỉ nhận file tới 4 MB (Vercel giới hạn mỗi yêu cầu 4,5 MB). File
+lớn hơn: chạy app trên máy, trỏ `.env.local` vào project thật, nâng `MAX_RESTORE_BYTES`
+(`src/lib/restore-limit.ts`) và `bodySizeLimit` (`next.config.ts`), rồi khôi phục từ đó.
 
 ## 6. Cài lên điện thoại
 

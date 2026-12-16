@@ -5,6 +5,7 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth/session";
 import { DemoForbiddenError } from "@/lib/auth/demo";
 import { MAX_RESTORE_BYTES, RestoreError, restoreBundle, validateBundle } from "@/lib/export";
+import { RESTORE_TOO_BIG } from "@/lib/restore-limit";
 import { parseVndAmount } from "@/lib/money";
 import { createServerSupabase } from "@/lib/supabase/server";
 
@@ -200,7 +201,7 @@ export async function restoreFromFile(formData: FormData): Promise<SettingsResul
   }
   const file = formData.get("file");
   if (!(file instanceof File) || file.size === 0) return { ok: false, error: "Chọn một file JSON đã xuất từ Ví Hiểu Ý" };
-  if (file.size > MAX_RESTORE_BYTES) return { ok: false, error: "File lớn quá 5 MB, không khôi phục được" };
+  if (file.size > MAX_RESTORE_BYTES) return { ok: false, error: RESTORE_TOO_BIG };
 
   let bundle;
   try {
