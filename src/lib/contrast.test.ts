@@ -17,29 +17,54 @@ describe("contrast helpers", () => {
   });
 });
 
-// darkest and lightest scene colors a glass panel can sit over
-const SCENE: Record<Theme, { darkest: string; lightest: string }> = {
-  light: { darkest: "#245536", lightest: "#A9D6F0" },
-  dark: { darkest: "#030807", lightest: "#173246" },
+// Colors sampled from the real art (public/scenes/*.webp, 576x1024) with PIL after a 12px gaussian
+// blur (frosted glass averages what is behind it). Per region: the lightest and darkest blurred pixel,
+// and the 2nd/98th percentile of the sharp pixels in "raw" (small stars and flowers; hero text is
+// checked against these too). Regions, in art pixels:
+//   hero  = x 71-400, y 49-279     (title and amount, about y 40-230 of an 844px phone, left side)
+//   mid   = x 120-456, y 360-720   (the open middle that glass cards sit on)
+//   body  = x 0-576,  y 279-1024   (everything below the hero: lists, entry bar, nav, sheets)
+// Panels are .glass/.glass-strong/.glass-list at their current opacities; a later task makes them
+// more transparent, so keep the numbers per region (not one worst case) and re-run the tests.
+type Region = { lightest: string; darkest: string; rawLightest: string; rawDarkest: string };
+const SCENE: Record<Theme, { hero: Region; mid: Region; body: Region }> = {
+  light: {
+    hero: { lightest: "#F8FAF0", darkest: "#A8AA8A", rawLightest: "#F9FCF5", rawDarkest: "#A49481" },
+    mid: { lightest: "#FEFCF0", darkest: "#D0D7B1", rawLightest: "#FFFDF0", rawDarkest: "#E5EECC" },
+    body: { lightest: "#FEFCF0", darkest: "#B09581", rawLightest: "#FEFCF0", rawDarkest: "#7F9872" },
+  },
+  dark: {
+    hero: { lightest: "#7D7262", darkest: "#141831", rawLightest: "#BCAC92", rawDarkest: "#131732" },
+    mid: { lightest: "#A87A60", darkest: "#151931", rawLightest: "#518086", rawDarkest: "#151934" },
+    body: { lightest: "#B58689", darkest: "#151830", rawLightest: "#B2A09C", rawDarkest: "#191831" },
+  },
 };
 const ALL_TEXT = ["text", "muted", "tim-text", "vao", "ra-warn", "no"];
-// glass (.55) is for panels over open sky with no money text: checked on the lightest scene only.
-// glass-strong (nav, entry bar, sheets): text, muted and links on every scene.
-// glass-list (.85) holds amounts and small status text, so it must pass for everything on every scene.
-const SURFACES: { key: string; tokens: string[]; scenes: ("darkest" | "lightest")[] }[] = [
-  { key: "glass", tokens: ["text", "muted"], scenes: ["lightest"] },
-  { key: "glass-strong", tokens: ["text", "muted", "tim-text"], scenes: ["darkest", "lightest"] },
-  { key: "glass-list-bg", tokens: ALL_TEXT, scenes: ["darkest", "lightest"] },
+type Where = "lightest" | "darkest" | "rawLightest" | "rawDarkest";
+const WHERE: Where[] = ["lightest", "darkest", "rawLightest", "rawDarkest"];
+// glass (.55) holds stat cards and text without money: the open middle only.
+// glass-strong (nav, entry bar, sheets): text, muted and links anywhere below the hero.
+// glass-list (.85) holds amounts and small status text, so it must pass for everything, anywhere below the hero.
+const SURFACES: { key: string; tokens: string[]; region: "mid" | "body" }[] = [
+  { key: "glass", tokens: ["text", "muted"], region: "mid" },
+  { key: "glass-strong", tokens: ["text", "muted", "tim-text"], region: "body" },
+  { key: "glass-list-bg", tokens: ALL_TEXT, region: "body" },
 ];
 
 describe.each(["light", "dark"] as const)("%s theme contrast", (theme) => {
   const t = TOKENS[theme];
-  for (const { key, tokens, scenes } of SURFACES) {
-    for (const where of scenes) {
-      it.each(tokens)(`%s on ${key} over ${where} scene`, (tok) => {
-        expect(contrastRatio(t[tok], over(t[key], SCENE[theme][where]))).toBeGreaterThanOrEqual(4.5);
+  for (const { key, tokens, region } of SURFACES) {
+    for (const where of WHERE) {
+      it.each(tokens)(`%s on ${key} over the ${region} ${where} art`, (tok) => {
+        expect(contrastRatio(t[tok], over(t[key], SCENE[theme][region][where]))).toBeGreaterThanOrEqual(4.5);
       });
     }
+  }
+  // the hero text sits straight on the art, under the hero scrim
+  for (const where of WHERE) {
+    it.each(["text", "muted"])(`%s on the hero ${where} art under the scrim`, (tok) => {
+      expect(contrastRatio(t[tok], over(t["hero-scrim"], SCENE[theme].hero[where]))).toBeGreaterThanOrEqual(4.5);
+    });
   }
   it.each(["text", "muted"])("%s on the sky behind the hero amount", (tok) => {
     expect(contrastRatio(t[tok], t["sky-top"])).toBeGreaterThanOrEqual(4.5);
@@ -54,8 +79,8 @@ describe.each(["light", "dark"] as const)("%s theme contrast", (theme) => {
     expect(contrastRatio(t[on], t[fill])).toBeGreaterThanOrEqual(4.5);
   });
   it.each(["text", "muted", "tim-text"])("%s on an input fill over a sheet", (tok) => {
-    for (const where of ["darkest", "lightest"] as const) {
-      const sheet = over(t["glass-strong"], SCENE[theme][where]);
+    for (const where of WHERE) {
+      const sheet = over(t["glass-strong"], SCENE[theme].body[where]);
       expect(contrastRatio(t[tok], over(t.field, sheet))).toBeGreaterThanOrEqual(4.5);
     }
   });

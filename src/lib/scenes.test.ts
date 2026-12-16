@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -53,6 +53,23 @@ describe.each(["day", "night"])("%s scene", (name) => {
     const groups = treeGroups(readFileSync(file, "utf8"));
     expect(groups.length).toBeGreaterThanOrEqual(4);
     for (const g of groups) expect(minY(g)).toBeGreaterThanOrEqual(TREE_TOP);
+  });
+});
+
+describe.each(["day", "night"])("%s illustrated background", (name) => {
+  const file = path.join(dir, `${name}.webp`);
+  it("exists and is at most 120 KB", () => {
+    expect(existsSync(file)).toBe(true);
+    expect(statSync(file).size).toBeLessThanOrEqual(120 * 1024);
+  });
+  it("is a 576x1024 webp", () => {
+    const b = readFileSync(file);
+    expect(b.subarray(0, 4).toString()).toBe("RIFF");
+    expect(b.subarray(8, 12).toString()).toBe("WEBP");
+    // lossy VP8 chunk: 14-bit width/height at byte 26/28
+    expect(b.subarray(12, 16).toString()).toBe("VP8 ");
+    expect(b.readUInt16LE(26) & 0x3fff).toBe(576);
+    expect(b.readUInt16LE(28) & 0x3fff).toBe(1024);
   });
 });
 

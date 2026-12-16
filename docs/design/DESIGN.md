@@ -104,3 +104,7 @@ References looked at: paper-ledger apps that let you write lines directly (Yurit
 4. **Calendar heat.** Day cells get a `tim` background at 0/6/12/20/30% opacity by expense quantile of the month, so heavy days are visible at a glance.
 5. **One insight line on Thống kê.** A single plain sentence above the charts comparing this month with last ("Tháng này chi ít hơn tháng trước 12%." / "… nhiều hơn …"), computed from `monthlyTotals`. No nudges or popups elsewhere.
 6. **Handwritten touch, sparingly.** The confirm sheet shows the parsed original text the user typed in `muted` italic under the fields ("bạn gõ: trà sữa 35k"), so it reads like a note next to the ledger line.
+
+## Backgrounds (credit)
+
+The day and night forest backgrounds (`public/scenes/day.webp`, `public/scenes/night.webp`, 576x1024) were supplied by the project owner. The generated `day.svg` / `night.svg` (from `scripts/make-scenes.py`) stay underneath as a fallback until the image loads. A soft scrim (`--hero-scrim`, `.scene-scrim`) sits under the hero text only, so the title and amount keep 4.5:1 on the art; sampled art colors and the contrast checks are in `src/lib/contrast.test.ts`.

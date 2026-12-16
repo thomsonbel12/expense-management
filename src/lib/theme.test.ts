@@ -68,13 +68,13 @@ describe("applyTheme theme-color", () => {
     applyTheme(document, "dark");
     const inserted = document.querySelectorAll('meta[name="theme-color"]');
     expect(inserted).toHaveLength(1);
-    expect(inserted[0].getAttribute("content")).toBe("#070b22");
+    expect(inserted[0].getAttribute("content")).toBe("#15172d");
     document.head.innerHTML =
-      '<meta name="theme-color" media="(prefers-color-scheme: light)" content="#a9d6f0"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#070b22">';
+      '<meta name="theme-color" media="(prefers-color-scheme: light)" content="#c9ddbc"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#15172d">';
     applyTheme(document, "light");
     const all = [...document.querySelectorAll('meta[name="theme-color"]')];
     expect(all).toHaveLength(2);
-    all.forEach((m) => expect(m.getAttribute("content")).toBe("#a9d6f0"));
+    all.forEach((m) => expect(m.getAttribute("content")).toBe("#c9ddbc"));
   });
 });
 

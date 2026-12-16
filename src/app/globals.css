@@ -23,7 +23,9 @@
   --float-shadow: 0 -4px 16px rgba(27, 35, 64, 0.08);
 
   /* scene sky color: the page behind/outside the 480px column */
-  --sky-top: #a9d6f0;
+  --sky-top: #c9ddbc;
+  /* soft wash under the hero text only (Scene.tsx .scene-scrim) so the title and amount keep 4.5:1 on the art */
+  --hero-scrim: rgba(255,255,255,.5);
 
   /* glass surfaces (see .glass / .glass-strong) */
   --glass: rgba(255,255,255,.55);
@@ -61,9 +63,10 @@
   --no: #7cc4e0;
   --muted: #a9b1cc;
   --float-shadow: 0 -4px 16px rgba(0, 0, 0, 0.35);
-  --sky-top: #070b22;
-  --glass: rgba(20,30,60,.45);
-  --glass-strong: rgba(20,30,60,.62);
+  --sky-top: #15172d;
+  --hero-scrim: rgba(10,14,36,.7);
+  --glass: rgba(20,30,60,.65);
+  --glass-strong: rgba(20,30,60,.72);
   --glass-list-bg: rgba(20,30,60,.78);
   --glass-edge: rgba(255,255,255,.16);
   --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
@@ -323,30 +326,21 @@ body {
   }
 }
 
-/* Forest scene (src/components/Scene.tsx): day shows for light, night for dark. */
-.scene-night {
-  display: none;
+/* Scene (src/components/Scene.tsx): the illustrated webp stacks over the generated svg,
+   which shows until the webp has loaded. Day for light, night for dark, chosen by
+   <html data-theme> in CSS only (no JS, no flash); only the active theme's files download. */
+.scene-img {
+  background-repeat: no-repeat;
+  background-size: cover;
+  /* bottom-anchored: the flowers and trees stay in view, the side crop is symmetric */
+  background-position: center bottom;
+  background-image: url("/scenes/day.webp"), url("/scenes/day.svg");
 }
-[data-theme="dark"] .scene-day {
-  display: none;
+[data-theme="dark"] .scene-img {
+  background-image: url("/scenes/night.webp"), url("/scenes/night.svg");
 }
-[data-theme="dark"] .scene-night {
-  display: block;
-}
-.twinkle {
-  opacity: 0.9;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .twinkle {
-    animation: twinkle 7s ease-in-out infinite;
-  }
-  @keyframes twinkle {
-    0%,
-    100% {
-      opacity: 0.9;
-    }
-    50% {
-      opacity: 0.25;
-    }
-  }
+/* Hero band: opaque for the first 250px (title + amount sit at about y 40-230), fading out by 360px. */
+.scene-scrim {
+  height: 360px;
+  background: linear-gradient(to bottom, var(--hero-scrim) 0, var(--hero-scrim) 250px, transparent 100%);
 }
