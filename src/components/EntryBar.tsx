@@ -106,6 +106,7 @@ export default function EntryBar({
   function closed(request: SheetRequest, result: SheetResult) {
     setSheet(null);
     if (result.saved) {
+      if (result.receiptDropped && request.mode === "create" && request.receiptPath) removeReceipt(request.receiptPath);
       setText("");
       announceSaved(result.savedIds);
       setStatus({ text: result.message, tone: "ok" });

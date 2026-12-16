@@ -106,3 +106,41 @@ describe("ConfirmCard receipt", () => {
     expect(await screen.findByText("Chưa tải được ảnh hoá đơn")).toBeTruthy();
   });
 });
+
+describe("ConfirmCard receipt switched to a debt", () => {
+  it("reports the photo as dropped when the entry is saved as a debt", async () => {
+    actions.commitEntry.mockResolvedValue({ ok: true, savedIds: [] });
+    const onClose = vi.fn();
+    render(
+      <ConfirmCard
+        request={{ mode: "create", entry, source: "receipt", receiptPath: "u/p.jpg" }}
+        categories={categories}
+        today="2026-12-16"
+        onClose={onClose}
+      />,
+    );
+    fireEvent.click(screen.getByRole("radio", { name: "Cho mượn" }));
+    fireEvent.change(screen.getByLabelText("Người"), { target: { value: "Tuấn" } });
+    fireEvent.click(screen.getByRole("button", { name: "Lưu" }));
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(actions.commitEntry.mock.calls[0][0].type).toBe("debt_open");
+    expect(onClose.mock.calls[0][0]).toMatchObject({ saved: true, receiptDropped: true });
+  });
+
+  it("keeps the photo when it is saved as a transaction", async () => {
+    actions.commitEntry.mockResolvedValue({ ok: true, savedIds: ["t"] });
+    const onClose = vi.fn();
+    render(
+      <ConfirmCard
+        request={{ mode: "create", entry, source: "receipt", receiptPath: "u/p.jpg" }}
+        categories={categories}
+        today="2026-12-16"
+        onClose={onClose}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Lưu" }));
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(actions.commitEntry.mock.calls[0][0].receiptPath).toBe("u/p.jpg");
+    expect(onClose.mock.calls[0][0].receiptDropped).toBeFalsy();
+  });
+});

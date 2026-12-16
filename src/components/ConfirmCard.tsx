@@ -28,7 +28,8 @@ export type SheetRequest =
 export type SheetResult =
   /** unsure: a save was sent but its answer was lost, so it may have gone through */
   | { saved: false; unsure?: boolean }
-  | { saved: true; savedIds: string[]; message: string };
+  /** receiptDropped: the entry was saved as a debt, which has no photo, so the upload is unused */
+  | { saved: true; savedIds: string[]; message: string; receiptDropped?: boolean };
 
 type Mode = "expense" | "income" | "lend" | "borrow" | "repaid" | "repay";
 
@@ -232,7 +233,12 @@ export default function ConfirmCard({
         return setError(SAVE_UNSURE);
       }
       if (!res.ok) return setError(res.error);
-      close({ saved: true, savedIds: res.savedIds, message: SAVED_MESSAGE[form.mode] });
+      close({
+        saved: true,
+        savedIds: res.savedIds,
+        message: SAVED_MESSAGE[form.mode],
+        receiptDropped: Boolean(request.receiptPath) && draft.type !== "transaction",
+      });
     });
   }
 
