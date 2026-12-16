@@ -243,3 +243,26 @@ export async function deleteTransaction(id: string): Promise<WriteResult> {
   revalidatePath("/", "layout");
   return { ok: true };
 }
+
+const RECEIPT_URL_SECONDS = 300;
+
+/**
+ * A short-lived link to a transaction's receipt photo. Made with the user's own client:
+ * RLS finds only their row and storage policies sign only their own folder.
+ */
+export async function receiptUrl(txnId: string): Promise<{ ok: true; url: string } | { ok: false }> {
+  await requireUser();
+  if (!z.uuid().safeParse(txnId).success) return { ok: false };
+  const supabase = await createServerSupabase();
+  const { data: row, error } = await supabase.from("transactions").select("receipt_path").eq("id", txnId).maybeSingle();
+  if (error || !row?.receipt_path) {
+    if (error) console.error("receiptUrl", error);
+    return { ok: false };
+  }
+  const { data, error: signError } = await supabase.storage.from("receipts").createSignedUrl(row.receipt_path, RECEIPT_URL_SECONDS);
+  if (signError || !data) {
+    console.error("receiptUrl sign", signError);
+    return { ok: false };
+  }
+  return { ok: true, url: data.signedUrl };
+}

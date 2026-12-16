@@ -15,6 +15,8 @@ export type TxnRow = {
   occurredOn: string;
   note: string;
   source: string;
+  /** a receipt photo is stored with it (viewable from the edit card) */
+  hasReceipt?: boolean;
 };
 
 const SAVED_EVENT = "vhy:entry-saved";
@@ -119,7 +121,15 @@ export default function TxnList({
                           key: (s?.key ?? 0) + 1,
                           request: {
                             mode: "edit",
-                            txn: { id: r.id, kind: r.kind, categoryId: r.categoryId, amount: r.amount, date: r.occurredOn, note: r.note },
+                            txn: {
+                              id: r.id,
+                              kind: r.kind,
+                              categoryId: r.categoryId,
+                              amount: r.amount,
+                              date: r.occurredOn,
+                              note: r.note,
+                              hasReceipt: r.hasReceipt,
+                            },
                           },
                         }))
                       }

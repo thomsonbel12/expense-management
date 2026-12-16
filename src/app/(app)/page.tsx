@@ -29,7 +29,7 @@ export default async function Page() {
       .lte("occurred_on", monthEnd),
     supabase
       .from("transactions")
-      .select("id, kind, category_id, amount, occurred_on, note, source")
+      .select("id, kind, category_id, amount, occurred_on, note, source, receipt_path")
       .order("occurred_on", { ascending: false })
       .order("created_at", { ascending: false })
       .limit(30),
@@ -83,6 +83,7 @@ export default async function Page() {
     occurredOn: t.occurred_on,
     note: t.note,
     source: t.source,
+    hasReceipt: t.receipt_path !== null,
   }));
 
   return (

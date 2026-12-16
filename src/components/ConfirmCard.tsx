@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, useTransition } from "react";
-import { CircleAlert, Info } from "lucide-react";
+import { CircleAlert, Info, ReceiptText } from "lucide-react";
 import Button from "@/components/ui/Button";
 import CategoryIcon from "@/components/ui/CategoryIcon";
-import { commitEntry, deleteTransaction, updateTransaction } from "@/app/(app)/entry-actions";
+import { commitEntry, deleteTransaction, receiptUrl, updateTransaction } from "@/app/(app)/entry-actions";
 import type { ParsedEntry } from "@/lib/ai/schema";
 import type { EntryDraft, TxnDraft, TxnKind, TxnSource } from "@/lib/entries/commit";
 import { formatVnd, parseVndAmount } from "@/lib/money";
@@ -23,7 +23,7 @@ export type SheetRequest =
       receiptPath?: string;
       source: TxnSource;
     }
-  | { mode: "edit"; txn: TxnDraft & { id: string } };
+  | { mode: "edit"; txn: TxnDraft & { id: string; hasReceipt?: boolean } };
 
 export type SheetResult =
   /** unsure: a save was sent but its answer was lost, so it may have gone through */
@@ -440,6 +440,8 @@ export default function ConfirmCard({
 
         {typed && <p className="mt-3 text-body italic text-muted">bạn gõ: {typed}</p>}
 
+        {request.mode === "edit" && request.txn.hasReceipt && <ReceiptPreview txnId={request.txn.id} />}
+
         <p role="alert" className="mt-3 min-h-[1.375rem] text-body font-medium text-ra-warn">
           {error}
         </p>
@@ -464,5 +466,44 @@ export default function ConfirmCard({
         </div>
       </form>
     </dialog>
+  );
+}
+
+/** Thumbnail of the saved receipt photo, linking to the full image (signed URL, a few minutes). */
+function ReceiptPreview({ txnId }: { txnId: string }) {
+  const [state, setState] = useState<{ url: string } | "loading" | "failed">("loading");
+  useEffect(() => {
+    let live = true;
+    receiptUrl(txnId)
+      .then((res) => live && setState(res.ok ? { url: res.url } : "failed"))
+      .catch(() => live && setState("failed"));
+    return () => {
+      live = false;
+    };
+  }, [txnId]);
+
+  if (state === "failed") return <p className="mt-4 text-body text-muted">Chưa tải được ảnh hoá đơn</p>;
+  return (
+    <div className="mt-4">
+      {state === "loading" ? (
+        <div className="flex items-center gap-3">
+          <span aria-hidden className="size-16 shrink-0 animate-pulse rounded-control bg-giay motion-reduce:animate-none" />
+          <span className="text-body text-muted">Đang tải ảnh hoá đơn…</span>
+        </div>
+      ) : (
+        <a
+          href={state.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-3 rounded-control pr-3 text-body font-semibold text-tim hover:bg-tim-soft"
+        >
+          {/* a signed, expiring storage URL: next/image would cache it under its own key */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={state.url} alt="" className="size-16 shrink-0 rounded-control border border-line object-cover" />
+          <ReceiptText aria-hidden size={18} />
+          Xem hoá đơn
+        </a>
+      )}
+    </div>
   );
 }

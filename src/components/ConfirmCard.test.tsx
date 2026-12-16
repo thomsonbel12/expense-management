@@ -78,3 +78,31 @@ describe("ConfirmCard network failures", () => {
     await waitFor(() => expect(screen.getByRole("alert").textContent).toBe(NETWORK_ERROR));
   });
 });
+
+describe("ConfirmCard receipt", () => {
+  const txn = { id: "33333333-3333-4333-8333-333333333333", kind: "expense" as const, categoryId: CAT, amount: 35000, date: "2026-12-16", note: "" };
+
+  it("shows the receipt of a transaction through a short-lived link", async () => {
+    actions.receiptUrl.mockResolvedValue({ ok: true, url: "https://example.test/signed?token=t" });
+    render(
+      <ConfirmCard request={{ mode: "edit", txn: { ...txn, hasReceipt: true } }} categories={categories} today="2026-12-16" onClose={vi.fn()} />,
+    );
+    const link = await screen.findByRole("link", { name: /Xem hoá đơn/ });
+    expect(link.getAttribute("href")).toBe("https://example.test/signed?token=t");
+    expect(actions.receiptUrl).toHaveBeenCalledWith(txn.id);
+  });
+
+  it("asks for nothing when the transaction has no receipt", () => {
+    render(<ConfirmCard request={{ mode: "edit", txn }} categories={categories} today="2026-12-16" onClose={vi.fn()} />);
+    expect(screen.queryByRole("link", { name: /Xem hoá đơn/ })).toBeNull();
+    expect(actions.receiptUrl).not.toHaveBeenCalled();
+  });
+
+  it("says so when the link cannot be made", async () => {
+    actions.receiptUrl.mockRejectedValue(new TypeError("Failed to fetch"));
+    render(
+      <ConfirmCard request={{ mode: "edit", txn: { ...txn, hasReceipt: true } }} categories={categories} today="2026-12-16" onClose={vi.fn()} />,
+    );
+    expect(await screen.findByText("Chưa tải được ảnh hoá đơn")).toBeTruthy();
+  });
+});

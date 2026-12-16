@@ -43,7 +43,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
     supabase.from("categories").select("id, name, kind, system_key").order("created_at"),
     supabase
       .from("transactions")
-      .select("id, kind, category_id, amount, occurred_on, note, source")
+      .select("id, kind, category_id, amount, occurred_on, note, source, receipt_path")
       .gte("occurred_on", monthStart)
       .lte("occurred_on", monthEnd)
       .order("occurred_on")
@@ -69,6 +69,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
     occurredOn: t.occurred_on,
     note: t.note,
     source: t.source,
+    hasReceipt: t.receipt_path !== null,
   }));
   const summary = monthSummary(
     rows.map((r) => ({ id: r.id, kind: r.kind, categoryId: r.categoryId, amount: r.amount, occurredOn: r.occurredOn })),
