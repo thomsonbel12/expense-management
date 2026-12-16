@@ -1,8 +1,19 @@
-// Cache-first for static assets only; everything else goes to the network.
-const CACHE = "vhy-static-v1";
+// Registered as /sw.js?v=<build id> (RegisterSW): every deploy gets its own cache, and
+// activate deletes the caches of earlier deploys.
+// Cache-first for static assets only; pages and data always go to the network, and a page
+// that cannot load offline shows /offline.html instead of the browser's error.
+const VERSION = new URL(self.location.href).searchParams.get("v") || "dev";
+const CACHE = `vhy-${VERSION}`;
+const OFFLINE = "/offline.html";
 const STATIC = /^\/(_next\/static\/|icons\/)/;
 
-self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("install", (e) => {
+  e.waitUntil(
+    caches.open(CACHE)
+      .then((c) => c.add(OFFLINE))
+      .then(() => self.skipWaiting()),
+  );
+});
 self.addEventListener("activate", (e) => {
   e.waitUntil(
     caches.keys()
@@ -11,14 +22,20 @@ self.addEventListener("activate", (e) => {
   );
 });
 self.addEventListener("fetch", (e) => {
-  const url = new URL(e.request.url);
-  if (e.request.method !== "GET" || url.origin !== self.location.origin || !STATIC.test(url.pathname)) return;
+  const req = e.request;
+  const url = new URL(req.url);
+  if (req.method !== "GET" || url.origin !== self.location.origin) return;
+  if (req.mode === "navigate") {
+    e.respondWith(fetch(req).catch(() => caches.match(OFFLINE)));
+    return;
+  }
+  if (!STATIC.test(url.pathname)) return;
   e.respondWith(
-    caches.match(e.request).then(
+    caches.match(req).then(
       (hit) =>
         hit ||
-        fetch(e.request).then((res) => {
-          if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); }
+        fetch(req).then((res) => {
+          if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
           return res;
         }),
     ),
