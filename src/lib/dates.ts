@@ -38,3 +38,18 @@ export function lastDayOfMonth(month: string): number {
   const [y, m] = month.split("-").map(Number);
   return new Date(Date.UTC(y, m, 0)).getUTCDate();
 }
+
+const MONTH_PARAM = /^(19|20)\d\d-(0[1-9]|1[0-2])$/;
+const DAY_PARAM = /^\d{4}-\d{2}-(\d{2})$/;
+
+/** A `?m=` value if it is a month between 1900 and 2099, else `fallback`. */
+export function monthParam(m: string | undefined, fallback: string): string {
+  return m && MONTH_PARAM.test(m) ? m : fallback;
+}
+
+/** A `?d=` value if it is a real day of `month`, else null. */
+export function dayParam(d: string | undefined, month: string): string | null {
+  const day = d?.match(DAY_PARAM)?.[1];
+  if (!d || !day || monthOf(d) !== month) return null;
+  return Number(day) >= 1 && Number(day) <= lastDayOfMonth(month) ? d : null;
+}

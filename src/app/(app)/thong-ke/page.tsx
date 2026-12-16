@@ -4,20 +4,18 @@ import CategoryChart from "@/components/CategoryChart";
 import MonthsChart from "@/components/MonthsChart";
 import ScreenHeader from "@/components/ui/ScreenHeader";
 import { requireUser } from "@/lib/auth/session";
-import { lastDayOfMonth, monthOf, todayVN } from "@/lib/dates";
+import { lastDayOfMonth, monthOf, monthParam, todayVN } from "@/lib/dates";
 import { formatVndShort } from "@/lib/money";
 import { categoryShares, expenseInsight, lastMonths, shiftMonth } from "@/lib/stats";
 import { monthlyTotals, monthSummary, type Txn } from "@/lib/summary";
 import { readAll } from "@/lib/db/read-all";
 import { createServerSupabase } from "@/lib/supabase/server";
 
-const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
-
 export default async function Page({ searchParams }: { searchParams: Promise<{ m?: string }> }) {
   const { m } = await searchParams;
   await requireUser();
   const supabase = await createServerSupabase();
-  const month = m && MONTH.test(m) ? m : monthOf(todayVN());
+  const month = monthParam(m, monthOf(todayVN()));
   const months = lastMonths(month, 6);
   const from = `${months[0]}-01`;
   const to = `${month}-${String(lastDayOfMonth(month)).padStart(2, "0")}`;

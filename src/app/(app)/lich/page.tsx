@@ -6,7 +6,7 @@ import TxnList, { type TxnRow } from "@/components/TxnList";
 import ScreenHeader from "@/components/ui/ScreenHeader";
 import { requireUser } from "@/lib/auth/session";
 import { buildMonthGrid } from "@/lib/calendar";
-import { lastDayOfMonth, monthOf, todayVN } from "@/lib/dates";
+import { dayParam, lastDayOfMonth, monthOf, monthParam, todayVN } from "@/lib/dates";
 import { bookView, type BookRow } from "@/lib/debt/book";
 import { loadDebts } from "@/lib/debt/loadDebts";
 import type { TxnKind } from "@/lib/entries/commit";
@@ -14,9 +14,6 @@ import { formatVndShort } from "@/lib/money";
 import { dueDate } from "@/lib/recurring";
 import { monthSummary } from "@/lib/summary";
 import { createServerSupabase } from "@/lib/supabase/server";
-
-const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 function shiftMonth(month: string, n: number): string {
   const [y, m] = month.split("-").map(Number);
@@ -34,8 +31,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
   await requireUser();
   const supabase = await createServerSupabase();
   const today = todayVN();
-  const month = m && MONTH.test(m) ? m : monthOf(today);
-  const selected = d && DAY.test(d) && monthOf(d) === month ? d : month === monthOf(today) ? today : null;
+  const month = monthParam(m, monthOf(today));
+  const selected = dayParam(d, month) ?? (month === monthOf(today) ? today : null);
   const monthStart = `${month}-01`;
   const monthEnd = `${month}-${String(lastDayOfMonth(month)).padStart(2, "0")}`;
 
