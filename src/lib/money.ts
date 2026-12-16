@@ -66,3 +66,26 @@ export function formatVndShort(amount: number): string {
   if (abs >= 1_000) return `${sign}${fmt(tenthsOfK / 10, 1)}k`;
   return `${sign}${abs}đ`;
 }
+
+const groupDigits = (digits: string) => digits.replace(/^0+(?=\d)/, "").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+
+/**
+ * Live thousands dots for an amount box: `1000000` becomes `1.000.000` as it is typed.
+ * Shorthand (`35k`, `1tr5`, `1,5tr`) is left alone, and so is a dot the person typed
+ * themself (`1.` on the way to `1.5tr`): only text that was already plain grouped digits is regrouped.
+ */
+export function formatAmountInput(next: string, prev: string): string {
+  if (!/^[\d.]*$/.test(next) || next.endsWith(".")) return next;
+  if (prev !== "" && groupDigits(prev.replace(/\./g, "")) !== prev) return next;
+  return groupDigits(next.replace(/\./g, ""));
+}
+
+/** Index in `text` just after its `count`-th digit (0 = start). */
+export function caretAfterDigits(text: string, count: number): number {
+  if (count <= 0) return 0;
+  let seen = 0;
+  for (let i = 0; i < text.length; i++) {
+    if (/\d/.test(text[i]) && ++seen === count) return i + 1;
+  }
+  return text.length;
+}

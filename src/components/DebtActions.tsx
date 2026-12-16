@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Button from "@/components/ui/Button";
 import { deleteDebt, deleteLatestEvent, editDebt, recordPayment, waive, type DebtResult } from "@/app/(app)/so-no/actions";
 import { formatVnd, parseVndAmount } from "@/lib/money";
+import MoneyInput from "@/components/ui/MoneyInput";
 
 export type DebtActionsProps = {
   debtId: string;
@@ -197,14 +198,14 @@ function PaySheet({ debtId, person, direction, today, minDate, totalOwed, onClos
       <form onSubmit={submit} noValidate>
         <Field label="Số tiền" htmlFor={`${id}-a`} hint={`Còn nợ ${formatVnd(totalOwed)} tính đến hôm nay. Lãi được trả trước, phần còn lại trừ vào gốc.`}>
           <div className="flex items-center gap-2">
-            <input id={`${id}-a`} inputMode="numeric" autoComplete="off" placeholder="0" value={amount} onChange={(e) => { setAmount(e.target.value); setError(null); }} className={`${inputCls} text-row font-semibold`} />
+            <MoneyInput id={`${id}-a`} placeholder="0" value={amount} onValueChange={(v) => { setAmount(v); setError(null); }} className={`${inputCls} text-row font-semibold`} />
             <Button variant="ghost" onClick={() => setAmount(formatVnd(totalOwed).slice(0, -1))} className="shrink-0 px-3">
               Trả hết
             </Button>
           </div>
         </Field>
-        <div className="flex gap-3">
-          <div className="w-40 shrink-0">
+        <div className="flex flex-col">
+          <div>
             <Field label="Ngày" htmlFor={`${id}-d`}>
               <input id={`${id}-d`} type="date" min={minDate} max={today} value={date} onChange={(e) => setDate(e.target.value)} className={inputCls} />
             </Field>
@@ -240,7 +241,7 @@ function WaiveSheet({ debtId, today, minDate, principal, interest, onClose, onDo
     run(() => waive(debtId, { interest: i, principal: g }, date, note.trim()));
   }
   const money = (v: string, set: (s: string) => void, idSuffix: string) => (
-    <input id={`${id}-${idSuffix}`} inputMode="numeric" autoComplete="off" placeholder="0" value={v} onChange={(e) => { set(e.target.value); setError(null); }} className={inputCls} />
+    <MoneyInput id={`${id}-${idSuffix}`} placeholder="0" value={v} onValueChange={(x) => { set(x); setError(null); }} className={inputCls} />
   );
   return (
     <DebtSheet title="Điều chỉnh / bỏ qua" onClose={onClose}>
@@ -252,8 +253,8 @@ function WaiveSheet({ debtId, today, minDate, principal, interest, onClose, onDo
         <Field label="Bỏ gốc" htmlFor={`${id}-g`} hint={`Tối đa ${formatVnd(principal)}`}>
           {money(waivePrincipal, setWaivePrincipal, "g")}
         </Field>
-        <div className="flex gap-3">
-          <div className="w-40 shrink-0">
+        <div className="flex flex-col">
+          <div>
             <Field label="Ngày" htmlFor={`${id}-d`}>
               <input id={`${id}-d`} type="date" min={minDate} max={today} value={date} onChange={(e) => setDate(e.target.value)} className={inputCls} />
             </Field>
@@ -298,7 +299,7 @@ function EditSheet({ debtId, person, terms, onClose, onDone }: SheetProps) {
         <div className="flex gap-3">
           <div className="min-w-0 flex-1">
             <Field label="Số tiền gốc" htmlFor={`${id}-a`}>
-              <input id={`${id}-a`} inputMode="numeric" value={principal} onChange={(e) => setPrincipal(e.target.value)} className={inputCls} />
+              <MoneyInput id={`${id}-a`} value={principal} onValueChange={setPrincipal} className={inputCls} />
             </Field>
           </div>
           <div className="w-32 shrink-0">
@@ -307,8 +308,8 @@ function EditSheet({ debtId, person, terms, onClose, onDone }: SheetProps) {
             </Field>
           </div>
         </div>
-        <div className="flex gap-3">
-          <div className="w-40 shrink-0">
+        <div className="flex flex-col">
+          <div>
             <Field label="Ngày bắt đầu" htmlFor={`${id}-d`}>
               <input id={`${id}-d`} type="date" value={date} onChange={(e) => setDate(e.target.value)} className={inputCls} />
             </Field>

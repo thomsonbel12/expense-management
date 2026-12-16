@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { parseVndAmount, extractAmount, formatVnd, formatVndShort } from "./money";
+import { parseVndAmount, extractAmount, formatVnd, formatVndShort, formatAmountInput, caretAfterDigits } from "./money";
 
 describe("parseVndAmount", () => {
   it.each([
@@ -34,4 +34,26 @@ describe("format", () => {
     [1_540_000, "1,54tr"], [3_200_000, "3,2tr"], [2_000_000, "2tr"], [78_667, "78,7k"],
     [85_000, "85k"], [999_950, "1tr"], [1_995_000, "2tr"], [99_950, "100k"], [999_400, "999,4k"], [500, "500đ"], [0, "0đ"], [-85_000, "-85k"],
   ])("formatVndShort(%i) = %s", (n, s) => expect(formatVndShort(n)).toBe(s));
+});
+describe("formatAmountInput", () => {
+  it.each([
+    ["1000000", "", "1.000.000"],
+    ["1.0000", "1.000", "10.000"],
+    ["10.00", "10.000", "1.000"],
+    ["1.000.0000", "1.000.000", "10.000.000"],
+    ["05", "0", "5"],
+    ["", "5", ""],
+  ])("groups plain digits: %s (was %s) -> %s", (next, prev, out) => expect(formatAmountInput(next, prev)).toBe(out));
+  it.each([
+    ["35k", "35"],
+    ["1tr", "1t"],
+    ["1.", "1"],
+    ["1.5", "1."],
+    ["1,5tr", "1,5t"],
+  ])("leaves shorthand alone: %s (was %s)", (next, prev) => expect(formatAmountInput(next, prev)).toBe(next));
+  it("puts the caret after the same number of digits", () => {
+    expect(caretAfterDigits("1.000.000", 4)).toBe(5);
+    expect(caretAfterDigits("1.000", 0)).toBe(0);
+    expect(caretAfterDigits("10.000", 5)).toBe(6);
+  });
 });

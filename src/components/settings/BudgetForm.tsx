@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Button from "@/components/ui/Button";
 import { saveBudget } from "@/app/(app)/cai-dat/actions";
 import { formatVnd, parseVndAmount } from "@/lib/money";
+import MoneyInput from "@/components/ui/MoneyInput";
 import { ErrorLine, inputCls, useSettingsAction } from "./shared";
 
 /** Ngân sách tháng: one amount; an empty box means no budget. */
@@ -40,14 +41,12 @@ export default function BudgetForm({ budget }: { budget: number | null }) {
         Số tiền tối đa muốn chi mỗi tháng
       </label>
       <div className="flex gap-3">
-        <input
+        <MoneyInput
           id={id}
-          inputMode="numeric"
-          autoComplete="off"
           placeholder="Ví dụ 8tr"
           value={value}
-          onChange={(e) => {
-            setValue(e.target.value);
+          onValueChange={(v) => {
+            setValue(v);
             setError(null);
             setSaved(false);
           }}

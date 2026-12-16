@@ -9,6 +9,7 @@ import Money from "@/components/ui/Money";
 import Sheet from "@/components/ui/Sheet";
 import { deleteRecurring, saveRecurring, setRecurringActive } from "@/app/(app)/cai-dat/actions";
 import { formatVnd, parseVndAmount } from "@/lib/money";
+import MoneyInput from "@/components/ui/MoneyInput";
 import type { SettingsCategory } from "./CategoryManager";
 import { ErrorLine, Field, inputCls, useSettingsAction } from "./shared";
 
@@ -191,7 +192,7 @@ function RecurringSheet({
         </Field>
         <div className="grid grid-cols-[1fr_7rem] gap-3">
           <Field label="Số tiền" htmlFor={`${id}-a`}>
-            <input id={`${id}-a`} inputMode="numeric" autoComplete="off" placeholder="Ví dụ 3tr5" value={amount} onChange={(e) => { setAmount(e.target.value); clear(); }} className={`${inputCls} font-semibold tabular-nums`} />
+            <MoneyInput id={`${id}-a`} placeholder="Ví dụ 3tr5" value={amount} onValueChange={(v) => { setAmount(v); clear(); }} className={`${inputCls} font-semibold tabular-nums`} />
           </Field>
           <Field label="Ngày trong tháng" htmlFor={`${id}-d`}>
             <input id={`${id}-d`} inputMode="numeric" autoComplete="off" placeholder="1–31" value={day} onChange={(e) => { setDay(e.target.value.replace(/\D/g, "").slice(0, 2)); clear(); }} className={`${inputCls} tabular-nums`} />

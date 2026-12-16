@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { CircleAlert, Info, ReceiptText } from "lucide-react";
 import Button from "@/components/ui/Button";
 import CategoryIcon from "@/components/ui/CategoryIcon";
+import MoneyInput from "@/components/ui/MoneyInput";
 import { commitEntry, deleteTransaction, receiptUrl, updateTransaction } from "@/app/(app)/entry-actions";
 import type { ParsedEntry } from "@/lib/ai/schema";
 import type { EntryDraft, TxnDraft, TxnKind, TxnSource } from "@/lib/entries/commit";
@@ -336,13 +337,11 @@ export default function ConfirmCard({
         <div className="mt-4">
           {label("amount", isDebtOpen ? "Số tiền gốc" : "Số tiền", `${id}-amount`)}
           <div className={`flex items-baseline pr-3 ${fieldBox("amount")}`}>
-            <input
+            <MoneyInput
               id={`${id}-amount`}
-              inputMode="numeric"
-              autoComplete="off"
               placeholder="0"
               value={form.amount}
-              onChange={(e) => set("amount", e.target.value)}
+              onValueChange={(v) => set("amount", v)}
               onBlur={() => {
                 const n = parseVndAmount(form.amount);
                 if (n !== null) set("amount", amountText(n));
@@ -416,8 +415,9 @@ export default function ConfirmCard({
           </div>
         )}
 
-        <div className="mt-4 flex gap-3">
-          <div className="w-40 shrink-0">
+        {/* stacked: a phone's date text ("ngày 16 thg 12, 2026") does not fit beside the note */}
+        <div className="mt-4 flex flex-col gap-4">
+          <div>
             {label("date", "Ngày", `${id}-date`)}
             <div className={fieldBox("date")}>
               <input
