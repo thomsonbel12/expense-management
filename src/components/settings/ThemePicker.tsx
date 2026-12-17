@@ -27,7 +27,7 @@ export default function ThemePicker() {
   }
 
   return (
-    <div role="radiogroup" aria-label="Giao diện" className="mx-4 flex gap-1 rounded-full border border-line bg-field p-1">
+    <div role="radiogroup" aria-label="Giao diện" className="mx-4 flex gap-1 rounded-control border border-line bg-field p-1">
       {OPTIONS.map((o) => (
         <label key={o.value} className="flex-1">
           <input
@@ -38,7 +38,7 @@ export default function ThemePicker() {
             onChange={() => choose(o.value)}
             className="peer sr-only"
           />
-          <span className="flex min-h-11 cursor-pointer items-center justify-center rounded-full text-body font-semibold text-muted transition-[color,transform] duration-300 active:scale-95 motion-reduce:active:scale-100 peer-checked:accent-fill peer-checked:accent-glow peer-checked:text-on-tim peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-tim-text">
+          <span className="flex min-h-11 cursor-pointer items-center justify-center rounded-[0.625rem] text-body font-medium text-muted transition-colors peer-checked:bg-tim-soft peer-checked:text-tim-text peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-tim-text">
             {o.label}
           </span>
         </label>

@@ -3,7 +3,7 @@ import EmptyState from "@/components/ui/EmptyState";
 
 import Link from "next/link";
 import { useId, useState } from "react";
-import { ArrowDownLeft, ArrowUpRight, ChevronDown, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import Money from "@/components/ui/Money";
 import type { BookRow } from "@/lib/debt/book";
 import { formatVndShort } from "@/lib/money";
@@ -46,7 +46,7 @@ function Rows({ rows, closed = false, panel = true }: { rows: BookRow[]; closed?
             <span
               aria-hidden
               style={{ "--tint": closed ? "var(--t-ink)" : "var(--no)" } as React.CSSProperties}
-              className="tile grid size-10 shrink-0 place-items-center rounded-full text-body font-semibold"
+              className="tile grid size-10 shrink-0 place-items-center rounded-full text-body font-medium"
             >
               <span className="text-ink">{r.person.trim().charAt(0).toLocaleUpperCase("vi") || "?"}</span>
             </span>
@@ -77,11 +77,11 @@ export default function DebtBook({ data }: { data: BookData }) {
     <>
       {/* both totals first, as two tiles */}
       <dl className="mx-4 grid grid-cols-2 gap-3">
-        <Total label="Họ nợ mình" amount={data.totalOwedToMe} icon={<ArrowDownLeft size={16} strokeWidth={2.25} />} />
-        <Total label="Mình nợ họ" amount={data.totalIOwe} icon={<ArrowUpRight size={16} strokeWidth={2.25} />} />
+        <Total label="Họ nợ mình" amount={data.totalOwedToMe} />
+        <Total label="Mình nợ họ" amount={data.totalIOwe} />
       </dl>
 
-      <div role="tablist" aria-label="Loại khoản nợ" className="glass-list mx-4 mt-4 flex rounded-full p-1">
+      <div role="tablist" aria-label="Loại khoản nợ" className="glass-list mx-4 mt-4 flex rounded-control p-1">
         {TABS.map((t) => (
           <button
             key={t.value}
@@ -91,10 +91,10 @@ export default function DebtBook({ data }: { data: BookData }) {
             aria-selected={tab === t.value}
             aria-controls={`${id}-panel`}
             onClick={() => setTab(t.value)}
-            className={`press min-h-11 flex-1 rounded-full text-body font-semibold ${tab === t.value ? "bg-card text-tim-text shadow-sm dark:bg-tim-soft" : "text-muted hover:text-ink"}`}
+            className={`press min-h-11 flex-1 rounded-[0.625rem] text-body font-medium ${tab === t.value ? "bg-tim-soft text-tim-text" : "text-muted hover:text-ink"}`}
           >
             {t.label}
-            <span className="num ml-1.5 inline-grid min-w-5 place-items-center rounded-full bg-tim-soft px-1.5 text-caption font-semibold text-tim-text">
+            <span className="num ml-1.5 text-caption">
               {(t.value === "lent" ? data.lent : data.borrowed).length}
             </span>
           </button>
@@ -105,7 +105,7 @@ export default function DebtBook({ data }: { data: BookData }) {
         {open.length > 0 ? (
           <Rows rows={open} />
         ) : (
-          <p className="glass-list mx-4 rounded-card px-4 py-3 text-body text-muted">
+          <p className="glass-list mx-4 rounded-panel px-4 py-3 text-body text-muted">
             {tab === "lent"
               ? "Chưa ai đang nợ bạn. Gõ thử “cho Tuấn mượn 2tr” ở trang chính."
               : "Bạn chưa mượn ai. Gõ thử “mượn Lan 1tr” ở trang chính."}
@@ -130,16 +130,11 @@ export default function DebtBook({ data }: { data: BookData }) {
   );
 }
 
-function Total({ label, amount, icon }: { label: string; amount: number; icon: React.ReactNode }) {
+function Total({ label, amount }: { label: string; amount: number }) {
   return (
-    <div className="glass-list rounded-card px-4 pb-3.5 pt-3">
-      <dt className="flex items-center gap-2 text-caption font-medium text-muted">
-        <span aria-hidden style={{ "--tint": "var(--no)" } as React.CSSProperties} className="tile grid size-6 place-items-center rounded-full">
-          {icon}
-        </span>
-        {label}
-      </dt>
-      <dd className="mt-1.5">
+    <div className="glass-list rounded-panel px-5 py-4">
+      <dt className="text-caption text-muted">{label}</dt>
+      <dd className="mt-1">
         <Money amount={amount} kind="debt" />
       </dd>
     </div>

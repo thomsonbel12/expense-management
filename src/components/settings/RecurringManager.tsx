@@ -101,7 +101,7 @@ function ActiveSwitch({ item, label }: { item: SettingsRecurring; label: string 
         }}
         className="flex min-h-11 min-w-11 items-center justify-center rounded-full disabled:opacity-60"
       >
-        <span aria-hidden className={`flex h-6 w-10 items-center rounded-full p-0.5 transition-colors ${on ? "accent-fill" : "border border-muted bg-line"}`}>
+        <span aria-hidden className={`flex h-6 w-10 items-center rounded-full p-0.5 transition-colors ${on ? "bg-tim" : "border border-muted bg-line"}`}>
           <span className={`size-5 rounded-full bg-card shadow-sm transition-transform ${on ? "translate-x-4" : ""}`} />
         </span>
       </button>

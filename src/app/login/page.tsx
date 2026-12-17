@@ -16,11 +16,11 @@ export default async function LoginPage({
         <header className="px-6 pb-6 pt-[calc(3rem+env(safe-area-inset-top))]">
           <div
             aria-hidden
-            className="accent-fill accent-glow flex size-14 items-center justify-center rounded-card text-screen font-bold text-on-tim"
+            className="flex size-14 items-center justify-center rounded-control bg-tim text-screen font-semibold text-on-tim"
           >
             đ
           </div>
-          <h1 className="mt-4 text-screen font-bold leading-10">Ví Hiểu Ý</h1>
+          <h1 className="mt-4 text-screen font-semibold leading-10">Ví Hiểu Ý</h1>
           <p className="hero-chip inline-block rounded-2xl px-3 py-0.5 text-body text-muted">
             Sổ thu chi cá nhân, ghi bằng lời của bạn.
           </p>
