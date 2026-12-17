@@ -57,17 +57,8 @@
   --t-20k: #1f6e8c;
   --t-ink: #667085;
 
-  /* accent gradient (mực tím into the 50k note's pink-purple): fills with on-tim text on them
-     (active nav pill, primary buttons, today in Lịch, theme picker), checked in contrast.test.ts at both stops and the middle */
-  --accent-a: #5a3fd0;
-  --accent-b: #a2449a;
-  /* the same gradient for lines and bars drawn on glass (sparkline, budget, category bars); lighter at night */
-  --accent-line-a: #5a3fd0;
-  --accent-line-b: #a2449a;
-  /* soft coloured shadow under accent fills */
-  --accent-glow: rgba(90,63,208,.35);
-  /* top highlight on accent fills */
-  --accent-rim: rgba(255,255,255,.28);
+  /* soft halo of a focused text field (with a 1px tim-text border): calm, not a heavy stroke */
+  --focus-soft: rgba(91,63,160,.16);
 }
 
 /* the dark theme: components switch with dark: utilities */
@@ -114,12 +105,7 @@
   --t-100k: #6fd0a0;
   --t-20k: #6fbfe0;
   --t-ink: #a9b1cc;
-  --accent-a: #6545d8;
-  --accent-b: #a8459e;
-  --accent-line-a: #b9a6ff;
-  --accent-line-b: #f0a6dc;
-  --accent-glow: rgba(140,100,255,.45);
-  --accent-rim: rgba(255,255,255,.18);
+  --focus-soft: rgba(200,187,255,.2);
 }
 
 @theme inline {
@@ -146,34 +132,27 @@
   --color-t-100k: var(--t-100k);
   --color-t-20k: var(--t-20k);
   --color-t-ink: var(--t-ink);
-  --color-accent-a: var(--accent-a);
-  --color-accent-b: var(--accent-b);
 
   --font-sans: var(--font-be-vietnam-pro), system-ui, sans-serif;
 
-  /* type scale (px): 13 caption, 15 body, 17 row title, 20 section, 30 screen, 40 hero, 52 display (Trang chính balance) */
+  /* type scale (px): 13 caption, 15 body, 17 row and panel titles, 28 screen titles and stat amounts, 44 hero amount */
   --text-caption: 0.8125rem;
   --text-caption--line-height: 1.125rem;
   --text-body: 0.9375rem;
   --text-body--line-height: 1.375rem;
   --text-row: 1.0625rem;
   --text-row--line-height: 1.5rem;
-  --text-section: 1.25rem;
-  --text-section--line-height: 1.75rem;
-  --text-screen: 1.875rem;
+  --text-section: 1.0625rem;
+  --text-section--line-height: 1.5rem;
+  --text-screen: 1.75rem;
   --text-screen--line-height: 2.25rem;
-  --text-screen--letter-spacing: -0.025em;
-  --text-hero: 2.5rem;
-  --text-hero--line-height: 3rem;
+  --text-screen--letter-spacing: -0.02em;
+  --text-hero: 2.75rem;
+  --text-hero--line-height: 3.25rem;
   --text-hero--letter-spacing: -0.03em;
-  --text-display: 3.25rem;
-  --text-display--line-height: 3.5rem;
-  --text-display--letter-spacing: -0.045em;
 
-  /* radius by hierarchy: hero 28, panels 24, cards 20, controls 14, tiles 12, chips full */
-  --radius-hero: 1.75rem;
+  /* one radius scale: glass surfaces 24, buttons/inputs/segmented controls 14, icon tiles 12, pills full */
   --radius-tile: 0.75rem;
-  --radius-card: 1.25rem;
   --radius-control: 0.875rem;
   --radius-panel: 1.5rem;
 
@@ -436,101 +415,63 @@ html.sheet-open body {
   background: linear-gradient(to bottom, var(--hero-scrim) 0, var(--hero-scrim) 250px, transparent 100%);
 }
 
-/* accent fill: text on it is on-tim (contrast.test.ts checks both stops and the middle).
-   Utilities, so variants work (peer-checked:accent-fill). */
-@utility accent-fill {
-  background-color: var(--accent-a);
-  background-image: linear-gradient(135deg, var(--accent-a) 0%, var(--accent-b) 100%);
-  text-shadow: none;
-}
-@utility accent-glow {
-  box-shadow:
-    0 8px 22px -6px var(--accent-glow),
-    inset 0 1px 0 var(--accent-rim);
-}
-/* accent drawn as a line or bar on glass (no text on it) */
-@utility accent-line {
-  background-color: var(--accent-line-a);
-  background-image: linear-gradient(90deg, var(--accent-line-a) 0%, var(--accent-line-b) 100%);
-}
-
 /* ---------------------------------------------------------------------------------------------
-   Modern layer (DESIGN.md "Accent, type and motion"): the accent gradient, display numbers,
-   tiles, skeletons and the few motion moments. Tokens only; every animation has a reduced-motion
-   fallback (the global rule above shortens them, the ones that move things are switched off below).
+   Restraint layer (DESIGN.md "Restraint"): one accent per screen (flat tim), flat tints, hairlines,
+   a calm focus ring and a little quiet motion. Everything moving is off under reduced motion.
    --------------------------------------------------------------------------------------------- */
 @layer components {
-  /* big money: tabular, lining figures, tight tracking */
+  /* amounts: tabular, lining figures */
   .num {
     font-variant-numeric: tabular-nums lining-nums;
     font-feature-settings: "tnum", "lnum";
   }
 
-  /* category tile: rounded square with a soft gradient of the category tint (--tint, set inline) */
+  /* category / person tile: a flat 12% wash of the tint (--tint, set inline) behind a full-colour glyph */
   .tile {
-    background-image: linear-gradient(
-      145deg,
-      color-mix(in srgb, var(--tint) 24%, transparent) 0%,
-      color-mix(in srgb, var(--tint) 9%, transparent) 100%
-    );
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tint) 16%, transparent);
+    background-color: color-mix(in srgb, var(--tint) 12%, transparent);
     color: var(--tint);
   }
   [data-theme="dark"] .tile {
-    background-image: linear-gradient(
-      145deg,
-      color-mix(in srgb, var(--tint) 34%, transparent) 0%,
-      color-mix(in srgb, var(--tint) 14%, transparent) 100%
-    );
-  }
-  /* category bar: the tint, deepening to the right */
-  .tint-bar {
-    background-color: var(--tint);
-    background-image: linear-gradient(90deg, color-mix(in srgb, var(--tint) 55%, transparent) 0%, var(--tint) 100%);
+    background-color: color-mix(in srgb, var(--tint) 22%, transparent);
   }
 
-  /* press feedback: a quick squeeze, released on a soft spring */
+  /* text fields: a 1px tim-text border and a soft halo when focused, on the field or on the box around it */
+  .field-focus:focus-visible,
+  .field-focus:has(:focus-visible) {
+    outline: none;
+    border-color: var(--tim-text);
+    box-shadow: 0 0 0 3px var(--focus-soft);
+  }
+
+  /* press feedback: a small, quick squeeze */
   .press {
-    transition: transform 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    transition: transform 160ms ease-out;
   }
   .press:active:not(:disabled) {
-    transform: scale(0.96);
-    transition-duration: 90ms;
-    transition-timing-function: ease-out;
+    transform: scale(0.97);
   }
   .press-soft:active:not(:disabled) {
-    transform: scale(0.985);
+    transform: scale(0.99);
   }
 
   /* skeleton blocks on the loading screens (on a glass-list panel) */
   .skeleton {
     border-radius: 0.5rem;
-    background-color: color-mix(in srgb, var(--line) 85%, transparent);
-    background-image: linear-gradient(
-      100deg,
-      transparent 20%,
-      color-mix(in srgb, var(--card) 55%, transparent) 50%,
-      transparent 80%
-    );
-    background-size: 200% 100%;
-    background-repeat: no-repeat;
-    animation: shimmer 1.4s ease-in-out infinite;
+    background-color: color-mix(in srgb, var(--line) 80%, transparent);
+    animation: skeleton-pulse 1.6s ease-in-out infinite;
   }
 }
 
-@keyframes shimmer {
-  from {
-    background-position: 150% 0;
-  }
-  to {
-    background-position: -50% 0;
+@keyframes skeleton-pulse {
+  50% {
+    opacity: 0.55;
   }
 }
 
-/* bars fill from the left once, when they first appear (no per-row stagger) */
+/* bars fill from the left once, when they first appear */
 .bar-grow {
   transform-origin: left center;
-  animation: bar-grow 760ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: bar-grow 500ms ease-out backwards;
 }
 @keyframes bar-grow {
   from {
@@ -538,37 +479,12 @@ html.sheet-open body {
   }
 }
 
-/* the Trang chính hero settles in once per visit: opacity and rise on the panel itself
-   (never on an ancestor of a glass panel, which would cut its backdrop blur during the fade) */
-.rise-in {
-  animation: rise-in 520ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
-}
-@keyframes rise-in {
-  from {
-    opacity: 0;
-    transform: translateY(10px) scale(0.985);
-  }
-}
-
-/* sparkline: the line draws itself once */
-.spark-draw {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 0;
-  animation: spark-draw 1100ms cubic-bezier(0.65, 0, 0.35, 1) backwards;
-}
-@keyframes spark-draw {
-  from {
-    stroke-dashoffset: 1;
-  }
-}
-
-/* Tab switches from the bottom nav use the View Transitions API (BottomNav.tsx): the old screen
-   fades out quickly, the new one fades in with a small rise. Only where the browser supports it. */
+/* Tab switches from the bottom nav use the View Transitions API (BottomNav.tsx): a short cross-fade. */
 ::view-transition-old(root) {
-  animation: vt-out 160ms ease-in both;
+  animation: vt-out 120ms ease-in both;
 }
 ::view-transition-new(root) {
-  animation: vt-in 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: vt-in 200ms ease-out both;
 }
 @keyframes vt-out {
   to {
@@ -578,7 +494,6 @@ html.sheet-open body {
 @keyframes vt-in {
   from {
     opacity: 0;
-    transform: translateY(8px);
   }
 }
 
@@ -587,8 +502,6 @@ html.sheet-open body {
     transform: none;
   }
   .bar-grow,
-  .rise-in,
-  .spark-draw,
   .skeleton {
     animation: none;
   }

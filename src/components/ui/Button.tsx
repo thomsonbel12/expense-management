@@ -3,13 +3,13 @@ import type { ButtonHTMLAttributes } from "react";
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 
 const VARIANT: Record<ButtonVariant, string> = {
-  primary: "accent-fill accent-glow text-on-tim hover:brightness-110",
-  secondary: "border border-tim-text bg-field text-tim-text hover:bg-tim-soft",
+  primary: "bg-tim text-on-tim hover:bg-tim/90",
+  secondary: "border border-line bg-field text-ink hover:bg-tim-soft",
   ghost: "text-tim-text hover:bg-tim-soft",
   danger: "bg-ra-warn text-on-ra-warn hover:bg-ra-warn/90",
 };
 
-/** Action button: 44px minimum height, 14px radius, a spring squeeze on press. Primary is the accent gradient. */
+/** Action button: 44px minimum height, 14px radius, a small squeeze on press. Primary is the screen's one flat tim fill. */
 export default function Button({
   variant = "primary",
   fullWidth = false,

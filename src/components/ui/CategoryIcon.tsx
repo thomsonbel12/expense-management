@@ -38,7 +38,7 @@ const ICONS: Record<string, LucideIcon> = {
   khac_thu: Plus,
 };
 
-// Tint per category (DESIGN.md "Richness" 1): a rounded tile with a soft gradient of the tint behind a
+// Tint per category (DESIGN.md "Richness" 1): a rounded tile with a flat 12% wash of the tint behind a
 // full-colour icon (.tile in globals.css reads --tint). The tints are graphics only, never text.
 const TINTS: Record<string, string> = {
   an_uong: "var(--t-tim)",
@@ -71,18 +71,18 @@ export default function CategoryIcon({
   size?: "md" | "lg";
 }) {
   const Icon = systemKey ? ICONS[systemKey] : undefined;
-  const box = size === "lg" ? "size-11 rounded-[0.875rem]" : "size-10 rounded-tile";
+  const box = size === "lg" ? "size-11 rounded-tile" : "size-10 rounded-tile";
   const style = { "--tint": categoryTintVar(systemKey) } as React.CSSProperties;
   if (Icon) {
     return (
       <span aria-hidden style={style} className={`tile flex shrink-0 items-center justify-center ${box}`}>
-        <Icon size={size === "lg" ? 22 : 20} strokeWidth={1.75} />
+        <Icon size={size === "lg" ? 20 : 18} strokeWidth={1.75} />
       </span>
     );
   }
   const letter = name.trim().charAt(0).toLocaleUpperCase("vi") || "?";
   return (
-    <span aria-hidden style={style} className={`tile flex shrink-0 items-center justify-center text-body font-semibold ${box}`}>
+    <span aria-hidden style={style} className={`tile flex shrink-0 items-center justify-center text-body font-medium ${box}`}>
       <span className="text-ink">{letter}</span>
     </span>
   );

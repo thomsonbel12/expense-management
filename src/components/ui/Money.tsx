@@ -18,9 +18,9 @@ const COLOR: Record<MoneyKind, string> = {
 };
 
 const SIZE: Record<MoneySize, string> = {
-  hero: "text-hero font-bold",
-  stat: "text-[1.75rem] leading-9 font-bold tracking-[-0.035em]",
-  row: "text-row font-semibold",
+  hero: "text-hero font-semibold",
+  stat: "text-screen font-semibold",
+  row: "text-row font-medium",
   caption: "text-caption font-medium",
 };
 

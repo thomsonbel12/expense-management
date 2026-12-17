@@ -31,7 +31,7 @@ export default function ScreenHeader({
           {back.label}
         </Link>
       )}
-      <h1 className="text-screen font-bold leading-10">{title}</h1>
+      <h1 className="text-screen font-semibold leading-10">{title}</h1>
       {amount !== undefined && (
         <div className="mt-2">
           <Money amount={amount} kind={amountKind} size="hero" className="block leading-12" />

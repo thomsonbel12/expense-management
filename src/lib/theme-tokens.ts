@@ -30,10 +30,6 @@ export const TOKENS: Record<Theme, Record<string, string>> = {
     "glass-glow": "rgba(255,255,255,.35)",
     "glass-halo": "rgba(255,255,255,.6)",
     "hero-chip": "rgba(255,255,255,.82)",
-    "accent-a": "#5a3fd0",
-    "accent-b": "#a2449a",
-    "accent-line-a": "#5a3fd0",
-    "accent-line-b": "#a2449a",
   },
   dark: {
     text: "#eef0ff",
@@ -63,9 +59,5 @@ export const TOKENS: Record<Theme, Record<string, string>> = {
     "glass-glow": "rgba(150,170,255,.08)",
     "glass-halo": "rgba(8,12,28,.6)",
     "hero-chip": "rgba(10,14,36,.85)",
-    "accent-a": "#6545d8",
-    "accent-b": "#a8459e",
-    "accent-line-a": "#b9a6ff",
-    "accent-line-b": "#f0a6dc",
   },
 };

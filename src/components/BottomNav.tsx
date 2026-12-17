@@ -18,8 +18,9 @@ const isActive = (href: string, pathname: string) => (href === "/" ? pathname ==
 type VTDocument = Document & { startViewTransition?: (cb: () => Promise<void>) => unknown };
 
 /**
- * The floating nav pill. The active tab sits on an accent-gradient pill that slides between tabs;
- * where the browser has View Transitions, a tab switch cross-fades the screen (reduced motion: plain switch).
+ * The floating nav pill. The active tab is the screen's accent: tim-text icon and label with a soft
+ * tim-soft capsule behind the icon. Where the browser has View Transitions, a tab switch cross-fades
+ * the screen (reduced motion: plain switch).
  */
 export default function BottomNav() {
   const pathname = usePathname();
@@ -54,37 +55,34 @@ export default function BottomNav() {
   return (
     <nav
       aria-label="Điều hướng chính"
-      className="glass-strong glass-refract fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-[456px] rounded-full p-1.5"
+      className="glass-strong glass-refract fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-[456px] rounded-full px-1.5 py-1"
     >
-      <div className="relative">
-      {index >= 0 && (
-        <span
-          aria-hidden
-          className="accent-fill accent-glow pointer-events-none absolute inset-y-0 left-0 w-1/5 rounded-full transition-transform duration-500 ease-[cubic-bezier(0.34,1.4,0.64,1)]"
-          style={{ transform: `translateX(${index * 100}%)` }}
-        />
-      )}
-      <ul className="relative flex">
+      <ul className="flex">
         {ITEMS.map(({ href, label, icon: Icon }, i) => {
           const active = i === index;
           return (
-            <li key={href} className="relative min-w-0 flex-1">
+            <li key={href} className="min-w-0 flex-1">
               <Link
                 href={href}
                 onClick={(e) => go(e, href)}
                 aria-current={active ? "page" : undefined}
-                className={`flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-full px-0 py-1 text-[0.6875rem] leading-4 tracking-[-0.02em] transition-[color,transform] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] active:scale-[0.92] motion-reduce:active:scale-100 ${
-                  active ? "font-semibold text-on-tim [text-shadow:none]" : "font-medium text-muted hover:text-ink"
+                className={`press flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-[1.25rem] py-1 text-[0.6875rem] leading-4 ${
+                  active ? "font-semibold text-tim-text" : "font-medium text-muted hover:text-ink"
                 }`}
               >
-                <Icon aria-hidden size={21} strokeWidth={active ? 2.25 : 1.75} className={`transition-transform duration-300 ${active ? "scale-110" : ""}`} />
-                <span className="max-w-full truncate">{label}</span>
+                {/* the active tab: a soft tim-soft capsule behind the icon, the label stays on the glass */}
+                <span
+                  aria-hidden
+                  className={`grid h-7 w-12 place-items-center rounded-full transition-colors duration-200 ${active ? "bg-tim-soft" : ""}`}
+                >
+                  <Icon size={20} strokeWidth={active ? 2 : 1.75} />
+                </span>
+                <span className="max-w-full truncate px-0.5">{label}</span>
               </Link>
             </li>
           );
         })}
       </ul>
-      </div>
     </nav>
   );
 }

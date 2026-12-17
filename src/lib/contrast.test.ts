@@ -170,18 +170,6 @@ describe.each(["light", "dark"] as const)("%s theme contrast", (theme) => {
   it("white text on a primary button fill uses on-tim", () => {
     expect(contrastRatio(t["on-tim"], t.tim)).toBeGreaterThanOrEqual(4.5);
   });
-  // the accent gradient (active nav pill, primary buttons, theme picker, today in Lịch) carries on-tim text:
-  // checked at both stops and at the middle of the sRGB blend
-  it.each(["accent-a", "mid", "accent-b"])("on-tim text on the accent gradient at %s", (stop) => {
-    const mid = (a: string, b: string) =>
-      "#" + [1, 3, 5].map((i) => Math.round((parseInt(a.slice(i, i + 2), 16) + parseInt(b.slice(i, i + 2), 16)) / 2).toString(16).padStart(2, "0")).join("");
-    const fill = stop === "mid" ? mid(t["accent-a"], t["accent-b"]) : t[stop];
-    expect(contrastRatio(t["on-tim"], fill)).toBeGreaterThanOrEqual(4.5);
-  });
-  // accent lines and bars (sparkline, budget, category bars) are graphics: 3:1 on the glass-list panel
-  it.each(["accent-line-a", "accent-line-b"])("%s reaches 3:1 as a graphic on the glass-list panel", async (tok) => {
-    expect(worstRatio(t[tok], await panelPixels(theme, "body", "glass-list-bg", 8))).toBeGreaterThanOrEqual(3);
-  });
   // the sticky day label in lists is a hero-chip over the list itself: the worst case behind it is a row's
   // text (either text colour at full strength) or the darkest/lightest filtered art under the panel
   it.each(["text", "muted"])("%s on the sticky day chip over list rows", async (tok) => {

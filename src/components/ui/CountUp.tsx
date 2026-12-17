@@ -3,8 +3,8 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { formatSignedVnd as signedVnd } from "@/lib/money";
 
-const DURATION = 900;
-const easeOut = (t: number) => 1 - (1 - t) ** 4;
+const DURATION = 600;
+const easeOut = (t: number) => 1 - (1 - t) ** 3;
 
 /**
  * A VND amount that counts up from zero once when it mounts, and glides to a new value when it changes
