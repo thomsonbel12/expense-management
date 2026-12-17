@@ -158,7 +158,29 @@ Nếu lỡ deploy trước: đồng bộ trực tiếp của các bảng cũ v�
 
 Migration cũng cập nhật hai hàm: khôi phục từ file sao lưu giữ cả ví và khoản gửi/rút (file sao lưu cũ không có ví thì ví hiện tại được giữ nguyên), và tài khoản dùng thử được xoá ví mỗi ngày cùng dữ liệu mẫu. Realtime: mục 6 nay có 8 bảng.
 
-## 8. Cài lên điện thoại
+## 8. Tự chạy migration khi deploy
+
+Từ nay mỗi lần deploy lên **Production**, Vercel tự áp dụng các migration còn thiếu vào Supabase thật (script `scripts/migrate.mjs`, chạy tự động trước `next build` qua `prebuild`). Bạn không cần dán SQL vào SQL Editor nữa. Làm một lần như sau:
+
+1. Supabase Dashboard → nút **Connect** → chọn **Session pooler** (IPv4, cổng 5432) và copy chuỗi kết nối, thay `[YOUR-PASSWORD]` bằng mật khẩu database. Đừng dùng "Direct connection": nó chỉ có IPv6, máy build của Vercel không kết nối được.
+2. Vercel → Project → Settings → Environment Variables, thêm cho môi trường **Production** (chỉ Production, bỏ chọn Preview và Development):
+   - `SUPABASE_DB_URL` = chuỗi ở bước 1. Bật **Sensitive**.
+   - `MIGRATE_BASELINE` = `0006`. Database của bạn đã được chạy tay tới `0006`, biến này bảo script ghi nhận 0001 đến 0006 là đã xong (không chạy lại) và chỉ áp dụng từ `0007` trở đi. **Đừng dán `0007_wallets.sql` bằng tay** khi dùng cách này. Nếu đã dán rồi thì đặt `MIGRATE_BASELINE=0007`.
+3. Redeploy (Deployments → ⋯ → Redeploy). Trong build log sẽ thấy `baseline: marked ... as applied`, `applied: 0007_wallets.sql`, các lần sau chỉ còn `migrations: up to date`.
+
+`MIGRATE_BASELINE` chỉ có tác dụng ở lần đầu, khi bảng ghi nhận `public.app_migrations` còn trống; sau đó có thể xoá biến này hoặc để nguyên. Database mới tinh (chưa có bảng nào) thì chạy từ 0001, không cần baseline. Nếu `app_migrations` trống mà database đã có dữ liệu mà thiếu `MIGRATE_BASELINE`, script từ chối chạy và báo lỗi, để không chạy lại migration cũ trên dữ liệu thật.
+
+**Khi migration lỗi:** mỗi file chạy trong một transaction riêng cùng với dòng ghi nhận; lỗi thì hoàn tác file đó, in tên file và lỗi, build **thất bại**, và bản deploy cũ vẫn tiếp tục chạy. Mở Vercel → Deployments → build lỗi → Build Logs để đọc nguyên nhân. Hai build chạy cùng lúc không migrate song song (script giữ một khoá advisory của Postgres).
+
+**Preview và máy local không bao giờ đụng vào database thật:** script thoát ngay với dòng `migrations skipped: ...` khi không có `SUPABASE_DB_URL` hoặc khi `VERCEL_ENV` khác `production`. `npm run build` trên máy bạn vì vậy chạy bình thường. Xem trước mà không đổi gì: `SUPABASE_DB_URL=... node scripts/migrate.mjs --dry-run`.
+
+**Thêm migration mới sau này:** tạo `supabase/migrations/0008_ten.sql` (số tăng dần, tên chữ thường), kiểm tra bằng `npx supabase db reset` trên máy, commit và merge vào `main`; lần deploy Production kế tiếp tự chạy. Migration chỉ đi tới, **không có rollback tự động**: muốn sửa hoặc huỷ một thay đổi thì viết migration mới (ví dụ `0009_...` để gỡ), đừng sửa file đã chạy. Thứ tự chạy là thứ tự tên file.
+
+**Bảo mật.** `SUPABASE_DB_URL` không có tiền tố `NEXT_PUBLIC_` nên chỉ dùng lúc build, không bao giờ gửi xuống trình duyệt, và không được commit vào git (đặt trong Vercel, hoặc `.env.local` nếu thử trên máy). Chuỗi này cho toàn quyền với database, ai đọc được Environment Variables của project Vercel là có quyền đó; script che chuỗi kết nối và mật khẩu trong mọi thông báo lỗi. Bảng `app_migrations` bật RLS và không có policy nên API/anon không đọc được. Với kết nối `*.supabase.com`/`*.supabase.co` script dùng SSL nhưng không kiểm tra chuỗi chứng chỉ (`rejectUnauthorized: false`, vì pooler dùng CA riêng); các host khác dùng mặc định của `pg`. Đổi mật khẩu database ở Supabase thì nhớ cập nhật lại biến này.
+
+Kiểm thử script trên Supabase local (không đụng database thật): `npx supabase start` rồi `npm run test:migrate` (xoá schema `public` local, xong chạy `npx supabase db reset` để khôi phục). Phần logic thuần có test trong `npx vitest run`.
+
+## 9. Cài lên điện thoại
 
 - iPhone (Safari): mở trang web → nút Chia sẻ → "Thêm vào MH chính".
 - Android (Chrome): mở trang web → menu ⋮ → "Cài đặt ứng dụng" (hoặc "Thêm vào màn hình chính").
