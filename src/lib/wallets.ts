@@ -1,0 +1,190 @@
+import { formatVnd } from "./money";
+
+/**
+ * Wallets: one account balance and any number of savings wallets. Balances are never stored; they
+ * are computed here from the opening balance, the savings moves and (for the account) the income and
+ * expense transactions. Everything is integer đồng. Loans and debts (Sổ nợ) are not part of the
+ * account balance.
+ */
+
+export const MAX_DONG = 1_000_000_000_000;
+
+export type WalletKind = "account" | "savings";
+export type MoveDirection = "deposit" | "withdraw";
+
+export type Wallet = {
+  id: string;
+  kind: WalletKind;
+  name: string;
+  /** whole đồng; a savings wallet never opens below 0, the account may */
+  openingBalance: number;
+  /** YYYY-MM-DD: nothing dated before it counts */
+  openedOn: string;
+};
+
+/** deposit = account → savings, withdraw = savings → account */
+export type SavingsMove = {
+  id: string;
+  walletId: string;
+  direction: MoveDirection;
+  amount: number;
+  occurredOn: string;
+  note?: string;
+};
+
+/** The part of a transaction that moves the account balance (loans are not transactions). */
+export type Flow = { kind: "income" | "expense"; amount: number; occurredOn: string };
+
+/** A whole number of đồng that JavaScript can add exactly. */
+export function isDong(n: unknown): n is number {
+  return typeof n === "number" && Number.isSafeInteger(n);
+}
+
+/** What a deposit or withdrawal may be: whole đồng, above 0, at most 10^12. */
+export function isMoveAmount(n: unknown): n is number {
+  return isDong(n) && n > 0 && n <= MAX_DONG;
+}
+
+function dong(n: number, what: string): number {
+  if (!isDong(n)) throw new RangeError(`${what} must be a whole number of đồng`);
+  return n;
+}
+
+const signed = (m: SavingsMove) => (m.direction === "deposit" ? dong(m.amount, "amount") : -dong(m.amount, "amount"));
+
+/** Moves of one wallet on or after the day it opened (and on or before `asOf` when given). */
+function counted(wallet: Wallet, moves: SavingsMove[], asOf?: string): SavingsMove[] {
+  return moves.filter((m) => m.walletId === wallet.id && m.occurredOn >= wallet.openedOn && (asOf === undefined || m.occurredOn <= asOf));
+}
+
+/** opening + deposits − withdrawals, ignoring moves dated before the wallet opened. */
+export function savingsBalance(wallet: Wallet, moves: SavingsMove[], asOf?: string): number {
+  if (wallet.kind !== "savings") throw new TypeError("savingsBalance needs a savings wallet");
+  return dong(wallet.openingBalance, "opening balance") + counted(wallet, moves, asOf).reduce((s, m) => s + signed(m), 0);
+}
+
+/**
+ * opening + income − expense (transactions on or after the day the account opened)
+ * − deposits + withdrawals (savings moves of every wallet, same rule). May be negative.
+ */
+export function accountBalance(wallet: Wallet, txns: Flow[], moves: SavingsMove[], asOf?: string): number {
+  if (wallet.kind !== "account") throw new TypeError("accountBalance needs the account wallet");
+  let sum = dong(wallet.openingBalance, "opening balance");
+  for (const t of txns) {
+    if (t.occurredOn < wallet.openedOn || (asOf !== undefined && t.occurredOn > asOf)) continue;
+    sum += t.kind === "income" ? dong(t.amount, "amount") : -dong(t.amount, "amount");
+  }
+  for (const m of moves) {
+    if (m.occurredOn < wallet.openedOn || (asOf !== undefined && m.occurredOn > asOf)) continue;
+    sum -= signed(m); // a deposit leaves the account, a withdrawal comes back
+  }
+  return sum;
+}
+
+/** Total of every savings wallet's balance. */
+export function savingsTotal(wallets: Wallet[], moves: SavingsMove[], asOf?: string): number {
+  return wallets.filter((w) => w.kind === "savings").reduce((s, w) => s + savingsBalance(w, moves, asOf), 0);
+}
+
+// ---------------------------------------------------------------- per month
+
+export type SavingsMonth = { month: string; deposited: number; withdrawn: number; net: number };
+export type SavingsYearMonth = SavingsMonth & { hasData: boolean };
+
+function pick(moves: SavingsMove[], walletIds?: string[]): SavingsMove[] {
+  if (!walletIds) return moves;
+  const ids = new Set(walletIds);
+  return moves.filter((m) => ids.has(m.walletId));
+}
+
+/** Deposited, withdrawn and net (deposited − withdrawn) per month, oldest first, only months that have a move. */
+export function monthlySavings(moves: SavingsMove[], walletIds?: string[]): SavingsMonth[] {
+  const byMonth = new Map<string, SavingsMonth>();
+  for (const m of pick(moves, walletIds)) {
+    const month = m.occurredOn.slice(0, 7);
+    const row = byMonth.get(month) ?? { month, deposited: 0, withdrawn: 0, net: 0 };
+    if (m.direction === "deposit") row.deposited += dong(m.amount, "amount");
+    else row.withdrawn += dong(m.amount, "amount");
+    row.net = row.deposited - row.withdrawn;
+    byMonth.set(month, row);
+  }
+  return [...byMonth.values()].sort((a, b) => a.month.localeCompare(b.month));
+}
+
+/** The 12 months of `year` (empty months are zeros with hasData false) and the year totals. */
+export function savingsYear(
+  moves: SavingsMove[],
+  year: number,
+  walletIds?: string[],
+): { months: SavingsYearMonth[]; totals: { deposited: number; withdrawn: number; net: number } } {
+  const rows = new Map(monthlySavings(moves, walletIds).map((r) => [r.month, r]));
+  const months = Array.from({ length: 12 }, (_, i): SavingsYearMonth => {
+    const month = `${year}-${String(i + 1).padStart(2, "0")}`;
+    const r = rows.get(month);
+    return r ? { ...r, hasData: true } : { month, deposited: 0, withdrawn: 0, net: 0, hasData: false };
+  });
+  const deposited = months.reduce((s, m) => s + m.deposited, 0);
+  const withdrawn = months.reduce((s, m) => s + m.withdrawn, 0);
+  return { months, totals: { deposited, withdrawn, net: deposited - withdrawn } };
+}
+
+// ---------------------------------------------------------------- the savings rule
+
+export type SavingsCheck =
+  | { ok: true }
+  | { ok: false; code: "BEFORE_OPENED"; date: string }
+  | { ok: false; code: "OVERDRAW"; date: string; balance: number };
+
+/**
+ * The rule the database enforces too: no move before the wallet opened, and the balance at the end
+ * of every day stays at or above 0 (a day's deposits count before its withdrawals). `moves` is the
+ * wallet's complete list as it would be after the change.
+ */
+export function checkSavingsMoves(wallet: Wallet, moves: SavingsMove[]): SavingsCheck {
+  const own = moves.filter((m) => m.walletId === wallet.id);
+  const early = own.map((m) => m.occurredOn).filter((d) => d < wallet.openedOn).sort()[0];
+  if (early !== undefined) return { ok: false, code: "BEFORE_OPENED", date: early };
+  const net = new Map<string, number>();
+  for (const m of own) net.set(m.occurredOn, (net.get(m.occurredOn) ?? 0) + signed(m));
+  let balance = dong(wallet.openingBalance, "opening balance");
+  for (const date of [...net.keys()].sort()) {
+    balance += net.get(date)!;
+    if (balance < 0) return { ok: false, code: "OVERDRAW", date, balance };
+  }
+  return { ok: true };
+}
+
+/**
+ * The most that can be withdrawn on `date` without any day from then on dipping below 0.
+ * `moves` is the wallet's list without the move being added or edited.
+ */
+export function maxWithdrawable(wallet: Wallet, moves: SavingsMove[], date: string): number {
+  const own = counted(wallet, moves);
+  const days = [...new Set([date, ...own.map((m) => m.occurredOn).filter((d) => d > date)])].sort();
+  let lowest = Infinity;
+  for (const day of days) {
+    const balance = dong(wallet.openingBalance, "opening balance") + own.filter((m) => m.occurredOn <= day).reduce((s, m) => s + signed(m), 0);
+    lowest = Math.min(lowest, balance);
+  }
+  return Math.max(0, lowest);
+}
+
+/** 2026-12-05 → 05/12/2026 */
+export function viDate(date: string): string {
+  const [y, m, d] = date.split("-");
+  return `${d}/${m}/${y}`;
+}
+
+/** Vietnamese message for a withdrawal that is too large. */
+export function overdrawMessage(max: number, date: string): string {
+  return max === 0
+    ? `Ví này chưa có tiền để rút vào ngày ${viDate(date)}`
+    : `Chỉ rút được tối đa ${formatVnd(max)} từ ví này vào ngày ${viDate(date)}`;
+}
+
+/** Vietnamese message for a failed `checkSavingsMoves`. */
+export function savingsCheckMessage(check: Exclude<SavingsCheck, { ok: true }>, openedOn: string): string {
+  return check.code === "BEFORE_OPENED"
+    ? `Ngày phải từ ${viDate(openedOn)}, lúc ví này bắt đầu`
+    : `Không làm được vì ngày ${viDate(check.date)} ví tiết kiệm sẽ âm ${formatVnd(-check.balance)}`;
+}

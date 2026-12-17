@@ -1,0 +1,245 @@
+import { describe, expect, it } from "vitest";
+import {
+  accountBalance,
+  checkSavingsMoves,
+  isDong,
+  isMoveAmount,
+  maxWithdrawable,
+  monthlySavings,
+  overdrawMessage,
+  savingsBalance,
+  savingsCheckMessage,
+  savingsTotal,
+  savingsYear,
+  viDate,
+  type Flow,
+  type SavingsMove,
+  type Wallet,
+} from "./wallets";
+
+const savings = (over: Partial<Wallet> = {}): Wallet => ({ id: "s1", kind: "savings", name: "Tiết kiệm", openingBalance: 30_000_000, openedOn: "2026-12-01", ...over });
+const account = (over: Partial<Wallet> = {}): Wallet => ({ id: "a1", kind: "account", name: "Tài khoản", openingBalance: 12_400_000, openedOn: "2026-12-01", ...over });
+let n = 0;
+const move = (direction: SavingsMove["direction"], amount: number, occurredOn: string, walletId = "s1"): SavingsMove => ({ id: `m${++n}`, walletId, direction, amount, occurredOn });
+const dep = (amount: number, on: string, walletId?: string) => move("deposit", amount, on, walletId);
+const wd = (amount: number, on: string, walletId?: string) => move("withdraw", amount, on, walletId);
+const income = (amount: number, occurredOn: string): Flow => ({ kind: "income", amount, occurredOn });
+const expense = (amount: number, occurredOn: string): Flow => ({ kind: "expense", amount, occurredOn });
+
+describe("savingsBalance", () => {
+  it("is the opening balance with no moves", () => {
+    expect(savingsBalance(savings(), [])).toBe(30_000_000);
+  });
+
+  it("adds deposits and subtracts withdrawals", () => {
+    expect(savingsBalance(savings(), [dep(5_000_000, "2026-12-05"), wd(3_000_000, "2026-12-10")])).toBe(32_000_000);
+  });
+
+  it("counts a move on the opening day and ignores one dated before it", () => {
+    const moves = [dep(1_000, "2026-12-01"), dep(999_999, "2026-11-30"), wd(500_000, "2026-11-01")];
+    expect(savingsBalance(savings(), moves)).toBe(30_001_000);
+  });
+
+  it("only counts the wallet's own moves", () => {
+    expect(savingsBalance(savings(), [dep(7, "2026-12-02", "other"), dep(5, "2026-12-02")])).toBe(30_000_005);
+  });
+
+  it("can be read as of a day", () => {
+    const moves = [dep(5_000_000, "2026-12-05"), wd(3_000_000, "2026-12-10")];
+    expect(savingsBalance(savings(), moves, "2026-12-04")).toBe(30_000_000);
+    expect(savingsBalance(savings(), moves, "2026-12-05")).toBe(35_000_000);
+    expect(savingsBalance(savings(), moves, "2026-12-10")).toBe(32_000_000);
+  });
+
+  it("works across the year boundary", () => {
+    const moves = [wd(10_000_000, "2026-12-31"), dep(2_000_000, "2027-01-01")];
+    expect(savingsBalance(savings(), moves, "2026-12-31")).toBe(20_000_000);
+    expect(savingsBalance(savings(), moves)).toBe(22_000_000);
+  });
+
+  it("refuses the account wallet and fractional đồng", () => {
+    expect(() => savingsBalance(account(), [])).toThrow(TypeError);
+    expect(() => savingsBalance(savings(), [dep(1.5, "2026-12-02")])).toThrow(RangeError);
+    expect(() => savingsBalance(savings({ openingBalance: 0.5 }), [])).toThrow(RangeError);
+  });
+});
+
+describe("accountBalance", () => {
+  it("is the opening balance with nothing else", () => {
+    expect(accountBalance(account(), [], [])).toBe(12_400_000);
+  });
+
+  it("adds income, subtracts expense, ignoring transactions before the opening day", () => {
+    const txns = [income(10_000_000, "2026-12-05"), expense(2_000_000, "2026-12-06"), expense(9_000_000, "2026-11-30"), income(1, "2026-12-01")];
+    expect(accountBalance(account(), txns, [])).toBe(12_400_000 + 10_000_000 - 2_000_000 + 1);
+  });
+
+  it("a deposit leaves the account and a withdrawal comes back", () => {
+    const moves = [dep(5_000_000, "2026-12-05"), wd(3_000_000, "2026-12-10")];
+    expect(accountBalance(account(), [], moves)).toBe(12_400_000 - 5_000_000 + 3_000_000);
+  });
+
+  it("sums the moves of every savings wallet and ignores moves before the account opened", () => {
+    const moves = [dep(1_000, "2026-12-02", "s1"), dep(2_000, "2026-12-03", "s2"), dep(50_000, "2026-11-29", "s1")];
+    expect(accountBalance(account(), [], moves)).toBe(12_400_000 - 3_000);
+  });
+
+  it("may go negative", () => {
+    expect(accountBalance(account({ openingBalance: 1_000_000 }), [expense(500_000, "2026-12-02")], [dep(2_000_000, "2026-12-03")])).toBe(-1_500_000);
+    expect(accountBalance(account({ openingBalance: -300_000 }), [], [])).toBe(-300_000);
+  });
+
+  it("leaves loans out: only income and expense rows are passed in", () => {
+    // a loan is not a transaction row, so a 2tr loan changes nothing here
+    expect(accountBalance(account(), [expense(35_000, "2026-12-16")], [])).toBe(12_365_000);
+  });
+
+  it("can be read as of a day", () => {
+    const txns = [income(100, "2026-12-05"), expense(40, "2026-12-20")];
+    expect(accountBalance(account({ openingBalance: 0 }), txns, [], "2026-12-10")).toBe(100);
+  });
+
+  it("refuses a savings wallet and fractional đồng", () => {
+    expect(() => accountBalance(savings(), [], [])).toThrow(TypeError);
+    expect(() => accountBalance(account(), [expense(0.5, "2026-12-02")], [])).toThrow(RangeError);
+  });
+
+  it("a withdrawal followed by the account balance equals the savings drop (money is conserved)", () => {
+    const w = savings();
+    const a = account();
+    const moves = [dep(4_000_000, "2026-12-03"), wd(1_500_000, "2026-12-09")];
+    expect(savingsBalance(w, moves) + accountBalance(a, [], moves)).toBe(w.openingBalance + a.openingBalance);
+  });
+});
+
+describe("savingsTotal with several savings wallets", () => {
+  it("adds every savings wallet and skips the account", () => {
+    const wallets = [account(), savings(), savings({ id: "s2", openingBalance: 5_000_000 })];
+    const moves = [dep(1_000_000, "2026-12-02", "s1"), wd(2_000_000, "2026-12-03", "s2")];
+    expect(savingsTotal(wallets, moves)).toBe(31_000_000 + 3_000_000);
+  });
+});
+
+describe("monthlySavings", () => {
+  const moves = [
+    dep(5_000_000, "2026-11-05"),
+    wd(2_000_000, "2026-11-20"),
+    dep(1_000_000, "2026-12-01"),
+    wd(4_000_000, "2026-12-31"),
+    dep(8_000_000, "2027-01-01"),
+    dep(1_000, "2026-12-15", "s2"),
+  ];
+
+  it("splits deposited, withdrawn and net per month, oldest first", () => {
+    expect(monthlySavings(moves, ["s1"])).toEqual([
+      { month: "2026-11", deposited: 5_000_000, withdrawn: 2_000_000, net: 3_000_000 },
+      { month: "2026-12", deposited: 1_000_000, withdrawn: 4_000_000, net: -3_000_000 },
+      { month: "2027-01", deposited: 8_000_000, withdrawn: 0, net: 8_000_000 },
+    ]);
+  });
+
+  it("puts 31 Dec and 1 Jan in different months and years", () => {
+    const year26 = savingsYear(moves, 2026, ["s1"]);
+    const year27 = savingsYear(moves, 2027, ["s1"]);
+    expect(year26.months[11]).toMatchObject({ month: "2026-12", withdrawn: 4_000_000 });
+    expect(year26.totals).toEqual({ deposited: 6_000_000, withdrawn: 6_000_000, net: 0 });
+    expect(year27.months[0]).toMatchObject({ month: "2027-01", deposited: 8_000_000, hasData: true });
+    expect(year27.totals.net).toBe(8_000_000);
+  });
+
+  it("covers every wallet when no ids are given, or just the chosen ones", () => {
+    expect(monthlySavings(moves).find((m) => m.month === "2026-12")?.deposited).toBe(1_001_000);
+    expect(monthlySavings(moves, ["s2"])).toEqual([{ month: "2026-12", deposited: 1_000, withdrawn: 0, net: 1_000 }]);
+    expect(monthlySavings(moves, [])).toEqual([]);
+  });
+
+  it("gives 12 months for a year with no moves", () => {
+    const { months, totals } = savingsYear(moves, 2030);
+    expect(months).toHaveLength(12);
+    expect(months.every((m) => !m.hasData && m.net === 0)).toBe(true);
+    expect(totals).toEqual({ deposited: 0, withdrawn: 0, net: 0 });
+  });
+
+  it("refuses fractional đồng", () => {
+    expect(() => monthlySavings([dep(0.5, "2026-12-01")])).toThrow(RangeError);
+  });
+});
+
+describe("checkSavingsMoves", () => {
+  it("accepts a withdrawal of exactly the balance", () => {
+    expect(checkSavingsMoves(savings(), [wd(30_000_000, "2026-12-02")])).toEqual({ ok: true });
+  });
+
+  it("refuses a withdrawal above the balance, naming the day", () => {
+    expect(checkSavingsMoves(savings(), [wd(30_000_001, "2026-12-02")])).toEqual({ ok: false, code: "OVERDRAW", date: "2026-12-02", balance: -1 });
+  });
+
+  it("refuses a move dated before the wallet opened", () => {
+    expect(checkSavingsMoves(savings(), [dep(1, "2026-11-30")])).toEqual({ ok: false, code: "BEFORE_OPENED", date: "2026-11-30" });
+  });
+
+  it("checks the running balance in date order, whatever order the moves come in", () => {
+    const moves = [wd(35_000_000, "2026-12-10"), dep(5_000_000, "2026-12-05")];
+    expect(checkSavingsMoves(savings(), moves)).toEqual({ ok: true });
+    expect(checkSavingsMoves(savings(), [wd(35_000_000, "2026-12-10"), dep(5_000_000, "2026-12-11")])).toMatchObject({ ok: false, date: "2026-12-10" });
+  });
+
+  it("counts a day's deposits before its withdrawals", () => {
+    expect(checkSavingsMoves(savings({ openingBalance: 0 }), [wd(700, "2026-12-12"), dep(700, "2026-12-12")])).toEqual({ ok: true });
+  });
+
+  it("catches a later dip when an earlier deposit is removed", () => {
+    const withDeposit = [dep(5_000_000, "2026-12-05"), wd(34_000_000, "2026-12-20")];
+    expect(checkSavingsMoves(savings(), withDeposit)).toEqual({ ok: true });
+    expect(checkSavingsMoves(savings(), withDeposit.slice(1))).toMatchObject({ ok: false, code: "OVERDRAW", date: "2026-12-20" });
+  });
+
+  it("works across the year boundary", () => {
+    const moves = [wd(30_000_000, "2026-12-31"), dep(1, "2027-01-01"), wd(1, "2027-01-01")];
+    expect(checkSavingsMoves(savings(), moves)).toEqual({ ok: true });
+    expect(checkSavingsMoves(savings(), [...moves, wd(1, "2027-01-02")])).toMatchObject({ ok: false, date: "2027-01-02" });
+  });
+
+  it("ignores other wallets' moves", () => {
+    expect(checkSavingsMoves(savings(), [wd(99_000_000, "2026-12-02", "other")])).toEqual({ ok: true });
+  });
+});
+
+describe("maxWithdrawable", () => {
+  const w = savings({ openingBalance: 10_000_000 });
+
+  it("is the balance on that day", () => {
+    expect(maxWithdrawable(w, [dep(5_000_000, "2026-12-05")], "2026-12-06")).toBe(15_000_000);
+    expect(maxWithdrawable(w, [dep(5_000_000, "2026-12-05")], "2026-12-04")).toBe(10_000_000);
+  });
+
+  it("is held down by a later withdrawal", () => {
+    expect(maxWithdrawable(w, [wd(8_000_000, "2026-12-20")], "2026-12-05")).toBe(2_000_000);
+  });
+
+  it("counts a deposit on the same day, ignores moves before the opening day, and never goes below 0", () => {
+    expect(maxWithdrawable(w, [dep(1_000, "2026-12-05"), dep(9, "2026-11-01")], "2026-12-05")).toBe(10_001_000);
+    expect(maxWithdrawable(savings({ openingBalance: 0 }), [], "2026-12-05")).toBe(0);
+    expect(maxWithdrawable(savings({ openingBalance: 0 }), [wd(5, "2026-12-09")], "2026-12-05")).toBe(0);
+  });
+});
+
+describe("amounts and messages", () => {
+  it("accepts only whole đồng from 1 to 10^12", () => {
+    expect(isMoveAmount(1)).toBe(true);
+    expect(isMoveAmount(1_000_000_000_000)).toBe(true);
+    for (const bad of [0, -5, 1.5, NaN, Infinity, 1_000_000_000_001, "5", null]) expect(isMoveAmount(bad)).toBe(false);
+    expect(isDong(-5)).toBe(true);
+    expect(isDong(0.1)).toBe(false);
+  });
+
+  it("writes dates and errors in Vietnamese", () => {
+    expect(viDate("2026-12-05")).toBe("05/12/2026");
+    expect(overdrawMessage(5_000_000, "2026-12-05")).toBe("Chỉ rút được tối đa 5.000.000đ từ ví này vào ngày 05/12/2026");
+    expect(overdrawMessage(0, "2026-12-05")).toBe("Ví này chưa có tiền để rút vào ngày 05/12/2026");
+    expect(savingsCheckMessage({ ok: false, code: "OVERDRAW", date: "2026-12-20", balance: -1_000 }, "2026-12-01")).toBe(
+      "Không làm được vì ngày 20/12/2026 ví tiết kiệm sẽ âm 1.000đ",
+    );
+    expect(savingsCheckMessage({ ok: false, code: "BEFORE_OPENED", date: "2026-11-30" }, "2026-12-01")).toBe("Ngày phải từ 01/12/2026, lúc ví này bắt đầu");
+  });
+});
