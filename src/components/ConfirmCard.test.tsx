@@ -7,6 +7,7 @@ const actions = vi.hoisted(() => ({
   updateTransaction: vi.fn(),
   deleteTransaction: vi.fn(),
   receiptUrl: vi.fn(),
+  monthTotals: vi.fn(async () => ({ ok: false })),
 }));
 vi.mock("@/app/(app)/entry-actions", () => actions);
 

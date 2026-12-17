@@ -6,7 +6,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireUser } from "@/lib/auth/session";
 import { createServerSupabase } from "@/lib/supabase/server";
 import type { Database, Json } from "@/lib/db/types";
-import { todayVN } from "@/lib/dates";
+import { monthOf, todayVN } from "@/lib/dates";
+import { readAll } from "@/lib/db/read-all";
+import { monthSummary } from "@/lib/summary";
+import type { MonthTotals } from "@/lib/surplus";
 import { DebtError, snapshot } from "@/lib/debt/debt";
 import { interestCategoryIds, loadDebts } from "@/lib/debt/loadDebts";
 import { getEntryParser } from "@/lib/ai/parse";
@@ -274,4 +277,47 @@ export async function receiptUrl(txnId: string): Promise<{ ok: true; url: string
     return { ok: false };
   }
   return { ok: true, url: data.signedUrl };
+}
+
+/**
+ * A month's saved income and expense (loans excluded, as in the Trang chính hero), for the
+ * confirm card's surplus line. Read with the user's own client, so RLS limits it to their rows.
+ */
+export async function monthTotals(month: string): Promise<({ ok: true } & MonthTotals) | { ok: false }> {
+  await requireUser();
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return { ok: false };
+  const supabase = await createServerSupabase();
+  try {
+    const rows = await readAll(
+      (a, b) =>
+        supabase
+          .from("transactions")
+          .select("id, kind, category_id, amount, occurred_on, recurring_item_id")
+          .gte("occurred_on", `${month}-01`)
+          .lte("occurred_on", `${month}-31`)
+          .order("occurred_on")
+          .order("id")
+          .range(a, b),
+      "month totals",
+    );
+    const { income, expense } = monthSummary(
+      rows.map((r) => ({ id: r.id, kind: r.kind as "expense" | "income", categoryId: r.category_id, amount: Number(r.amount), occurredOn: r.occurred_on })),
+      month,
+    );
+    // recurring expenses not posted this month yet (same "logged" rule as the Trang chính banner);
+    // a month that is over has nothing left to come
+    const thisMonth = monthOf(todayVN());
+    const past = month < thisMonth;
+    let pending = 0;
+    if (!past) {
+      const { data: items, error } = await supabase.from("recurring_items").select("id, amount").eq("active", true).eq("kind", "expense");
+      if (error) throw new Error(`month totals recurring: ${error.message}`);
+      const logged = new Set(rows.flatMap((r) => (r.recurring_item_id ? [r.recurring_item_id] : [])));
+      pending = (items ?? []).filter((i) => !logged.has(i.id)).reduce((sum, i) => sum + Number(i.amount), 0);
+    }
+    return { ok: true, income, expense, pending, past };
+  } catch (e) {
+    console.error("monthTotals", e);
+    return { ok: false };
+  }
 }

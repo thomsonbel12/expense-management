@@ -4,12 +4,15 @@ import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { CircleAlert, Info, ReceiptText } from "lucide-react";
 import Button from "@/components/ui/Button";
 import CategoryIcon from "@/components/ui/CategoryIcon";
+import Money from "@/components/ui/Money";
 import MoneyInput from "@/components/ui/MoneyInput";
 import { useSheetDrag } from "@/components/ui/useSheetDrag";
-import { commitEntry, deleteTransaction, receiptUrl, updateTransaction } from "@/app/(app)/entry-actions";
+import { commitEntry, deleteTransaction, monthTotals, receiptUrl, updateTransaction } from "@/app/(app)/entry-actions";
 import type { ParsedEntry } from "@/lib/ai/schema";
 import type { EntryDraft, TxnDraft, TxnKind, TxnSource } from "@/lib/entries/commit";
+import { monthOf } from "@/lib/dates";
 import { formatVnd, parseVndAmount } from "@/lib/money";
+import { surplusAfter, type MonthTotals } from "@/lib/surplus";
 import { NETWORK_ERROR, SAVE_UNSURE } from "@/lib/network";
 
 export type CategoryOption = { id: string; name: string; kind: TxnKind; systemKey: string | null };
@@ -134,6 +137,7 @@ export default function ConfirmCard({
   const [pending, startTransition] = useTransition();
   const [unsure, setUnsure] = useState(false);
   const id = useId();
+  const totals = useMonthTotals(/^\d{4}-\d{2}-\d{2}$/.test(form.date) ? monthOf(form.date) : null);
 
   const editing = request.mode === "edit";
   const entry = request.mode === "create" ? request.entry : null;
@@ -146,6 +150,18 @@ export default function ConfirmCard({
   const isDebtOpen = form.mode === "lend" || form.mode === "borrow";
   const kindCats = isTxn ? categories.filter((c) => c.kind === form.mode) : [];
   const selectedCat = categories.find((c) => c.id === form.categoryId);
+
+  const draftAmount = parseVndAmount(form.amount);
+  const surplusMonth = /^\d{4}-\d{2}-\d{2}$/.test(form.date) ? monthOf(form.date) : null;
+  const surplus =
+    surplusMonth && totals && isTxn && draftAmount !== null
+      ? surplusAfter({
+          month: surplusMonth,
+          totals,
+          entry: { kind: form.mode as TxnKind, amount: draftAmount, date: form.date },
+          previous: request.mode === "edit" ? { kind: request.txn.kind, amount: request.txn.amount, date: request.txn.date } : null,
+        })
+      : null;
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -449,6 +465,24 @@ export default function ConfirmCard({
           </div>
         </div>
 
+        {surplus && surplusMonth && totals && (
+          <div className="mt-4 text-caption text-muted" data-testid="month-surplus">
+            <p>
+              {totals.past ? `Tháng ${Number(surplusMonth.slice(5))}` : `Cuối tháng ${Number(surplusMonth.slice(5))} dự kiến`}{" "}
+              {surplus.after < 0 ? "âm" : "còn dư"}{" "}
+              <Money amount={surplus.after} kind={surplus.after < 0 ? "expense" : "neutral"} size="caption" className="text-ink" />
+            </p>
+            {surplus.pending > 0 && (
+              <p>
+                đã trừ <Money amount={surplus.pending} kind="neutral" size="caption" className="text-muted" /> khoản cố định chưa ghi
+              </p>
+            )}
+            <p>
+              hiện tại <Money amount={surplus.before} kind={surplus.before < 0 ? "expense" : "neutral"} size="caption" className="text-muted" />
+            </p>
+          </div>
+        )}
+
         {typed && <p className="mt-3 text-body italic text-muted">bạn gõ: {typed}</p>}
 
         {request.mode === "edit" && request.txn.hasReceipt && <ReceiptPreview txnId={request.txn.id} />}
@@ -478,6 +512,31 @@ export default function ConfirmCard({
       </form>
     </dialog>
   );
+}
+
+/**
+ * Saved totals of `month`, fetched lazily once per month while the card is open (a new card
+ * refetches, so a save is never stale). null until loaded or if the read fails: the surplus
+ * line then stays hidden, with no spinner.
+ */
+function useMonthTotals(month: string | null): MonthTotals | null {
+  const cache = useRef(new Map<string, MonthTotals>());
+  const [, bump] = useState(0);
+  useEffect(() => {
+    if (!month || cache.current.has(month)) return;
+    let live = true;
+    Promise.resolve(monthTotals(month))
+      .then((res) => {
+        if (!res.ok) return;
+        cache.current.set(month, { income: res.income, expense: res.expense, pending: res.pending, past: res.past });
+        if (live) bump((n) => n + 1);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [month]);
+  return month ? (cache.current.get(month) ?? null) : null;
 }
 
 /** Thumbnail of the saved receipt photo, linking to the full image (signed URL, a few minutes). */

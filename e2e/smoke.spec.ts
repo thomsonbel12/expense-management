@@ -29,6 +29,9 @@ test("smoke: owner-like flow, then demo", async ({ page }) => {
   await expect(sheet.getByLabel("Số tiền")).toHaveValue("35.000");
   await expect(sheet.getByRole("combobox").locator("option:checked")).toHaveText("Ăn uống");
   await shot(page, "confirm-card");
+  // fresh account: nothing else this month, so the outlook is −35.000đ (the owner has no recurring items)
+  const monthNo = Number(new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh", month: "2-digit" }).format(new Date()));
+  await expect(sheet.getByTestId("month-surplus")).toContainText(`Cuối tháng ${monthNo} dự kiến âm −35.000đ`);
   await sheet.getByRole("button", { name: "Lưu", exact: true }).click();
   await expect(page.getByText("Xem lại rồi lưu")).toBeHidden();
   await expect(page.getByText("Trà sữa").first()).toBeVisible();

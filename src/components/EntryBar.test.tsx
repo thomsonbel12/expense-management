@@ -8,6 +8,7 @@ vi.mock("@/app/(app)/entry-actions", () => ({
   updateTransaction: vi.fn(),
   deleteTransaction: vi.fn(),
   receiptUrl: vi.fn(),
+  monthTotals: vi.fn(async () => ({ ok: false })),
 }));
 
 const storage = vi.hoisted(() => ({ upload: vi.fn(), remove: vi.fn() }));
