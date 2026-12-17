@@ -24,9 +24,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ y
   const { wallets, moves } = await loadWallets(supabase);
   const accountWallet = wallets.find((x) => x.kind === "account") ?? null;
   const savingsWallets = wallets.filter((x) => x.kind === "savings");
-  const flows = accountWallet ? await loadAccountFlows(supabase, accountWallet.openedOn) : [];
+  const { flows, cardPayments } = accountWallet ? await loadAccountFlows(supabase, accountWallet.openedOn) : { flows: [], cardPayments: [] };
 
-  const account: WalletView | null = accountWallet && { ...accountWallet, balance: accountBalance(accountWallet, flows, moves) };
+  const account: WalletView | null = accountWallet && { ...accountWallet, balance: accountBalance(accountWallet, flows, moves, undefined, cardPayments) };
   const savings: WalletView[] = savingsWallets.map((x) => ({ ...x, balance: savingsBalance(x, moves) }));
   const walletId = w && savingsWallets.some((x) => x.id === w) ? w : null;
   const { months, totals } = savingsYear(moves, year, walletId ? [walletId] : savingsWallets.map((x) => x.id));

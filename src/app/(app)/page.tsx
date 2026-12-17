@@ -26,7 +26,10 @@ async function walletSummary(supabase: Awaited<ReturnType<typeof createServerSup
     const account = wallets.find((w) => w.kind === "account");
     const savings = wallets.filter((w) => w.kind === "savings");
     return {
-      account: account ? accountBalance(account, await loadAccountFlows(supabase, account.openedOn), moves) : null,
+      account: account ? await (async () => {
+        const { flows, cardPayments } = await loadAccountFlows(supabase, account.openedOn);
+        return accountBalance(account, flows, moves, undefined, cardPayments);
+      })() : null,
       savings: savings.length > 0 ? savingsTotal(savings, moves) : null,
     };
   } catch (e) {

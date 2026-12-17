@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/db/types";
 import { readAll } from "@/lib/db/read-all";
-import type { Flow, SavingsMove, Wallet } from "@/lib/wallets";
+import type { CardPaymentFlow, Flow, SavingsMove, Wallet } from "@/lib/wallets";
 
 type Db = SupabaseClient<Database>;
 
@@ -44,18 +44,41 @@ export function toMove(m: { id: string; wallet_id: string; direction: string; am
   };
 }
 
-/** Income and expense rows from the day the account opened: what the account balance is built from. */
-export async function loadAccountFlows(supabase: Db, openedOn: string): Promise<Flow[]> {
-  const rows = await readAll(
-    (a, b) =>
-      supabase
-        .from("transactions")
-        .select("id, kind, amount, occurred_on")
-        .gte("occurred_on", openedOn)
-        .order("occurred_on")
-        .order("id")
-        .range(a, b),
-    "account flows",
-  );
-  return rows.map((t) => ({ kind: t.kind as Flow["kind"], amount: t.amount, occurredOn: t.occurred_on }));
+/**
+ * What the account balance is built from, from the day the account opened: income and expense rows
+ * (card purchases flagged viaCard) and the principal of every payment on a card purchase (choice B).
+ * Debts attached to a card later (no purchase_transaction_id) do not count: their expense, if any,
+ * already left the account when it was recorded.
+ */
+export async function loadAccountFlows(supabase: Db, openedOn: string): Promise<{ flows: Flow[]; cardPayments: CardPaymentFlow[] }> {
+  const [rows, purchases] = await Promise.all([
+    readAll(
+      (a, b) =>
+        supabase
+          .from("transactions")
+          .select("id, kind, amount, occurred_on")
+          .gte("occurred_on", openedOn)
+          .order("occurred_on")
+          .order("id")
+          .range(a, b),
+      "account flows",
+    ),
+    readAll(
+      (a, b) =>
+        supabase
+          .from("debts")
+          .select("id, purchase_transaction_id, debt_events (kind, on_date, principal_part)")
+          .not("purchase_transaction_id", "is", null)
+          .order("id")
+          .range(a, b),
+      "card purchases",
+    ),
+  ]);
+  const viaCard = new Set(purchases.map((d) => d.purchase_transaction_id));
+  return {
+    flows: rows.map((t) => ({ kind: t.kind as Flow["kind"], amount: t.amount, occurredOn: t.occurred_on, ...(viaCard.has(t.id) ? { viaCard: true } : {}) })),
+    cardPayments: purchases.flatMap((d) =>
+      d.debt_events.filter((e) => e.kind === "payment" && e.principal_part > 0).map((e) => ({ principal: e.principal_part, occurredOn: e.on_date })),
+    ),
+  };
 }

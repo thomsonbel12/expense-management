@@ -47,6 +47,25 @@ describe("savingsBalance", () => {
     expect(savingsBalance(savings(), [dep(7, "2026-12-02", "other"), dep(5, "2026-12-02")])).toBe(30_000_005);
   });
 
+  it("a card purchase does not touch the account until the card is paid (choice B)", () => {
+    const shoes = { ...expense(950_940, "2026-12-17"), viaCard: true };
+    expect(accountBalance(account({ openingBalance: 10_000_000 }), [shoes], [])).toBe(10_000_000);
+    expect(accountBalance(account({ openingBalance: 10_000_000 }), [shoes], [], undefined, [{ principal: 950_940, occurredOn: "2026-12-20" }])).toBe(9_049_060);
+  });
+
+  it("counts a card payment's interest once (as its expense) and its principal once", () => {
+    const interest = expense(20_000, "2026-12-20");
+    expect(accountBalance(account({ openingBalance: 1_000_000 }), [interest], [], undefined, [{ principal: 500_000, occurredOn: "2026-12-20" }])).toBe(480_000);
+  });
+
+  it("ignores card payments before the account opened or after the as-of day", () => {
+    const pays = [
+      { principal: 1_000, occurredOn: "2026-11-30" },
+      { principal: 2_000, occurredOn: "2026-12-25" },
+    ];
+    expect(accountBalance(account({ openingBalance: 0 }), [], [], "2026-12-20", pays)).toBe(0);
+  });
+
   it("can be read as of a day", () => {
     const moves = [dep(5_000_000, "2026-12-05"), wd(3_000_000, "2026-12-10")];
     expect(savingsBalance(savings(), moves, "2026-12-04")).toBe(30_000_000);

@@ -99,7 +99,7 @@ test("create wallets, deposit, withdraw, the monthly table follows, overdraw is 
   // opening balances; the 25k coffee spent today is counted (the account starts today)
   await expect(balance(page, "savings")).toHaveText("30.000.000đ");
   await expect(balance(page, "account")).toHaveText("12.375.000đ");
-  await expect(page.getByText("Chưa tính khoản cho vay, đi vay trong Sổ nợ.")).toBeVisible();
+  await expect(page.getByText("Mua bằng thẻ trừ vào Tài khoản khi bạn trả thẻ; các khoản nợ khác không tính.")).toBeVisible();
   await shot(page, "05-vi-balances", { full: true });
 
   // deposit 5tr: account −5tr, savings +5tr

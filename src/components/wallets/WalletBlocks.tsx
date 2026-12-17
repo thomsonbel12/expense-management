@@ -48,7 +48,7 @@ export default function WalletBlocks({ account, savings, today }: { account: Wal
         </>
       ) : (
         <>
-          {account && <Block wallet={account} label="Tài khoản" onEdit={() => setOpen({ type: "wallet", kind: "account", wallet: account })} note="Chưa tính khoản cho vay, đi vay trong Sổ nợ." />}
+          {account && <Block wallet={account} label="Tài khoản" onEdit={() => setOpen({ type: "wallet", kind: "account", wallet: account })} note="Mua bằng thẻ trừ vào Tài khoản khi bạn trả thẻ; các khoản nợ khác không tính." />}
           {savings.map((w) => (
             <Block key={w.id} wallet={w} label={w.name} onEdit={() => setOpen({ type: "wallet", kind: "savings", wallet: w })} />
           ))}

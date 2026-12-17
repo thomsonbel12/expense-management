@@ -33,7 +33,11 @@ export type SavingsMove = {
 };
 
 /** The part of a transaction that moves the account balance (loans are not transactions). */
-export type Flow = { kind: "income" | "expense"; amount: number; occurredOn: string };
+/** viaCard: an expense paid with a card; it reaches the account only when the card is paid (choice B). */
+export type Flow = { kind: "income" | "expense"; amount: number; occurredOn: string; viaCard?: boolean };
+
+/** The principal part of a payment on a card purchase: the day the account pays for it. */
+export type CardPaymentFlow = { principal: number; occurredOn: string };
 
 /** A whole number of đồng that JavaScript can add exactly. */
 export function isDong(n: unknown): n is number {
@@ -65,18 +69,30 @@ export function savingsBalance(wallet: Wallet, moves: SavingsMove[], asOf?: stri
 
 /**
  * opening + income − expense (transactions on or after the day the account opened)
- * − deposits + withdrawals (savings moves of every wallet, same rule). May be negative.
+ * − deposits + withdrawals (savings moves of every wallet, same rule)
+ * − principal paid on card purchases (same rule); card-paid expenses themselves are skipped.
+ * May be negative.
  */
-export function accountBalance(wallet: Wallet, txns: Flow[], moves: SavingsMove[], asOf?: string): number {
+export function accountBalance(
+  wallet: Wallet,
+  txns: Flow[],
+  moves: SavingsMove[],
+  asOf?: string,
+  cardPayments: CardPaymentFlow[] = [],
+): number {
   if (wallet.kind !== "account") throw new TypeError("accountBalance needs the account wallet");
   let sum = dong(wallet.openingBalance, "opening balance");
   for (const t of txns) {
-    if (t.occurredOn < wallet.openedOn || (asOf !== undefined && t.occurredOn > asOf)) continue;
+    if (t.viaCard || t.occurredOn < wallet.openedOn || (asOf !== undefined && t.occurredOn > asOf)) continue;
     sum += t.kind === "income" ? dong(t.amount, "amount") : -dong(t.amount, "amount");
   }
   for (const m of moves) {
     if (m.occurredOn < wallet.openedOn || (asOf !== undefined && m.occurredOn > asOf)) continue;
     sum -= signed(m); // a deposit leaves the account, a withdrawal comes back
+  }
+  for (const p of cardPayments) {
+    if (p.occurredOn < wallet.openedOn || (asOf !== undefined && p.occurredOn > asOf)) continue;
+    sum -= dong(p.principal, "card payment");
   }
   return sum;
 }
