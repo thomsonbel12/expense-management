@@ -63,14 +63,30 @@ function Rows({ rows, closed = false, panel = true }: { rows: BookRow[]; closed?
 }
 
 /** Two tabs (Cho mượn / Đi mượn), a collapsed "Đã xong" list, and both totals at the foot. */
-export default function DebtBook({ data }: { data: BookData }) {
+export default function DebtBook({
+  data,
+  cards,
+  hasCards = false,
+}: {
+  data: BookData;
+  /** the "Thẻ & trả sau" section, between the totals and the tabs */
+  cards?: React.ReactNode;
+  hasCards?: boolean;
+}) {
   const [tab, setTab] = useState<Tab>("lent");
   const id = useId();
   const open = tab === "lent" ? data.lent : data.borrowed;
   const closed = tab === "lent" ? data.closedLent : data.closedBorrowed;
   const total = data.lent.length + data.borrowed.length + data.closedLent.length + data.closedBorrowed.length;
 
-  if (total === 0) return <EmptyBook />;
+  if (total === 0 && !hasCards) {
+    return (
+      <>
+        <EmptyBook />
+        {cards}
+      </>
+    );
+  }
 
   return (
     <>
@@ -79,6 +95,8 @@ export default function DebtBook({ data }: { data: BookData }) {
         <Total label="Họ nợ mình" amount={data.totalOwedToMe} />
         <Total label="Mình nợ họ" amount={data.totalIOwe} />
       </dl>
+
+      {cards}
 
       <div role="tablist" aria-label="Loại khoản nợ" className="mx-6 mt-5 flex gap-6">
         {TABS.map((t) => (

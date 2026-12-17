@@ -4,7 +4,9 @@ import Money from "@/components/ui/Money";
 import ScreenHeader from "@/components/ui/ScreenHeader";
 import { todayVN } from "@/lib/dates";
 import { replay, snapshot } from "@/lib/debt/debt";
+import Link from "next/link";
 import { loadDebts } from "@/lib/debt/loadDebts";
+import { loadCards } from "@/lib/cards-data";
 import { formatVnd } from "@/lib/money";
 import { createServerSupabase } from "@/lib/supabase/server";
 
@@ -14,8 +16,10 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const supabase = await createServerSupabase();
-  const debt = (await loadDebts(supabase)).find((d) => d.id === id);
+  const [debts, cards] = await Promise.all([loadDebts(supabase), loadCards(supabase)]);
+  const debt = debts.find((d) => d.id === id);
   if (!debt) notFound();
+  const card = debt.cardId ? cards.find((c) => c.id === debt.cardId) : undefined;
 
   const today = todayVN();
   const snap = snapshot(debt.terms, debt.events, today);
@@ -32,6 +36,14 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         amountKind="debt"
         amountLabel={snap.status === "closed" ? "Đã xong" : "Còn nợ tính đến hôm nay"}
       />
+
+      {card && (
+        <p className="mx-6 mt-6 text-body text-ink">
+          <Link href={`/so-no/the/${card.id}`} className="text-accent-text underline decoration-1 underline-offset-4">
+            Thuộc thẻ {card.name}
+          </Link>
+        </p>
+      )}
 
       <section aria-label="Điều khoản" className="mx-6 mt-6">
         <p className="text-body text-ink">

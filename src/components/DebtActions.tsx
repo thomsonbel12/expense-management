@@ -4,7 +4,7 @@ import { useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Button from "@/components/ui/Button";
 import Sheet from "@/components/ui/Sheet";
-import { deleteDebt, deleteLatestEvent, editDebt, recordPayment, waive, type DebtResult } from "@/app/(app)/so-no/actions";
+import { deleteDebt, deleteLatestEvent, editDebt, recordPayment, waive } from "@/app/(app)/so-no/actions";
 import { formatVnd, parseVndAmount } from "@/lib/money";
 import MoneyInput from "@/components/ui/MoneyInput";
 
@@ -25,10 +25,10 @@ export type DebtActionsProps = {
 type SheetKind = "pay" | "waive" | "edit" | null;
 const NETWORK_ERROR = "Chưa kết nối được, bạn kiểm tra mạng rồi thử lại nhé";
 
-const inputCls =
+export const inputCls =
   "field min-h-12 w-full bg-transparent text-[1.0625rem] text-ink focus-visible:outline-none";
 
-function Field({ label, htmlFor, hint, children }: { label: string; htmlFor: string; hint?: string; children: React.ReactNode }) {
+export function Field({ label, htmlFor, hint, children }: { label: string; htmlFor: string; hint?: string; children: React.ReactNode }) {
   return (
     <div className="mt-5">
       <label htmlFor={htmlFor} className="label block">
@@ -40,7 +40,7 @@ function Field({ label, htmlFor, hint, children }: { label: string; htmlFor: str
   );
 }
 
-function Footer({ error, pending, submit, onCancel }: { error: string | null; pending: boolean; submit: string; onCancel: () => void }) {
+export function Footer({ error, pending, submit, onCancel }: { error: string | null; pending: boolean; submit: string; onCancel: () => void }) {
   return (
     <>
       <p role="alert" className="mt-3 min-h-6 text-body text-accent-text">
@@ -59,10 +59,10 @@ function Footer({ error, pending, submit, onCancel }: { error: string | null; pe
 }
 
 /** Runs a server action; a network failure becomes an inline error instead of an unhandled rejection. */
-function useAction(onDone: () => void) {
+export function useAction(onDone: () => void) {
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  const run = (fn: () => Promise<DebtResult>) => {
+  const run = (fn: () => Promise<{ ok: true } | { ok: false; error: string }>) => {
     setError(null);
     startTransition(async () => {
       try {

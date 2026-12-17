@@ -34,6 +34,8 @@ export type SheetRequest =
       typed?: string;
       receiptPath?: string;
       source: TxnSource;
+      /** "Trả bằng" chosen in advance, e.g. Ghi lãi / phí on a card */
+      cardId?: string;
     }
   | { mode: "edit"; txn: TxnDraft & { id: string; hasReceipt?: boolean; card?: TxnCard | null } };
 
@@ -99,7 +101,7 @@ function initialForm(req: SheetRequest, categories: CategoryOption[], today: str
     };
   }
   const e = req.entry;
-  const empty: Form = { mode: "expense", amount: "", categoryId: "", person: "", rate: "0", date: today, note: "", cardId: "" };
+  const empty: Form = { mode: "expense", amount: "", categoryId: "", person: "", rate: "0", date: today, note: "", cardId: req.cardId ?? "" };
   if (!e || e.type === "unclear") return empty;
   const base = { ...empty, amount: amountText(e.amount), date: e.date ?? today, note: e.note ?? e.merchant ?? "", person: e.person ?? "" };
   if (e.type === "transaction") {
