@@ -2,7 +2,7 @@
 import EmptyState from "@/components/ui/EmptyState";
 
 import { useEffect, useState } from "react";
-import ConfirmCard, { type CategoryOption, type SheetRequest } from "@/components/ConfirmCard";
+import ConfirmCard, { type CardOption, type CategoryOption, type SheetRequest, type TxnCard } from "@/components/ConfirmCard";
 import CategoryIcon from "@/components/ui/CategoryIcon";
 import Money from "@/components/ui/Money";
 import { formatVndShort } from "@/lib/money";
@@ -19,6 +19,8 @@ export type TxnRow = {
   source: string;
   /** a receipt photo is stored with it (viewable from the edit card) */
   hasReceipt?: boolean;
+  /** bought with this card (Thẻ & trả sau) */
+  card?: TxnCard | null;
 };
 
 const SAVED_EVENT = "vhy:entry-saved";
@@ -49,10 +51,12 @@ function groupByDay(rows: TxnRow[]): { date: string; rows: TxnRow[] }[] {
 export default function TxnList({
   rows,
   categories,
+  cards = [],
   today,
 }: {
   rows: TxnRow[];
   categories: CategoryOption[];
+  cards?: CardOption[];
   today: string;
 }) {
   const [stamped, setStamped] = useState<Set<string>>(new Set());
@@ -98,6 +102,7 @@ export default function TxnList({
               const fromDebt = r.source === "debt";
               // the category goes under the note, unless the note just repeats it
               const showCat = Boolean(r.note) && r.note.toLocaleLowerCase("vi") !== catName.toLocaleLowerCase("vi");
+              const viaCard = r.card ? `bằng ${r.card.name}` : null;
               const body = (
                 <>
                   <span className="-mt-0.5">
@@ -105,10 +110,11 @@ export default function TxnList({
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-row text-ink">{r.note || catName}</span>
-                    {(showCat || fromDebt) && (
+                    {(showCat || fromDebt || viaCard) && (
                       <span className="block truncate text-caption italic text-muted">
                         {showCat ? catName : null}
-                        {fromDebt && <span>{showCat ? ", trong Sổ nợ" : "Trong Sổ nợ"}</span>}
+                        {viaCard && <span>{showCat ? `, ${viaCard}` : viaCard.charAt(0).toUpperCase() + viaCard.slice(1)}</span>}
+                        {fromDebt && <span>{showCat || viaCard ? ", trong Sổ nợ" : "Trong Sổ nợ"}</span>}
                       </span>
                     )}
                   </span>
@@ -148,6 +154,7 @@ export default function TxnList({
                               date: r.occurredOn,
                               note: r.note,
                               hasReceipt: r.hasReceipt,
+                              card: r.card ?? null,
                             },
                           },
                         }))
@@ -169,6 +176,7 @@ export default function TxnList({
           key={sheet.key}
           request={sheet.request}
           categories={categories}
+          cards={cards}
           today={today}
           onClose={() => setSheet(null)}
         />

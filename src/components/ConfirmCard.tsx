@@ -11,11 +11,18 @@ import { commitEntry, deleteTransaction, monthTotals, receiptUrl, updateTransact
 import type { ParsedEntry } from "@/lib/ai/schema";
 import type { EntryDraft, TxnDraft, TxnKind, TxnSource } from "@/lib/entries/commit";
 import { monthOf } from "@/lib/dates";
+import { paidPurchaseMessage } from "@/lib/cards";
 import { formatVnd, parseVndAmount } from "@/lib/money";
 import { surplusAfter, type MonthTotals } from "@/lib/surplus";
 import { NETWORK_ERROR, SAVE_UNSURE } from "@/lib/network";
 
 export type CategoryOption = { id: string; name: string; kind: TxnKind; systemKey: string | null };
+
+/** A card or pay-later wallet an expense can be paid with ("Trả bằng"). */
+export type CardOption = { id: string; name: string };
+
+/** The card an existing expense was bought with; `paid` once the card has been paid on it. */
+export type TxnCard = { id: string; name: string; paid: boolean };
 
 export type SheetRequest =
   | {
@@ -28,7 +35,7 @@ export type SheetRequest =
       receiptPath?: string;
       source: TxnSource;
     }
-  | { mode: "edit"; txn: TxnDraft & { id: string; hasReceipt?: boolean } };
+  | { mode: "edit"; txn: TxnDraft & { id: string; hasReceipt?: boolean; card?: TxnCard | null } };
 
 export type SheetResult =
   /** unsure: a save was sent but its answer was lost, so it may have gone through */
@@ -47,7 +54,7 @@ const MODES: { value: Mode; label: string }[] = [
   { value: "repay", label: "Trả nợ" },
 ];
 
-type Field = "type" | "amount" | "category" | "person" | "rate" | "date" | "note";
+type Field = "type" | "amount" | "category" | "card" | "person" | "rate" | "date" | "note";
 
 // ParsedEntry.uncertainFields names → form fields
 const UNCERTAIN: Record<string, Field> = {
@@ -71,6 +78,8 @@ type Form = {
   rate: string;
   date: string;
   note: string;
+  /** "" = Tài khoản */
+  cardId: string;
 };
 
 const amountText = (n: number | null | undefined) => (n ? formatVnd(n).slice(0, -1) : "");
@@ -78,10 +87,19 @@ const amountText = (n: number | null | undefined) => (n ? formatVnd(n).slice(0, 
 function initialForm(req: SheetRequest, categories: CategoryOption[], today: string): Form {
   if (req.mode === "edit") {
     const t = req.txn;
-    return { mode: t.kind, amount: amountText(t.amount), categoryId: t.categoryId, person: "", rate: "0", date: t.date, note: t.note };
+    return {
+      mode: t.kind,
+      amount: amountText(t.amount),
+      categoryId: t.categoryId,
+      person: "",
+      rate: "0",
+      date: t.date,
+      note: t.note,
+      cardId: t.card?.id ?? "",
+    };
   }
   const e = req.entry;
-  const empty: Form = { mode: "expense", amount: "", categoryId: "", person: "", rate: "0", date: today, note: "" };
+  const empty: Form = { mode: "expense", amount: "", categoryId: "", person: "", rate: "0", date: today, note: "", cardId: "" };
   if (!e || e.type === "unclear") return empty;
   const base = { ...empty, amount: amountText(e.amount), date: e.date ?? today, note: e.note ?? e.merchant ?? "", person: e.person ?? "" };
   if (e.type === "transaction") {
@@ -122,11 +140,13 @@ const SAVED_MESSAGE: Record<Mode, string> = {
 export default function ConfirmCard({
   request,
   categories,
+  cards = [],
   today,
   onClose,
 }: {
   request: SheetRequest;
   categories: CategoryOption[];
+  cards?: CardOption[];
   today: string;
   onClose: (result: SheetResult) => void;
 }) {
@@ -150,6 +170,11 @@ export default function ConfirmCard({
   const isDebtOpen = form.mode === "lend" || form.mode === "borrow";
   const kindCats = isTxn ? categories.filter((c) => c.kind === form.mode) : [];
   const selectedCat = categories.find((c) => c.id === form.categoryId);
+  const editCard = request.mode === "edit" ? (request.txn.card ?? null) : null;
+  // a purchase the card has been paid on: amount, date and card are history
+  const paidLock = editCard?.paid === true;
+  const showCard = form.mode === "expense" && (cards.length > 0 || editCard !== null);
+  const cardOptions = editCard && !cards.some((c) => c.id === editCard.id) ? [...cards, { id: editCard.id, name: editCard.name }] : cards;
 
   const draftAmount = parseVndAmount(form.amount);
   const surplusMonth = /^\d{4}-\d{2}-\d{2}$/.test(form.date) ? monthOf(form.date) : null;
@@ -203,6 +228,7 @@ export default function ConfirmCard({
           note,
           source: r?.source ?? "manual",
           ...(r?.receiptPath ? { receiptPath: r.receiptPath } : {}),
+          ...(form.mode === "expense" && form.cardId ? { cardId: form.cardId } : {}),
         },
       };
     }
@@ -237,6 +263,7 @@ export default function ConfirmCard({
             amount: draft.amount,
             date: draft.date,
             note: draft.note,
+            ...(showCard || editCard ? { cardId: draft.kind === "expense" && form.cardId ? form.cardId : null } : {}),
           });
         } catch {
           // an update is safe to repeat
@@ -362,6 +389,7 @@ export default function ConfirmCard({
               id={`${id}-amount`}
               placeholder="0"
               value={form.amount}
+              disabled={paidLock}
               onValueChange={(v) => set("amount", v)}
               onBlur={() => {
                 const n = parseVndAmount(form.amount);
@@ -400,6 +428,29 @@ export default function ConfirmCard({
                 ))}
               </select>
             </div>
+          </div>
+        )}
+
+        {showCard && (
+          <div className="mt-5">
+            {label("card", "Trả bằng", `${id}-card`)}
+            <div className="field">
+              <select
+                id={`${id}-card`}
+                value={form.cardId}
+                disabled={paidLock}
+                onChange={(e) => set("cardId", e.target.value)}
+                className={`${input} min-h-12 disabled:text-muted`}
+              >
+                <option value="">Tài khoản</option>
+                {cardOptions.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {paidLock && editCard && <p className="mt-2 text-body text-muted">{paidPurchaseMessage(editCard.name)}</p>}
           </div>
         )}
 
@@ -445,6 +496,7 @@ export default function ConfirmCard({
                 id={`${id}-date`}
                 type="date"
                 value={form.date}
+                disabled={paidLock}
                 onChange={(e) => set("date", e.target.value)}
                 className={`${input} num`}
               />

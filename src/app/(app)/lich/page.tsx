@@ -9,6 +9,7 @@ import { buildMonthGrid } from "@/lib/calendar";
 import { dayParam, lastDayOfMonth, monthOf, monthParam, todayVN } from "@/lib/dates";
 import { bookView, type BookRow } from "@/lib/debt/book";
 import { loadDebts } from "@/lib/debt/loadDebts";
+import { loadCards } from "@/lib/cards-data";
 import type { TxnKind } from "@/lib/entries/commit";
 import { formatVndShort } from "@/lib/money";
 import { dueDate } from "@/lib/recurring";
@@ -30,7 +31,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
   const monthStart = `${month}-01`;
   const monthEnd = `${month}-${String(lastDayOfMonth(month)).padStart(2, "0")}`;
 
-  const [cats, txns, recurring, debts] = await Promise.all([
+  const [cats, txns, recurring, debts, cards] = await Promise.all([
     supabase.from("categories").select("id, name, kind, system_key").order("created_at"),
     supabase
       .from("transactions")
@@ -41,7 +42,17 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
       .order("created_at", { ascending: false }),
     supabase.from("recurring_items").select("id, kind, category_id, amount, day_of_month, note, active").eq("active", true),
     loadDebts(supabase),
+    loadCards(supabase),
   ]);
+  const cardNames = new Map(cards.map((c) => [c.id, c.name]));
+  // the purchase each card debt came from (its debt is already loaded for the Sổ nợ line)
+  const cardByTxn = new Map(
+    debts.flatMap((d) =>
+      d.purchaseTransactionId && d.cardId
+        ? [[d.purchaseTransactionId, { id: d.cardId, name: cardNames.get(d.cardId) ?? d.person, paid: d.events.length > 0 }] as const]
+        : [],
+    ),
+  );
   for (const r of [cats, txns, recurring]) {
     if (r.error) throw new Error(`lich: ${r.error.message}`);
   }
@@ -61,6 +72,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
     note: t.note,
     source: t.source,
     hasReceipt: t.receipt_path !== null,
+    card: cardByTxn.get(t.id) ?? null,
   }));
   const summary = monthSummary(
     rows.map((r) => ({ id: r.id, kind: r.kind, categoryId: r.categoryId, amount: r.amount, occurredOn: r.occurredOn })),
@@ -94,7 +106,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
 
       {selected && rows.length > 0 &&
         (dayRows.length > 0 ? (
-          <TxnList rows={dayRows} categories={categories} today={today} />
+          <TxnList rows={dayRows} categories={categories} cards={cards.map((c) => ({ id: c.id, name: c.name }))} today={today} />
         ) : (
           <p className="px-6 pt-6 text-body italic text-muted">Không có khoản nào ngày {selected.slice(8)}/{selected.slice(5, 7)}.</p>
         ))}

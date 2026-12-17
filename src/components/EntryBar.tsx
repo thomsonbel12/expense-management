@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Camera, LoaderCircle, SendHorizontal, Sparkles } from "lucide-react";
-import ConfirmCard, { type CategoryOption, type SheetRequest, type SheetResult } from "@/components/ConfirmCard";
+import ConfirmCard, { type CardOption, type CategoryOption, type SheetRequest, type SheetResult } from "@/components/ConfirmCard";
 import { announceSaved } from "@/components/TxnList";
 import { interpretReceipt, interpretText } from "@/app/(app)/entry-actions";
 import { compressImage } from "@/lib/image/compress";
@@ -23,10 +23,12 @@ const FALLBACK = {
 export default function EntryBar({
   userId,
   categories,
+  cards = [],
   today,
 }: {
   userId: string;
   categories: CategoryOption[];
+  cards?: CardOption[];
   today: string;
 }) {
   const [text, setText] = useState("");
@@ -195,6 +197,7 @@ export default function EntryBar({
           key={sheet.key}
           request={sheet.request}
           categories={categories}
+          cards={cards}
           today={today}
           onClose={(result) => closed(sheet.request, result)}
         />

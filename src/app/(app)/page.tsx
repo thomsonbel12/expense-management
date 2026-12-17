@@ -15,6 +15,8 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import { cookies } from "next/headers";
 import { accountBalance, HIDE_BALANCE_COOKIE, savingsTotal } from "@/lib/wallets";
 import { loadAccountFlows, loadWallets } from "@/lib/wallets-data";
+import { loadCardLinks, loadCards, type CardLink } from "@/lib/cards-data";
+import type { TxnCard } from "@/components/ConfirmCard";
 
 /**
  * The Ví row's figures. Never allowed to break Trang chính: if wallets cannot be read (for example the
@@ -124,6 +126,9 @@ export default async function Page() {
     today,
   );
 
+  const [cards, cardLinks] = await Promise.all([loadCards(supabase), loadCardLinks(supabase, (recent.data ?? []).map((t) => t.id))]);
+  const cardOptions = cards.map((c) => ({ id: c.id, name: c.name }));
+
   const rows: TxnRow[] = (recent.data ?? []).map((t) => ({
     id: t.id,
     kind: t.kind as TxnKind,
@@ -133,6 +138,7 @@ export default async function Page() {
     note: t.note,
     source: t.source,
     hasReceipt: t.receipt_path !== null,
+    card: cardOf(cardLinks.get(t.id)),
   }));
 
   return (
@@ -163,10 +169,14 @@ export default async function Page() {
         }))}
         today={today}
       />
-      <TxnList rows={rows} categories={categories} today={today} />
+      <TxnList rows={rows} categories={categories} cards={cardOptions} today={today} />
       {/* room for the entry line, which sits on top of the tab bar */}
       <div aria-hidden className="h-16" />
-      <EntryBar userId={user.id} categories={categories} today={today} />
+      <EntryBar userId={user.id} categories={categories} cards={cardOptions} today={today} />
     </>
   );
+}
+
+function cardOf(link: CardLink | undefined): TxnCard | null {
+  return link ? { id: link.cardId, name: link.cardName, paid: link.paid } : null;
 }

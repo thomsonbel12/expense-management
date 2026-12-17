@@ -147,3 +147,81 @@ describe("ConfirmCard receipt switched to a debt", () => {
     expect(onClose.mock.calls[0][0].receiptDropped).toBeFalsy();
   });
 });
+
+describe("ConfirmCard Trả bằng", () => {
+  const CARD = "33333333-3333-4333-8333-333333333333";
+  const cards = [{ id: CARD, name: "HSBC" }];
+  const create = { mode: "create" as const, entry, source: "text" as const };
+
+  it("has no Trả bằng without cards", () => {
+    render(<ConfirmCard request={create} categories={categories} today="2026-12-16" onClose={() => {}} />);
+    expect(screen.queryByLabelText("Trả bằng")).toBeNull();
+  });
+
+  it("offers Tài khoản and each card for an expense, and saves the chosen card", async () => {
+    actions.commitEntry.mockResolvedValue({ ok: true, savedIds: ["x"] });
+    render(<ConfirmCard request={create} categories={categories} cards={cards} today="2026-12-16" onClose={() => {}} />);
+    const select = screen.getByLabelText("Trả bằng") as HTMLSelectElement;
+    expect([...select.options].map((o) => o.text)).toEqual(["Tài khoản", "HSBC"]);
+    expect(select.value).toBe("");
+    fireEvent.change(select, { target: { value: CARD } });
+    fireEvent.click(screen.getByRole("button", { name: "Lưu" }));
+    await waitFor(() => expect(actions.commitEntry).toHaveBeenCalled());
+    expect(actions.commitEntry.mock.calls[0][0]).toMatchObject({ type: "transaction", kind: "expense", cardId: CARD });
+  });
+
+  it("saves without cardId when Tài khoản stays chosen", async () => {
+    actions.commitEntry.mockResolvedValue({ ok: true, savedIds: ["x"] });
+    render(<ConfirmCard request={create} categories={categories} cards={cards} today="2026-12-16" onClose={() => {}} />);
+    fireEvent.click(screen.getByRole("button", { name: "Lưu" }));
+    await waitFor(() => expect(actions.commitEntry).toHaveBeenCalled());
+    expect(actions.commitEntry.mock.calls[0][0]).not.toHaveProperty("cardId");
+  });
+
+  it("hides Trả bằng for income", () => {
+    render(<ConfirmCard request={create} categories={categories} cards={cards} today="2026-12-16" onClose={() => {}} />);
+    fireEvent.click(screen.getByLabelText("Thu"));
+    expect(screen.queryByLabelText("Trả bằng")).toBeNull();
+  });
+
+  it("locks amount, date and card when editing a purchase the card has paid on", () => {
+    render(
+      <ConfirmCard
+        request={{
+          mode: "edit",
+          txn: { id: "t1", kind: "expense", categoryId: CAT, amount: 35000, date: "2026-12-16", note: "", card: { id: CARD, name: "HSBC", paid: true } },
+        }}
+        categories={categories}
+        cards={cards}
+        today="2026-12-16"
+        onClose={() => {}}
+      />,
+    );
+    expect((screen.getByLabelText("Số tiền") as HTMLInputElement).disabled).toBe(true);
+    expect((screen.getByLabelText("Ngày") as HTMLInputElement).disabled).toBe(true);
+    const select = screen.getByLabelText("Trả bằng") as HTMLSelectElement;
+    expect(select.disabled).toBe(true);
+    expect(select.value).toBe(CARD);
+    expect(screen.getByText("Món này đã trả một phần qua thẻ HSBC. Xoá lần trả trong thẻ trước.")).toBeTruthy();
+  });
+
+  it("sends the card change on edit (null for Tài khoản)", async () => {
+    actions.updateTransaction.mockResolvedValue({ ok: true });
+    render(
+      <ConfirmCard
+        request={{
+          mode: "edit",
+          txn: { id: "t1", kind: "expense", categoryId: CAT, amount: 35000, date: "2026-12-16", note: "", card: { id: CARD, name: "HSBC", paid: false } },
+        }}
+        categories={categories}
+        cards={cards}
+        today="2026-12-16"
+        onClose={() => {}}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText("Trả bằng"), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Lưu" }));
+    await waitFor(() => expect(actions.updateTransaction).toHaveBeenCalled());
+    expect(actions.updateTransaction.mock.calls[0][1]).toMatchObject({ cardId: null });
+  });
+});
