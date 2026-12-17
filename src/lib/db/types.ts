@@ -37,6 +37,20 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"cards": {
+                  Row: {
+                    "created_at": string,"due_day": number | null,"id": string,"late_rate_bp": number,"name": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"due_day"?: number | null,"id"?: string,"late_rate_bp"?: number,"name": string,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"due_day"?: number | null,"id"?: string,"late_rate_bp"?: number,"name"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"categories": {
                   Row: {
                     "created_at": string,"icon": string,"id": string,"kind": string,"name": string,"system_key": string | null,"user_id": string
@@ -73,17 +87,29 @@ isOneToOne: false
                   ]
                 },"debts": {
                   Row: {
-                    "created_at": string,"direction": string,"id": string,"note": string,"person": string,"principal": number,"rate_bp": number,"start_date": string,"user_id": string
+                    "card_id": string | null,"created_at": string,"direction": string,"id": string,"note": string,"person": string,"principal": number,"purchase_transaction_id": string | null,"rate_bp": number,"start_date": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"direction": string,"id"?: string,"note"?: string,"person": string,"principal": number,"rate_bp"?: number,"start_date": string,"user_id"?: string
+                    "card_id"?: string | null,"created_at"?: string,"direction": string,"id"?: string,"note"?: string,"person": string,"principal": number,"purchase_transaction_id"?: string | null,"rate_bp"?: number,"start_date": string,"user_id"?: string
                   }
                   Update: {
-                    "created_at"?: string,"direction"?: string,"id"?: string,"note"?: string,"person"?: string,"principal"?: number,"rate_bp"?: number,"start_date"?: string,"user_id"?: string
+                    "card_id"?: string | null,"created_at"?: string,"direction"?: string,"id"?: string,"note"?: string,"person"?: string,"principal"?: number,"purchase_transaction_id"?: string | null,"rate_bp"?: number,"start_date"?: string,"user_id"?: string
                   }
                   Relationships: [
-                    
+                    {
+      foreignKeyName: "debts_card_fk"
+      columns: ["card_id","user_id"]
+isOneToOne: false
+      referencedRelation: "cards"
+      referencedColumns: ["id","user_id"]
+    },{
+      foreignKeyName: "debts_purchase_fk"
+      columns: ["purchase_transaction_id","user_id"]
+isOneToOne: false
+      referencedRelation: "transactions"
+      referencedColumns: ["id","user_id"]
+    }
                   ]
                 },"profiles": {
                   Row: {
