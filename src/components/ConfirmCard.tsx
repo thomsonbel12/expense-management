@@ -5,6 +5,7 @@ import { CircleAlert, Info, ReceiptText } from "lucide-react";
 import Button from "@/components/ui/Button";
 import CategoryIcon from "@/components/ui/CategoryIcon";
 import MoneyInput from "@/components/ui/MoneyInput";
+import { useSheetDrag } from "@/components/ui/useSheetDrag";
 import { commitEntry, deleteTransaction, receiptUrl, updateTransaction } from "@/app/(app)/entry-actions";
 import type { ParsedEntry } from "@/lib/ai/schema";
 import type { EntryDraft, TxnDraft, TxnKind, TxnSource } from "@/lib/entries/commit";
@@ -155,6 +156,8 @@ export default function ConfirmCard({
     dialogRef.current?.close();
     onClose(!result.saved && unsure ? { saved: false, unsure: true } : result);
   };
+  // swiping down closes like Huỷ, but not while a save is in flight
+  useSheetDrag(dialogRef, () => close({ saved: false }), () => !pending);
 
   const set = <K extends keyof Form>(key: K, value: Form[K]) => {
     setForm((f) => {
@@ -293,10 +296,12 @@ export default function ConfirmCard({
       className="sheet glass-strong fixed inset-x-0 bottom-0 top-auto m-0 mx-auto max-h-[92dvh] w-full max-w-[480px] overflow-y-auto rounded-t-panel p-0 text-ink"
     >
       <form onSubmit={save} noValidate className="sheet-body px-5 pt-3">
-        <div aria-hidden className="mx-auto mb-4 h-1 w-10 rounded-full bg-muted/40" />
-        <h2 id={`${id}-title`} className="text-section font-semibold">
-          {editing ? "Sửa khoản này" : "Xem lại rồi lưu"}
-        </h2>
+        <div data-sheet-grip className="sheet-grip">
+          <div aria-hidden className="mx-auto mb-4 h-1 w-10 rounded-full bg-muted/40" />
+          <h2 id={`${id}-title`} className="text-section font-semibold">
+            {editing ? "Sửa khoản này" : "Xem lại rồi lưu"}
+          </h2>
+        </div>
 
         {(notice || question) && (
           <p className="mt-3 flex gap-2 rounded-control bg-tim-soft px-3 py-2.5 text-body text-ink">

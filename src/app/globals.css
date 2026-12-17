@@ -316,8 +316,31 @@ body {
 .sheet[open] {
   animation: sheet-up 220ms ease-out;
 }
+.sheet {
+  /* the page behind must not scroll or bounce while a sheet is dragged or scrolled to its end */
+  overscroll-behavior: contain;
+}
+/* handle and title: the drag zone. The browser must not scroll from here, so the pointer drag gets every move. */
+.sheet-grip {
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  cursor: grab;
+}
+/* --sheet-drag (0 to 1) is set on the dialog while it is dragged; the dim fades with it (opacity only, no layout) */
 .sheet::backdrop {
   background: rgb(0 0 0 / 0.3);
+  opacity: calc(1 - var(--sheet-drag, 0));
+}
+/* Page scroll lock while a sheet is open (useSheetDrag): body is pinned at the scroll position, restored on close. */
+html.sheet-open {
+  overflow: hidden;
+}
+html.sheet-open body {
+  position: fixed;
+  inset-inline: 0;
+  width: 100%;
+  overflow: hidden;
 }
 [data-theme="dark"] .sheet::backdrop {
   background: rgb(0 0 0 / 0.5);

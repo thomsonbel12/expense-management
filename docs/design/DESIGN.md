@@ -61,6 +61,12 @@ Three surfaces only, all tokens in `globals.css`. **Never invent another translu
 - The text halo (`--glass-halo`) is a bonus of about .1 to .4 and is not counted in any proof.
 - Calendar heat is **not** a background tint: even a 10% tint pulls `vao` text on the darkest art pixels below 4.65:1, so heat is a bar (see Richness).
 
+## Sheet gesture and scroll lock
+
+Bottom sheets (`Sheet`, `ConfirmCard`) close by dragging the handle or title down, or the body when it is scrolled to the top; `useSheetDrag` owns this. A drag past a quarter of the sheet's height, or a fast flick down, closes it; a shorter one springs back. While a save is pending the sheet springs back and never closes.
+The sheet follows the finger with `transform` only, and the dim fades with it through `--sheet-drag` on the backdrop's opacity, so no layout or new translucent surface is involved. Reduced motion drops the transitions but keeps the gesture.
+While a sheet is open the page behind is pinned (`html.sheet-open`, body fixed at its scroll offset) and the sheet has `overscroll-behavior: contain`, so a drag never scrolls or bounces the page; the offset is restored on close.
+
 ## Type
 
 - One family: **Be Vietnam Pro** (designed for Vietnamese diacritics) via `next/font/google`, weights 400/500/600/700, subsets `latin`, `vietnamese`.
