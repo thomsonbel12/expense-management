@@ -76,6 +76,11 @@ export default async function Page() {
     prevMonth,
   );
 
+  // last month's running spend for the hero's dashed reference line (null for a first month)
+  const prevSummary = monthSummary(twoMonths, prevMonth);
+  const prevRunning =
+    prevSummary.expense > 0 ? cumulativeExpense(prevSummary.byDay, prevMonth, lastDayOfMonth(prevMonth)) : null;
+
   const logged = new Set(
     monthTxns.flatMap((t) => (t.recurring_item_id && t.occurred_on >= monthStart ? [t.recurring_item_id] : [])),
   );
@@ -114,7 +119,7 @@ export default async function Page() {
           expense: summary.expense,
           net: summary.net,
           delta: spendDelta(summary.expense, prevSamePeriod.expense),
-          spark: { values: cumulativeExpense(summary.byDay, month, day), daysInMonth: lastDayOfMonth(month) },
+          spark: { values: cumulativeExpense(summary.byDay, month, day), daysInMonth: lastDayOfMonth(month), prev: prevRunning },
           budget: profile.data?.monthly_budget ?? null,
         }}
       />

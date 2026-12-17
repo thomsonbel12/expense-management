@@ -2,7 +2,7 @@ import Link from "next/link";
 import CountUp from "@/components/ui/CountUp";
 import { formatVndShort } from "@/lib/money";
 import { budgetStatus } from "@/lib/summary";
-import Sparkline from "./Sparkline";
+import Sparkline, { deltaShort } from "./Sparkline";
 
 export type HeroData = {
   /** month number, 1-12 */
@@ -13,7 +13,7 @@ export type HeroData = {
   net: number;
   delta: { percent: number; direction: "less" | "more" | "same" } | null;
   /** running expense, one value per day so far */
-  spark: { values: number[]; daysInMonth: number };
+  spark: { values: number[]; daysInMonth: number; /** last month's running expense per day, null when it had no spend */ prev: number[] | null };
   budget: number | null;
 };
 
@@ -44,11 +44,16 @@ export default function HomeHero({ data }: { data: HeroData }) {
       </p>
       {delta && <p className="mt-1 text-body italic text-muted">{deltaLine(delta)}</p>}
 
-      {spark.values.some((v) => v > 0) && (
-        <div className="mt-6">
-          <Sparkline values={spark.values} daysInMonth={spark.daysInMonth} label={`Chi cộng dồn tháng này ${formatVndShort(expense)}`} />
-        </div>
-      )}
+      <div className="mt-6">
+        <Sparkline
+          values={spark.values}
+          prev={spark.prev}
+          daysInMonth={spark.daysInMonth}
+          budget={budget}
+          delta={delta}
+          label={`Chi cộng dồn tháng này ${formatVndShort(expense)}${delta ? `, ${deltaShort(delta)}` : ""}${budget && budget > 0 ? `, ngân sách ${formatVndShort(budget)}` : ""}`}
+        />
+      </div>
 
       <dl className="mt-5 grid grid-cols-3 border-t border-rule [&>div+div]:border-l [&>div+div]:border-rule [&>div+div]:pl-3.5 [&>div]:pb-4 [&>div]:pt-3">
         <div>
