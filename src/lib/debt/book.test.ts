@@ -16,6 +16,16 @@ const debt = (id: string, direction: D["direction"], principal: number, rateBp: 
 });
 const payAll = (amount: number): DebtEvent => ({ kind: "payment", onDate: "2026-01-01", amount, interestPart: 0, principalPart: amount });
 
+describe("bookView with cards", () => {
+  it("keeps a card's debts out of Đi mượn but in the total", () => {
+    const onCard = { ...debt("k", "borrowed", 400_000, 0, "2026-01-05T00:00:00Z"), cardId: "card-1" };
+    const view = bookView([debt("b", "borrowed", 700_000, 0, "2026-01-02T00:00:00Z"), onCard], "2026-01-01");
+    expect(view.borrowed.map((r) => r.id)).toEqual(["b"]);
+    expect(view.closedBorrowed).toEqual([]);
+    expect(view.totalIOwe).toBe(1_100_000);
+  });
+});
+
 describe("bookView", () => {
   const debts = [
     debt("c", "lent", 3_000_000, 0, "2026-01-03T00:00:00Z"),

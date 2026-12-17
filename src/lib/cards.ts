@@ -1,0 +1,60 @@
+import { lastDayOfMonth } from "@/lib/dates";
+import { snapshot } from "@/lib/debt/debt";
+import type { StoredDebt } from "@/lib/debt/loadDebts";
+
+/** A credit card or pay-later wallet (table `cards`, migration 0008). */
+export type Card = { id: string; name: string; dueDay: number | null; lateRateBp: number; createdAt: string };
+
+export type CardSummary = Card & { owed: number; nextDue: string | null; openDebtIds: string[] };
+
+export type DueReminder = { cardId: string; name: string; dueDate: string; owed: number };
+
+/** Days a reminder shows before the due date (and on it). */
+export const REMIND_DAYS = 3;
+
+function dayIn(month: string, day: number): string {
+  return `${month}-${String(Math.min(day, lastDayOfMonth(month))).padStart(2, "0")}`;
+}
+
+function nextMonth(month: string): string {
+  const [y, m] = month.split("-").map(Number);
+  return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`;
+}
+
+/** The next date a payment is due: this month's `dueDay` (clamped to the month's end), else next month's. */
+export function nextDueDate(dueDay: number, today: string): string {
+  const month = today.slice(0, 7);
+  const here = dayIn(month, dueDay);
+  return here >= today ? here : dayIn(nextMonth(month), dueDay);
+}
+
+/** Each card with what is owed on it as of `asOf` (open debts only), in creation order. */
+export function cardSummaries(cards: Card[], debts: StoredDebt[], asOf: string): CardSummary[] {
+  return [...cards]
+    .sort((a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0))
+    .map((c) => {
+      let owed = 0;
+      const openDebtIds: string[] = [];
+      for (const d of debts) {
+        if (d.cardId !== c.id) continue;
+        const s = snapshot(d.terms, d.events, asOf);
+        if (s.status === "closed") continue;
+        owed += s.totalOwed;
+        openDebtIds.push(d.id);
+      }
+      return { ...c, owed, nextDue: c.dueDay === null ? null : nextDueDate(c.dueDay, asOf), openDebtIds };
+    });
+}
+
+function daysUntil(from: string, to: string): number {
+  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
+}
+
+/** Cards to pay soon: owed > 0, a due day set, and the due date within REMIND_DAYS (today included). */
+export function dueReminders(summaries: CardSummary[], today: string): DueReminder[] {
+  return summaries.flatMap((s) => {
+    if (s.dueDay === null || s.owed <= 0) return [];
+    const dueDate = nextDueDate(s.dueDay, today);
+    return daysUntil(today, dueDate) <= REMIND_DAYS ? [{ cardId: s.id, name: s.name, dueDate, owed: s.owed }] : [];
+  });
+}

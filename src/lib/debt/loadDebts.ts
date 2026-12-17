@@ -8,14 +8,22 @@ type Db = SupabaseClient<Database>;
 export type StoredEvent = DebtEvent & { id: string; note: string; createdAt: string };
 
 /** A debt as stored, with its events in replay order (date, then insertion). */
-export type StoredDebt = OpenDebt & { note: string; createdAt: string; events: StoredEvent[] };
+export type StoredDebt = OpenDebt & {
+  note: string;
+  createdAt: string;
+  events: StoredEvent[];
+  /** the card this debt belongs to (migration 0008) */
+  cardId: string | null;
+  /** the expense that created it, when it is a card purchase */
+  purchaseTransactionId: string | null;
+};
 
 /** All of the signed-in user's debts (RLS scopes the rows), oldest first. */
 export async function loadDebts(supabase: Db): Promise<StoredDebt[]> {
   const { data, error } = await supabase
     .from("debts")
     .select(
-      "id, person, direction, principal, rate_bp, start_date, note, created_at, debt_events (id, kind, on_date, amount, interest_part, principal_part, note, created_at)",
+      "id, person, direction, principal, rate_bp, start_date, note, created_at, card_id, purchase_transaction_id, debt_events (id, kind, on_date, amount, interest_part, principal_part, note, created_at)",
     )
     .order("start_date")
     .order("created_at");
@@ -26,6 +34,8 @@ export async function loadDebts(supabase: Db): Promise<StoredDebt[]> {
     direction: d.direction as StoredDebt["direction"],
     note: d.note,
     createdAt: d.created_at,
+    cardId: d.card_id,
+    purchaseTransactionId: d.purchase_transaction_id,
     terms: { principal: d.principal, rateBp: d.rate_bp, startDate: d.start_date },
     events: [...d.debt_events]
       // replay keeps same-day events in insertion order

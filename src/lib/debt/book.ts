@@ -16,6 +16,8 @@ export type BookDebt = {
   terms: DebtTerms;
   events: DebtEvent[];
   createdAt: string;
+  /** set when the debt is a card's (migration 0008); such debts show under the card, not in Đi mượn */
+  cardId?: string | null;
 };
 
 export type BookView = {
@@ -42,6 +44,10 @@ export function bookView(debts: BookDebt[], asOf: string): BookView {
       totalOwed: s.totalOwed,
     };
     const lent = d.direction === "lent";
+    if (d.cardId) {
+      if (s.status === "open") view.totalIOwe += row.totalOwed;
+      continue;
+    }
     if (s.status === "closed") {
       (lent ? view.closedLent : view.closedBorrowed).push(row);
     } else if (lent) {
