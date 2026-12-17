@@ -4,7 +4,8 @@ import MonthStrip from "@/components/MonthStrip";
 import ScreenHeader from "@/components/ui/ScreenHeader";
 import { requireUser } from "@/lib/auth/session";
 import { lastDayOfMonth, monthOf, monthParam, todayVN } from "@/lib/dates";
-import { categoryShares, expenseInsight, lastMonths } from "@/lib/stats";
+import Money from "@/components/ui/Money";
+import { averagePerDay, categoryShares, expenseInsight, lastMonths } from "@/lib/stats";
 import { monthlyTotals, monthSummary, type Txn } from "@/lib/summary";
 import { readAll } from "@/lib/db/read-all";
 import { createServerSupabase } from "@/lib/supabase/server";
@@ -52,6 +53,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
     const c = catById.get(s.categoryId);
     return { id: s.categoryId, name: c?.name ?? "Khác", systemKey: c?.system_key ?? null, amount: s.amount, percent: s.percent };
   });
+  const average = averagePerDay(summary.expense, month, todayVN());
   const isEmpty = !Object.keys(summary.byDay).length;
 
   return (
@@ -62,6 +64,20 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
 
       <div className="space-y-4 px-4 pt-2">
         {insight && <p className="glass-list rounded-[20px] px-4 py-3 text-body text-ink">{insight}</p>}
+
+        {average && (
+          <section aria-labelledby="avg" className="glass-list flex items-center justify-between gap-3 rounded-[20px] px-4 py-3">
+            <div>
+              <h2 id="avg" className="text-body text-ink">
+                Trung bình mỗi ngày
+              </h2>
+              <p className="text-caption text-muted">chia cho {average.days} ngày</p>
+            </div>
+            <span data-testid="avg-per-day">
+              <Money amount={average.amount} kind="expense" />
+            </span>
+          </section>
+        )}
 
         {isEmpty ? (
           <EmptyMonth />

@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { categoryShares, expenseInsight, lastMonths, shiftMonth } from "./stats";
+import { todayVN } from "./dates";
+import { averagePerDay, categoryShares, expenseInsight, lastMonths, shiftMonth } from "./stats";
 
 describe("shiftMonth / lastMonths", () => {
   it("crosses year boundaries", () => {
@@ -38,5 +39,38 @@ describe("expenseInsight", () => {
   });
   it("is null when last month had no expense", () => {
     expect(expenseInsight(500, 0)).toBeNull();
+  });
+});
+
+describe("averagePerDay", () => {
+  it("current month divides by days elapsed including today", () => {
+    expect(averagePerDay(160000, "2026-12", "2026-12-16")).toEqual({ amount: 10000, days: 16 });
+    expect(averagePerDay(100, "2026-12", "2026-12-03")).toEqual({ amount: 33, days: 3 });
+  });
+  it("first day and last day of the current month", () => {
+    expect(averagePerDay(50000, "2026-12", "2026-12-01")).toEqual({ amount: 50000, days: 1 });
+    expect(averagePerDay(310000, "2026-12", "2026-12-31")).toEqual({ amount: 10000, days: 31 });
+  });
+  it("past month divides by its length, incl. leap year", () => {
+    expect(averagePerDay(280000, "2027-02", "2027-03-05")?.days).toBe(28);
+    expect(averagePerDay(290000, "2028-02", "2028-03-05")).toEqual({ amount: 10000, days: 29 });
+    expect(averagePerDay(300000, "2026-11", "2026-12-05")?.days).toBe(30);
+    expect(averagePerDay(310000, "2026-10", "2026-12-05")?.days).toBe(31);
+  });
+  it("future month has no average", () => {
+    expect(averagePerDay(0, "2027-01", "2026-12-16")).toBeNull();
+  });
+  it("zero spend is 0", () => {
+    expect(averagePerDay(0, "2026-12", "2026-12-16")).toEqual({ amount: 0, days: 16 });
+  });
+  it("rounds to integer đồng", () => {
+    expect(averagePerDay(10, "2026-12", "2026-12-04")?.amount).toBe(3);
+    expect(averagePerDay(11, "2026-12", "2026-12-06")?.amount).toBe(2);
+  });
+  it("uses the Vietnam date: 23:30 UTC on the last day is already the 1st", () => {
+    const today = todayVN(new Date("2026-11-30T23:30:00Z"));
+    expect(today).toBe("2026-12-01");
+    expect(averagePerDay(40000, "2026-12", today)).toEqual({ amount: 40000, days: 1 });
+    expect(averagePerDay(300000, "2026-11", today)).toEqual({ amount: 10000, days: 30 });
   });
 });

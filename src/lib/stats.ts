@@ -1,3 +1,5 @@
+import { lastDayOfMonth, monthOf } from "./dates";
+
 export function shiftMonth(month: string, n: number): string {
   const [y, m] = month.split("-").map(Number);
   const d = new Date(Date.UTC(y, m - 1 + n, 1));
@@ -26,4 +28,16 @@ export function expenseInsight(thisMonth: number, lastMonth: number): string | n
   const pct = Math.round((Math.abs(thisMonth - lastMonth) * 100) / lastMonth);
   if (pct === 0) return "Chi tháng này bằng tháng trước";
   return `Chi tháng này ${thisMonth < lastMonth ? "ít" : "nhiều"} hơn tháng trước ${pct}%`;
+}
+
+/**
+ * Average expense per day of `month` (YYYY-MM): the month total over the days elapsed
+ * (through `today`, YYYY-MM-DD, inclusive) for the current month, over all its days for a past month.
+ * Null for a future month. `totalExpense` is the screen's existing expense total.
+ */
+export function averagePerDay(totalExpense: number, month: string, today: string): { amount: number; days: number } | null {
+  const current = monthOf(today);
+  if (month > current) return null;
+  const days = month === current ? Number(today.slice(8, 10)) : lastDayOfMonth(month);
+  return { amount: Math.round(totalExpense / days), days };
 }

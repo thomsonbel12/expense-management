@@ -56,6 +56,16 @@ test("smoke: owner-like flow, then demo", async ({ page }) => {
   await expect(page.getByText("−35k").first()).toBeVisible();
   await shot(page, "lich");
 
+  // thống kê: average per day = month expense (35k, the loan is excluded) / days elapsed in VN
+  const day = Number(new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh", day: "2-digit" }).format(new Date()));
+  await page.goto("/thong-ke");
+  await expect(page.getByText("Trung bình mỗi ngày")).toBeVisible();
+  await expect(page.getByText(`chia cho ${day} ngày`)).toBeVisible();
+  const avg = Math.round(35000 / day).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  await expect(page.getByTestId("avg-per-day")).toHaveText(`−${avg}đ`);
+  await page.goto("/thong-ke?m=2099-01");
+  await expect(page.getByText("Trung bình mỗi ngày")).toHaveCount(0);
+
   // an owner-only note, to prove the demo account does not see owner data
   await page.goto("/");
   await enter(page, "quà sinh nhật Bống 12k");
