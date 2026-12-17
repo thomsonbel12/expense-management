@@ -71,8 +71,7 @@ While a sheet is open the page behind is pinned (`html.sheet-open`, body fixed a
 
 - One family: **Be Vietnam Pro** (designed for Vietnamese diacritics) via `next/font/google`, weights 400/500/600/700, subsets `latin`, `vietnamese`.
 - All money uses `font-variant-numeric: tabular-nums` (`tabular-nums` class) so columns align.
-- Scale (px): 13 caption, 15 body, 17 row title, 20 section title, 30 screen title (−0.025em), 28 stat tile amount (700, −0.035em), 40 hero amount (−0.03em), 52 display (the Trang chính balance, 700, −0.045em; steps down to 44 / 36 for long amounts so it never wraps at 360px).
-- Big numbers use `.num` (tabular, lining figures) or `Money`, which includes it.
+- Scale and weights: see "Restraint" (13 / 15 / 17 / 28 / 44; 400 / 500 / 600).
 - Sentence case everywhere. No ALL-CAPS labels, no eyebrow labels, no middle-dot meta strings, no arrows appended to buttons.
 
 ## Layout
@@ -80,11 +79,12 @@ While a sheet is open the page behind is pinned (`html.sheet-open`, body fixed a
 ```
 ┌───────────── 390 ─────────────┐
 │ Tháng 12                      │  ← header text straight on the open sky
-│ ┌ Số dư tháng 12  (Chi ít 12%)┐│  ← hero: glass-list, 28px radius
-│ │ 5.475.000đ                 ││     display number (52px), counts up
-│ │ (↙ Vào +12tr) (↗ Ra −6,5tr) ││     pills
-│ │ ╱‾‾‾‾‾• - - - - - -        ││     sparkline over last month (dashed)
-│ │ ▓▓▓▓▓▓▓▓░░ 82% ngân sách    ││     budget meter
+│ ┌ Số dư tháng 12 ────────────┐│  ← hero: glass-list, 24px radius
+│ │ 5.475.000đ                 ││     44px semibold, counts up once
+│ │ Chi ít hơn 12% so với …     ││     one caption line
+│ │ ___╱‾‾‾‾•                  ││     thin running-spend line
+│ │ Vào      Ra      Ngân sách  ││  ← hairline, then a light row
+│ │ +12tr    −6,5tr  82% ▓▓░    ││
 │ └────────────────────────────┘│
 ├───────────────────────────────┤
 │ ┌ (Hôm nay) ─────────────────┐│  ← glass-list panel, 24px radius; sticky day chip
@@ -97,34 +97,35 @@ While a sheet is open the page behind is pinned (`html.sheet-open`, body fixed a
 ```
 
 - Left-aligned text; amounts right-aligned in rows. The scene shows between panels, so keep gaps of 16px; do not stack panels edge to edge.
-- Radii by hierarchy: the Trang chính hero 28px (`rounded-hero`), panels and sheets 24px (`rounded-panel`), cards and bento tiles 20px (`rounded-card`), inputs and buttons 14px (`rounded-control`), icon tiles 12px (`rounded-tile`), entry bar, nav pill, segmented controls and chips fully rounded.
+- Radii: one scale, see "Restraint" (24 surfaces, 14 controls, 12 tiles, full pills).
 - Shadows are part of the glass tokens (`--glass-shadow`); nothing else floats.
 - Touch targets ≥ 44×44px; nav items ≥ 48px tall; safe-area padding at the bottom (`env(safe-area-inset-bottom)`). The app layout reserves 5.5rem under every screen for the nav pill; Trang chính adds its own spacer for the entry bar above it.
-- The confirm card and the other sheets are **bottom sheets** sliding up (220ms ease-out; respect `prefers-reduced-motion`). The other motion is listed in "Accent, type and motion".
+- The confirm card and the other sheets are **bottom sheets** sliding up (220ms ease-out; respect `prefers-reduced-motion`). The other motion is listed in "Restraint".
 - Screens: each ends in glass panels only. Lịch: month grid on one panel, selected-day list below. Thống kê: bento tiles (average per day, change against last month, top category), then "Chi theo nhóm" and "6 tháng gần nhất" each on a panel; chart colours come from the theme tokens of the theme on screen (`useTheme()` in `src/lib/theme.ts`), the tooltip is a solid `card`. Sổ nợ: the two totals as tiles first, then person rows on a panel, the debt detail with its interest breakdown on panels. Cài đặt: every section (Giao diện, Ngân sách, Danh mục, Khoản cố định, Dữ liệu) is one panel with its title inside. Error, 404 and offline: one panel on the flat sky colour; `public/offline.html` is self-contained (inline CSS, `prefers-color-scheme`).
 
-## Accent, type and motion (the 2026 refresh)
+## Restraint (replaces the 2026 accent refresh)
 
-The glass and the forest stay; on top of them the app reads like a modern wallet: one strong number, one accent, quiet everything else.
+Calm and premium, like a wallet app, not a gradient kit. The forest and the glass are the decoration; everything on top stays quiet.
 
-**Accent gradient.** `--accent-a` → `--accent-b` (mực tím into the 50k note's pink-purple; day `#5A3FD0` → `#A2449A`, night `#6545D8` → `#A8459E`), 135°. Utilities: `accent-fill` (the fill, text on it is `on-tim`, no halo), `accent-glow` (soft coloured shadow, `--accent-glow`, plus a top rim), `accent-line` (lines and bars drawn on glass: `--accent-line-a/b`, lighter at night). Used only on: the active nav pill, primary buttons, the entry bar's send/camera button, the selected segment of the theme picker, today in Lịch, the budget bar while fine, the sparkline, Lịch heat bars, the Ra bars and dots. Not on text and not on panels. Proof in `contrast.test.ts`: `on-tim` on both stops and the middle ≥ 4.5; accent lines ≥ 3:1 on `.glass-list` as graphics.
+**One accent per screen.** The only fills in `tim` are the primary button of a screen (Lưu, Đăng nhập, Ghi nhận trả nợ, the entry bar's send/camera button) and today's circle in Lịch. The active nav tab is `tim-text` with a soft `tim-soft` capsule behind its icon (the label stays on the glass). No gradients, no glows, no coloured shadows anywhere.
 
-**Trang chính hero.** One `.glass-list` panel (`rounded-hero`): "Số dư tháng N" with a chip on the right comparing spending with the same days of last month (solid `bg-card` chip; `vao` when less, `ink` when more), the balance (income − expense) in display size counting up, Vào/Ra pills, a sparkline of running spend (accent line, soft fill, a dot at today) over last month's dashed `muted` line, and the budget meter under a hairline. All values come from `monthSummary`; nothing about money math lives in the component.
+**Flat, neutral small things.**
+- Icon tiles (`.tile`, 40px, `rounded-tile` 12px): a flat 12% wash of the category tint (22% at night) behind an 18px icon at 1.75 stroke. People in Sổ nợ: the same tile in `no`, initial in `ink`.
+- Bars are flat: category bars in the category tint (6px), the budget meter in `tim-text` (amber from 80%, `ra-warn` when over), Lịch heat in `tim-text`, the six-month chart Vào `vao` and Ra `ink`.
+- Chips and segmented controls: selected = `tim-soft` fill with `tim-text` label, no border change, no shadow. Segmented controls are `rounded-control` (14px) with 10px segments.
+- Secondary buttons: `bg-field`, 1px `line` border, `ink` text. Ghost buttons: `tim-text` text only.
 
-**Components.**
-- Category icons sit on rounded **tiles** (`.tile`, `--tint` = the category tint): a soft gradient of the tint behind a full-colour icon. Debt people get the same tile with `no` and their initial in `ink`.
-- List rows: 64px, inset hairline dividers starting after the tile, rounded press highlight. In long lists the **day label is a sticky `.hero-chip` pill** (one per day group; tested over list rows). Lists stay one `.glass-list` panel with `overflow-clip` (not `hidden`, which would stop the sticky labels).
-- **Segmented controls** (theme picker, Sổ nợ tabs) are pills: the theme picker's selected segment is `accent-fill`, the Sổ nợ tab is a solid `bg-card` (`tim-soft` at night) with a count badge.
-- **Bento** on Thống kê: tiles of `.glass-list` (`rounded-card`) in a 2-column grid: average per day (full width), change against last month, top category. Sổ nợ opens with the two totals as tiles.
-- **Empty states**: `EmptyState`, the line drawing on a soft accent tile, a short title, one sentence that invites the next step.
-- **Loading**: every tab has a `loading.tsx` with its shape in `.skeleton` blocks on the same panels.
+**Text fields.** Focus is one calm ring: a 1px `tim-text` border plus a 3px `--focus-soft` halo (`.field-focus`, on the field or on the box around it). Never a 2px outline around only part of a field. The entry bar is one glass pill holding one field pill (icon + input inside it), the camera/send button and "Nhập tay" with even 6px gaps.
 
-**Motion.** All CSS, all off or instant under `prefers-reduced-motion`:
-- press: `.press` squeezes to .96 (rows `.press-soft`, .985) and springs back (`cubic-bezier(.34,1.56,.64,1)`);
-- the nav pill slides to the new tab (500ms spring); tab switches from the nav cross-fade with the View Transitions API where the browser has it (old screen out in 160ms, new in 280ms with an 8px rise);
-- the hero panel rises in once (`.rise-in`), its number counts up once per mount (`CountUp`, 900ms ease-out, glides to a new value after a save or live sync), the sparkline draws once (`.spark-draw`);
-- bars (budget, categories) fill once from the left (`.bar-grow`); no per-row stagger anywhere.
-- Never put opacity, filter or mask animations on an ancestor of a glass panel: that makes it a backdrop root and the blur drops out mid-animation. Animate the panel itself or use the view transition.
+**Trang chính hero.** One glass-list panel: "Số dư tháng N" (body, muted), the balance (44px semibold), one caption line comparing spending with the same days of last month (`vao` when less, `muted` otherwise), a thin running-spend line (1.75px `tim-text`, a baseline hairline, a dot at today, no fill, no legend), then a hairline and a light three-column row: Vào, Ra, Ngân sách (percent with a 4px meter). All values come from `monthSummary`.
+
+**Type.** Five sizes: 13 caption, 15 body, 17 row and panel titles, 28 screen titles and stat amounts, 44 the hero balance. Three weights: 400 text and row titles, 500 labels and row amounts, 600 titles, buttons and big amounts. No 700 except the "Đã ghi" stamp. Amounts use `.num` (tabular, lining) or `Money`.
+
+**Spacing and radii.** 4/8 rhythm: panels 16px from the screen edge and 16px apart, 20px inner padding for text panels (lists: 16px rows), 12px between bento tiles. One radius scale: glass surfaces 24px (`rounded-panel`: panels, cards, bento tiles, the hero), buttons, inputs and segmented controls 14px (`rounded-control`), icon tiles 12px (`rounded-tile`), nav, entry bar and chips fully rounded. Separators are 1px `line` hairlines, inset after the icon tile in lists.
+
+**Motion, quiet.** Press: `.press` scales to .97 in 160ms ease-out (rows `.press-soft`, .99), no overshoot. The balance counts up once per mount (600ms). Bars fill once (500ms). Nav tab switches cross-fade (120ms out, 200ms in) with the View Transitions API where available. Skeletons pulse softly. All of it is off under `prefers-reduced-motion`. Never animate opacity, filter or mask on an ancestor of a glass panel (it becomes a backdrop root and the blur drops out).
+
+**Other components.** Sticky day labels in long lists are `.hero-chip` pills (tested over list rows). Thống kê opens with bento tiles (caption label, 28px value): average per day, change against last month, top category. Sổ nợ opens with the two totals as tiles. Empty states: the line drawing (80px), a title, one sentence, no tile behind the art. Every tab has a `loading.tsx` skeleton in the same shapes.
 
 ## Icons
 
@@ -156,8 +157,8 @@ References looked at: paper-ledger apps that let you write lines directly (Yurit
    | `t-ink` | `#667085` | — | Giải trí, Khác, custom categories |
    The table lists the day values; `[data-theme="dark"]` lightens each so icons and bars read on dark glass. Text on tints stays `text`; tint colors are for icons, bars and slices only (check 3:1 for graphical objects).
 2. **The "Đã ghi" stamp.** When an entry is saved, the new row shows a small rotated (−6°) outlined stamp "Đã ghi" in `tim-text` for ~900ms that fades out, like a teacher's stamp in a notebook. Disabled under `prefers-reduced-motion`.
-3. **Line-art empty states.** Each screen's empty state sits on a `.glass-list` panel with a small inline SVG drawn in 1.5px `ink` strokes with one `tim-text` accent (home: open notebook + pen; Lịch: calendar page; Thống kê: three bars; Sổ nợ: two hands passing a note; error: torn page). 96px tall, left-aligned above the empty-state sentence.
-4. **Calendar heat.** Under each day's amounts a short `accent-line` bar, 0 / 8 / 16 / 24 / 36px by expense quantile of the month, so heavy days are visible at a glance. The selected day gets a `tim-soft` fill and a 2px `tim-text` outline; today's number sits in an `accent-fill` circle.
+3. **Line-art empty states.** Each screen's empty state sits on a `.glass-list` panel with a small inline SVG drawn in 1.5px `ink` strokes with one `tim-text` accent (home: open notebook + pen; Lịch: calendar page; Thống kê: three bars; Sổ nợ: two hands passing a note; error: torn page). 80px tall, left-aligned above a short title and the empty-state sentence.
+4. **Calendar heat.** Under each day's amounts a short `tim-text` bar, 0 / 8 / 16 / 24 / 36px by expense quantile of the month, so heavy days are visible at a glance. The selected day gets a `tim-soft` fill and a 2px `tim-text` outline; today's number sits in a `tim` circle.
 5. **One comparison on Thống kê.** The "So với tháng trước" bento tile shows the change in spending against last month as a percent with a trend icon (the full sentence from `expenseInsight` is its screen-reader text), computed from `monthlyTotals`. No nudges or popups elsewhere.
 6. **Handwritten touch, sparingly.** The confirm sheet shows the parsed original text the user typed in `muted` italic under the fields ("bạn gõ: trà sữa 35k"), so it reads like a note next to the ledger line.
 
