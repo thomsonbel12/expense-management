@@ -79,7 +79,7 @@ export default function TxnList({
         <section key={g.date} aria-labelledby={`day-${g.date}`}>
           {/* the day label sticks while its rows scroll by: a hero-chip, readable over the rows (contrast.test.ts) */}
           <h2 id={`day-${g.date}`} className="pointer-events-none sticky top-[calc(0.5rem+env(safe-area-inset-top))] z-10 px-3 pb-1 pt-3">
-            <span className="hero-chip inline-flex min-h-7 items-center rounded-full px-3 text-caption font-semibold text-ink shadow-sm">
+            <span className="hero-chip inline-flex min-h-7 items-center rounded-full px-3 text-caption font-medium text-ink">
               {dayLabel(g.date, today)}
             </span>
           </h2>
@@ -94,7 +94,7 @@ export default function TxnList({
                 <>
                   <CategoryIcon systemKey={cat?.systemKey ?? null} name={catName} />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-row font-medium text-ink">{r.note || catName}</span>
+                    <span className="block truncate text-row text-ink">{r.note || catName}</span>
                     {(showCat || fromDebt) && (
                       <span className="block truncate text-caption text-muted">
                         {showCat ? catName : null}
@@ -114,7 +114,7 @@ export default function TxnList({
                 </>
               );
               const rowClass =
-                "relative flex min-h-16 w-full items-center gap-3 rounded-[1.125rem] px-2.5 py-2 text-left";
+                "relative flex min-h-16 w-full items-center gap-3 rounded-control px-2.5 py-2 text-left";
               return (
                 <li
                   key={r.id}

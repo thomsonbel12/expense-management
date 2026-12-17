@@ -70,7 +70,6 @@ export default async function Page() {
   }));
   // monthSummary keeps only the given month's rows
   const summary = monthSummary(twoMonths, month);
-  const prevSummary = monthSummary(twoMonths, prevMonth);
   const day = Number(today.slice(8, 10));
   const prevSamePeriod = monthSummary(
     twoMonths.filter((t) => t.occurredOn <= sameDayIn(prevMonth, day)),
@@ -115,11 +114,7 @@ export default async function Page() {
           expense: summary.expense,
           net: summary.net,
           delta: spendDelta(summary.expense, prevSamePeriod.expense),
-          spark: {
-            current: cumulativeExpense(summary.byDay, month, day),
-            previous: cumulativeExpense(prevSummary.byDay, prevMonth, lastDayOfMonth(prevMonth)),
-            daysInMonth: lastDayOfMonth(month),
-          },
+          spark: { values: cumulativeExpense(summary.byDay, month, day), daysInMonth: lastDayOfMonth(month) },
           budget: profile.data?.monthly_budget ?? null,
         }}
       />
