@@ -132,17 +132,17 @@ lớn hơn: chạy app trên máy, trỏ `.env.local` vào project thật, nâng
 
 Mở app ở hai tab (hoặc điện thoại + máy tính) cùng một tài khoản: lưu ở tab này, tab kia tự cập nhật, không cần tải lại.
 
-**Cách hoạt động.** `src/components/LiveSync.tsx` (gắn một lần trong layout của app) mở một kênh Supabase Realtime (`postgres_changes`) cho các bảng `transactions`, `debts`, `debt_events`, `categories`, `recurring_items`, `profiles`, lọc theo `user_id` của người đang đăng nhập và dùng JWT của họ. Sự kiện chỉ là tín hiệu "có thay đổi": nội dung bị bỏ qua, app gọi `router.refresh()` để lấy lại dữ liệu qua đường server/RLS bình thường (gộp trong 300 ms, tối đa một lần mỗi 3 giây). Quy tắc "bận" (`src/lib/live-sync.ts`): nếu đang mở sheet/hộp thoại, đang gõ vào ô nhập, hoặc ô ghi nhanh còn chữ thì **không** làm mới, đợi xong mới làm mới. Khi tab hiện lại sau hơn 10 giây ẩn, khi có mạng lại, hoặc khi kết nối lại kênh, app cũng làm mới một lần (cùng quy tắc bận). Tài khoản dùng thử (một tài khoản chung) không bật tính năng này.
+**Cách hoạt động.** `src/components/LiveSync.tsx` (gắn một lần trong layout của app) mở một kênh Supabase Realtime (`postgres_changes`) cho các bảng `transactions`, `debts`, `debt_events`, `categories`, `recurring_items`, `profiles`, lọc theo `user_id` của người đang đăng nhập và dùng JWT của họ. Sự kiện chỉ là tín hiệu "có thay đổi": nội dung bị bỏ qua, app gọi `router.refresh()` để lấy lại dữ liệu qua đường server/RLS bình thường (gộp trong 300 ms, tối đa một lần mỗi 3 giây). Quy tắc "bận" (`src/lib/live-sync.ts`): nếu đang mở sheet/hộp thoại, đang gõ vào ô nhập, hoặc ô ghi nhanh còn chữ thì **không** làm mới, đợi xong mới làm mới. Khi tab hiện lại sau hơn 10 giây ẩn, khi có mạng lại, hoặc khi kết nối lại kênh, app cũng làm mới một lần (cùng quy tắc bận). Tài khoản dùng thử (một tài khoản chung) không bật tính năng này. Vì DELETE không lọc được theo người, mọi lần xoá (kể cả lần đặt lại hằng ngày của tài khoản dùng thử) đều đánh thức các tab của bạn để làm mới một lần (đã gộp và giới hạn 3 giây).
 
-Về quyền riêng tư: INSERT/UPDATE được RLS lọc theo từng người. DELETE thì Realtime không lọc được theo người và chỉ mang khoá chính (một uuid), nên app **không** đặt `replica identity full` (sẽ làm lộ nội dung dòng bị xoá cho người khác); xem chú thích trong `supabase/migrations/0006_realtime.sql`.
+Về quyền riêng tư: INSERT/UPDATE được RLS lọc theo từng người. DELETE thì Realtime không lọc được theo người và chỉ mang khoá chính (một uuid ngẫu nhiên; riêng bảng `profiles` là uuid tài khoản, chỉ phát ra khi xoá tài khoản), nên app **không** đặt `replica identity full` (sẽ làm lộ nội dung dòng bị xoá cho người khác); xem chú thích trong `supabase/migrations/0006_realtime.sql`.
 
 **Bật trên project Supabase thật (chủ app tự chạy).** Realtime mặc định đã bật trên project hosted; chỉ cần đưa các bảng vào publication:
 
 1. Từ máy của bạn, đã `npx supabase link --project-ref <ref>`: chạy `npx supabase db push` (áp dụng `0006_realtime.sql`). Hoặc dán nội dung file `supabase/migrations/0006_realtime.sql` vào **SQL Editor** của dashboard và chạy (chạy lại nhiều lần vẫn an toàn).
-2. Kiểm tra: Dashboard → Database → Publications → `supabase_realtime` có đủ 6 bảng trên (hoặc **Realtime** → Inspector).
+2. Kiểm tra: Dashboard → Database → Publications → `supabase_realtime` có đủ 6 bảng trên (hoặc **Realtime** → Inspector; trong **Table Editor**, mỗi bảng có nút "Enable Realtime" tương đương).
 3. Không cần biến môi trường mới, không cần deploy thêm ngoài bản app này.
 
-Giới hạn gói Free: 200 kết nối đồng thời và 2 triệu tin nhắn mỗi tháng (mỗi tab mở = 1 kết nối). Dùng một mình thì rất dư; nếu vượt, app vẫn chạy bình thường, chỉ là không tự cập nhật (vẫn làm mới khi tab hiện lại).
+Giới hạn gói Free: 200 kết nối đồng thời và 2 triệu tin nhắn mỗi tháng (mỗi tab mở = 1 kết nối). Hai con số này lấy từ tài liệu Supabase, hãy xem lại trên trang giá của họ. Dùng một mình thì thường đủ; nếu vượt, app vẫn chạy bình thường, chỉ là không tự cập nhật (vẫn làm mới khi tab hiện lại).
 
 ## 7. Cài lên điện thoại
 

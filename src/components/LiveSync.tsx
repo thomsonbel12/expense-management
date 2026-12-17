@@ -6,7 +6,7 @@ import { createBrowserSupabase } from "@/lib/supabase/client";
 import { createSyncController, isBusy, shouldRefreshOnVisible } from "@/lib/live-sync";
 
 // every user table the app shows; each has a user_id column (profiles: user_id is its key)
-const FILTERED_TABLES = ["transactions", "debts", "debt_events", "categories", "recurring_items", "profiles"] as const;
+const TABLES = ["transactions", "debts", "debt_events", "categories", "recurring_items", "profiles"] as const;
 
 let mountSeq = 0;
 
@@ -35,21 +35,21 @@ export default function LiveSync({ userId }: { userId: string }) {
       supabase.realtime.setAuth(data.session.access_token);
 
       const ch = supabase.channel(`live-sync:${userId}:${++mountSeq}`);
-      for (const table of FILTERED_TABLES) {
-        ch.on(
-          "postgres_changes",
-          { event: "*", schema: "public", table, filter: `user_id=eq.${userId}` },
-          () => controller.notify(),
-        );
-      }
-      // DELETE events cannot be filtered per user (and carry only the primary key); see migration 0006.
-      // Any delete anywhere just triggers one harmless debounced refresh.
-      for (const table of FILTERED_TABLES) {
-        ch.on("postgres_changes", { event: "DELETE", schema: "public", table }, () => controller.notify());
+      const notify = () => {
+        // a hidden tab catches up through the visibility handler on return (one refresh)
+        if (document.visibilityState !== "hidden") controller.notify();
+      };
+      for (const table of TABLES) {
+        for (const event of ["INSERT", "UPDATE"] as const) {
+          ch.on("postgres_changes", { event, schema: "public", table, filter: `user_id=eq.${userId}` }, notify);
+        }
+        // DELETE can never match a column filter (default replica identity: old record is the PK only),
+        // so it is unfiltered; any delete just triggers one harmless debounced refresh. See migration 0006.
+        ch.on("postgres_changes", { event: "DELETE", schema: "public", table }, notify);
       }
       ch.subscribe((status) => {
         if (status !== "SUBSCRIBED") return;
-        if (connectedBefore) controller.request(); // re-connect: catch up on missed events
+        if (connectedBefore && document.visibilityState !== "hidden") controller.request({ coalesce: true }); // re-connect: catch up on missed events
         connectedBefore = true;
       });
       channel = ch;

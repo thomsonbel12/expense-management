@@ -26,6 +26,30 @@ describe("isBusy / shouldRefreshNow", () => {
     expect(isBusy(document)).toBe(true);
   });
 
+  it("a focused empty entry bar is free", () => {
+    document.body.innerHTML = `<input id="f" aria-label="Ghi một khoản" value="" />`;
+    document.getElementById("f")!.focus();
+    expect(isBusy(document)).toBe(false);
+  });
+
+  it("a focused entry bar with text is busy", () => {
+    document.body.innerHTML = `<input id="f" aria-label="Ghi một khoản" value="cà phê" />`;
+    document.getElementById("f")!.focus();
+    expect(isBusy(document)).toBe(true);
+  });
+
+  it.each(["radio", "checkbox", "file", "button", "submit"])("a focused %s input is free", (type) => {
+    document.body.innerHTML = `<input id="f" type="${type}" />`;
+    document.getElementById("f")!.focus();
+    expect(isBusy(document)).toBe(false);
+  });
+
+  it("a focused button is free", () => {
+    document.body.innerHTML = `<button id="f">x</button>`;
+    document.getElementById("f")!.focus();
+    expect(isBusy(document)).toBe(false);
+  });
+
   it("is busy while a contenteditable has focus", () => {
     document.body.innerHTML = `<div id="f" contenteditable="true" tabindex="0"></div>`;
     const el = document.getElementById("f")!;
@@ -128,6 +152,17 @@ describe("createSyncController", () => {
     busy = false;
     vi.advanceTimersByTime(1000);
     expect(refresh).toHaveBeenCalledTimes(3);
+  });
+
+  it("request({coalesce}) is skipped right after a refresh, but runs later", () => {
+    const c = make();
+    c.request();
+    expect(refresh).toHaveBeenCalledTimes(1);
+    c.request({ coalesce: true });
+    vi.advanceTimersByTime(10_000);
+    expect(refresh).toHaveBeenCalledTimes(1);
+    c.request({ coalesce: true });
+    expect(refresh).toHaveBeenCalledTimes(2);
   });
 
   it("dispose cancels everything", () => {

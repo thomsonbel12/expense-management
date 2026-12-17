@@ -10,15 +10,24 @@ export const HIDDEN_MIN_MS = 10_000;
  * True when a refresh now could destroy work in progress: an open modal dialog, a focused
  * text control or contenteditable, or text typed in the entry bar.
  */
+const TEXTUAL_INPUT_TYPES = new Set([
+  "text", "search", "email", "tel", "url", "password", "number",
+  "date", "datetime-local", "month", "time", "week",
+]);
+
 export function isBusy(doc: Document): boolean {
   if (doc.querySelector("dialog[open]")) return true;
-  const active = doc.activeElement as HTMLElement | null;
-  if (active && active !== doc.body) {
-    const tag = active.tagName;
-    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || active.isContentEditable) return true;
-  }
+  // the entry bar is decided by its text, not by focus: an empty focused bar loses nothing
   const entry = doc.querySelector<HTMLInputElement>(ENTRY_INPUT_SELECTOR);
-  return !!entry && entry.value.trim() !== "";
+  if (entry && entry.value.trim() !== "") return true;
+  const active = doc.activeElement as HTMLElement | null;
+  if (!active || active === doc.body || active === entry) return false;
+  const tag = active.tagName;
+  if (tag === "TEXTAREA" || tag === "SELECT" || active.isContentEditable) return true;
+  if (tag === "INPUT") {
+    return TEXTUAL_INPUT_TYPES.has(((active as HTMLInputElement).type || "text").toLowerCase());
+  }
+  return false;
 }
 
 export function shouldRefreshNow(doc: Document): boolean {
@@ -34,7 +43,8 @@ export type SyncController = {
   /** A realtime event arrived: debounce, then refresh when not busy. */
   notify(): void;
   /** Fallback (visible/online/reconnect): no debounce, same busy and throttle rules. */
-  request(): void;
+  /** `coalesce`: skip if a refresh already ran within the throttle window (e.g. visibility + resubscribe). */
+  request(opts?: { coalesce?: boolean }): void;
   dispose(): void;
 };
 
@@ -85,8 +95,9 @@ export function createSyncController(opts: {
       clearTimeout(debounceTimer);
       debounceTimer = setTimeout(attempt, debounceMs);
     },
-    request() {
+    request(o) {
       if (disposed) return;
+      if (o?.coalesce && now() - lastRefresh < throttleMs) return;
       dirty = true;
       attempt();
     },

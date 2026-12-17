@@ -56,21 +56,23 @@ test("an entry saved in tab A shows up in tab B without reloading", async ({ bro
 test("a sheet open in tab B blocks the refresh until it is closed", async ({ browser }) => {
   const tabs = await twoTabs(browser, test.info().project.use.baseURL!);
   try {
-    // B starts a new entry and stops at the confirm card
-    await tabs.b.getByLabel("Ghi một khoản").fill("xe buýt 7k");
-    await tabs.b.getByRole("button", { name: "Gửi" }).click();
-    await expect(tabs.b.getByText("Xem lại rồi lưu")).toBeVisible();
+    // B opens the manual-entry sheet with an EMPTY entry bar: only the open dialog may block
+    await tabs.b.getByRole("button", { name: "Nhập tay" }).click();
+    await expect(tabs.b.getByRole("dialog")).toBeVisible();
+    await expect(tabs.b.getByLabel("Ghi một khoản")).toHaveValue("");
 
     await addEntry(tabs.a, "phở gà 60k");
     await expect(tabs.a.getByText("Phở gà").first()).toBeVisible();
-    await tabs.b.waitForTimeout(4_000); // well past debounce + realtime latency
-    await expect(tabs.b.getByText("Phở gà")).toHaveCount(0);
-    await expect(tabs.b.getByText("Xem lại rồi lưu")).toBeVisible();
+    // the event reaches B within ~1s; for 3s the new entry must never appear behind the sheet
+    const until = Date.now() + 3_000;
+    while (Date.now() < until) {
+      expect(await tabs.b.getByText("Phở gà").count()).toBe(0);
+      await tabs.b.waitForTimeout(250);
+    }
+    await expect(tabs.b.getByRole("dialog")).toBeVisible();
 
     await tabs.b.getByRole("dialog").getByRole("button", { name: "Huỷ" }).click();
-    await expect(tabs.b.getByText("Xem lại rồi lưu")).toBeHidden();
-    await tabs.b.getByLabel("Ghi một khoản").fill(""); // nothing typed left behind
-    await tabs.b.getByLabel("Ghi một khoản").blur();
+    await expect(tabs.b.getByRole("dialog")).toBeHidden();
     await expect(tabs.b.getByText("Phở gà").first()).toBeVisible({ timeout: 8_000 });
   } finally {
     await tabs.close();

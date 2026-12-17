@@ -9,7 +9,8 @@
 --   * DELETE: Realtime cannot apply RLS to deletes, and cannot filter on columns that are not in
 --     the old record. With the default replica identity (primary key) the old record is just
 --     { id }, so a DELETE reaches every authenticated subscriber of the table but carries
---     nothing except a random uuid. We deliberately do NOT set `replica identity full`: that
+--     nothing except the primary key: a random uuid, except for profiles, whose key is the
+--     user's auth uuid (only emitted when an account is deleted and the row cascades away). We deliberately do NOT set `replica identity full`: that
 --     would put the whole deleted row (amount, note, ...) into the event, and since DELETE is
 --     not RLS-filtered any signed-in user could read other users' deleted rows by subscribing
 --     without a filter. So the client listens to DELETE unfiltered (leaks: "some row was
