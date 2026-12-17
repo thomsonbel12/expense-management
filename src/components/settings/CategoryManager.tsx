@@ -86,7 +86,7 @@ function AddSheet({ kind, onClose }: { kind: Kind; onClose: () => void }) {
     router.refresh();
   });
   return (
-    <Sheet title={kind === "expense" ? "Thêm danh mục chi" : "Thêm danh mục thu"} onClose={onClose}>
+    <Sheet title={kind === "expense" ? "Thêm danh mục chi" : "Thêm danh mục thu"} onClose={onClose} canDismiss={() => !pending}>
       <form
         noValidate
         onSubmit={(e) => {
@@ -127,7 +127,7 @@ function EditSheet({ category, onClose }: { category: SettingsCategory; onClose:
   const pending = save.pending || del.pending;
 
   return (
-    <Sheet title={category.systemKey ? "Đổi tên danh mục" : "Sửa danh mục"} onClose={onClose}>
+    <Sheet title={category.systemKey ? "Đổi tên danh mục" : "Sửa danh mục"} onClose={onClose} canDismiss={() => !pending}>
       <form
         noValidate
         onSubmit={(e) => {

@@ -93,7 +93,7 @@ export default function DataSection() {
       </p>
 
       {file && (
-        <Sheet title="Toàn bộ dữ liệu hiện tại sẽ bị thay thế" onClose={() => !restore.pending && setFile(null)}>
+        <Sheet title="Toàn bộ dữ liệu hiện tại sẽ bị thay thế" onClose={() => !restore.pending && setFile(null)} canDismiss={() => !restore.pending}>
           <p className="mt-2 text-body">
             Mọi giao dịch, khoản nợ, danh mục và khoản cố định đang có sẽ được thay bằng nội dung của file{" "}
             <span className="font-semibold break-all">{file.name}</span>. Không hoàn tác được.

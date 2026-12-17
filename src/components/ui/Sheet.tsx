@@ -7,15 +7,18 @@ import { useSheetDrag } from "./useSheetDrag";
 export default function Sheet({
   title,
   onClose,
+  canDismiss,
   children,
 }: {
   title: string;
   onClose: () => void;
+  /** false while a save is in flight: a swipe then springs back instead of closing */
+  canDismiss?: () => boolean;
   children: React.ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
-  useSheetDrag(ref, onClose);
+  useSheetDrag(ref, onClose, canDismiss);
   useEffect(() => {
     const el = ref.current;
     if (el && !el.open) el.showModal();

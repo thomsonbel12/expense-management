@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
+import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render } from "@testing-library/react";
+import { act, cleanup, render } from "@testing-library/react";
 import Sheet from "./Sheet";
 import { canStartBodyDrag, dragOffset, releaseDecision } from "./useSheetDrag";
 
@@ -46,26 +47,146 @@ describe("dragOffset", () => {
   });
 });
 
+const proto = HTMLDialogElement.prototype;
+const saved = { showModal: proto.showModal, close: proto.close };
+
+function stubDialog() {
+  proto.showModal = function (this: HTMLDialogElement) {
+    this.setAttribute("open", "");
+  };
+  proto.close = function (this: HTMLDialogElement) {
+    this.removeAttribute("open");
+  };
+}
+
 describe("page scroll lock", () => {
-  const proto = HTMLDialogElement.prototype;
-  const saved = { showModal: proto.showModal, close: proto.close };
+  const html = document.documentElement;
   beforeEach(() => {
-    proto.showModal = function (this: HTMLDialogElement) {
-      this.setAttribute("open", "");
-    };
-    proto.close = function (this: HTMLDialogElement) {
-      this.removeAttribute("open");
-    };
+    stubDialog();
     window.scrollTo = vi.fn() as unknown as typeof window.scrollTo;
+    Object.defineProperty(window, "scrollY", { value: 120, configurable: true });
   });
   afterEach(() => {
     cleanup();
     Object.assign(proto, saved);
   });
-  it("locks while open and releases on unmount, also across a strict-mode style remount", () => {
-    const { unmount } = render(<Sheet title="t" onClose={vi.fn()}>x</Sheet>);
-    expect(document.documentElement.classList.contains("sheet-open")).toBe(true);
+
+  it("pins the body at the scroll offset under StrictMode and restores it on unmount", () => {
+    const { unmount } = render(
+      <StrictMode>
+        <Sheet title="t" onClose={vi.fn()}>
+          x
+        </Sheet>
+      </StrictMode>,
+    );
+    expect(html.classList.contains("sheet-open")).toBe(true);
+    expect(document.body.style.top).toBe("-120px");
     unmount();
-    expect(document.documentElement.classList.contains("sheet-open")).toBe(false);
+    expect(html.classList.contains("sheet-open")).toBe(false);
+    expect(document.body.style.top).toBe("");
+    expect(window.scrollTo).toHaveBeenLastCalledWith(0, 120);
+  });
+
+  it("stays locked until the last of two nested sheets closes", () => {
+    const a = render(<Sheet title="a" onClose={vi.fn()}>x</Sheet>);
+    const b = render(<Sheet title="b" onClose={vi.fn()}>x</Sheet>);
+    expect(document.body.style.top).toBe("-120px");
+    b.unmount();
+    expect(html.classList.contains("sheet-open")).toBe(true);
+    expect(document.body.style.top).toBe("-120px");
+    a.unmount();
+    expect(html.classList.contains("sheet-open")).toBe(false);
+    expect(document.body.style.top).toBe("");
+  });
+});
+
+describe("swipe on a sheet whose parent refuses to close", () => {
+  beforeEach(() => {
+    stubDialog();
+    window.scrollTo = vi.fn() as unknown as typeof window.scrollTo;
+    Object.defineProperty(HTMLElement.prototype, "offsetHeight", { value: 400, configurable: true });
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    cleanup();
+    Object.assign(proto, saved);
+    // @ts-expect-error remove the stub
+    delete HTMLElement.prototype.offsetHeight;
+  });
+
+  const fire = (el: Element, type: string, y: number, t: number) => {
+    const e = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: 50, clientY: y });
+    Object.defineProperties(e, { pointerId: { value: 1 }, pointerType: { value: "touch" }, timeStamp: { value: t } });
+    act(() => {
+      el.dispatchEvent(e);
+    });
+  };
+  const swipe = (grip: Element, dy: number) => {
+    fire(grip, "pointerdown", 0, 0);
+    fire(grip, "pointermove", dy / 2, 20);
+    fire(grip, "pointermove", dy, 40);
+    fire(grip, "pointerup", dy, 40);
+  };
+
+  it("slides back to 0 when onClose does nothing, and can be dragged again", async () => {
+    const onClose = vi.fn();
+    const { container } = render(<Sheet title="t" onClose={onClose}>x</Sheet>);
+    const dialog = container.querySelector("dialog")!;
+    const grip = container.querySelector("[data-sheet-grip]")!;
+    swipe(grip, 300);
+    expect(dialog.style.transform).toBe("translateY(400px)");
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(260); // exit transition fallback, then the dismiss call
+    });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(100); // two frames, then the spring back
+    });
+    expect(dialog.style.transform).toBe("");
+    expect(dialog.style.pointerEvents).toBe("");
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300);
+    });
+    swipe(grip, 300);
+    expect(dialog.style.transform).toBe("translateY(400px)");
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(260);
+    });
+    expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
+  it("springs back without calling onClose when canDismiss is false", async () => {
+    const onClose = vi.fn();
+    const { container } = render(
+      <Sheet title="t" onClose={onClose} canDismiss={() => false}>
+        x
+      </Sheet>,
+    );
+    swipe(container.querySelector("[data-sheet-grip]")!, 380);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(400);
+    });
+    expect(onClose).not.toHaveBeenCalled();
+    expect(container.querySelector("dialog")!.style.transform).toBe("");
+  });
+
+  it("ignores a bubbled child transition but ends on its own transform transition", async () => {
+    const onClose = vi.fn();
+    const { container } = render(<Sheet title="t" onClose={onClose}>x</Sheet>);
+    const dialog = container.querySelector("dialog")!;
+    swipe(container.querySelector("[data-sheet-grip]")!, 300);
+    const ev = (target: Element, prop: string) => {
+      const e = new Event("transitionend", { bubbles: true });
+      Object.defineProperty(e, "propertyName", { value: prop });
+      act(() => {
+        target.dispatchEvent(e);
+      });
+    };
+    ev(container.querySelector("h2")!, "transform");
+    ev(dialog, "opacity");
+    expect(onClose).not.toHaveBeenCalled();
+    ev(dialog, "transform");
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

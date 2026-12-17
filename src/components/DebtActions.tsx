@@ -163,7 +163,7 @@ function PaySheet({ debtId, person, direction, today, minDate, totalOwed, onClos
     run(() => recordPayment(debtId, n, date, note.trim()));
   }
   return (
-    <Sheet title={direction === "lent" ? `${person} trả` : `Trả ${person}`} onClose={onClose}>
+    <Sheet title={direction === "lent" ? `${person} trả` : `Trả ${person}`} onClose={onClose} canDismiss={() => !pending}>
       <form onSubmit={submit} noValidate>
         <Field label="Số tiền" htmlFor={`${id}-a`} hint={`Còn nợ ${formatVnd(totalOwed)} tính đến hôm nay. Lãi được trả trước, phần còn lại trừ vào gốc.`}>
           <div className="flex items-center gap-2">
@@ -213,7 +213,7 @@ function WaiveSheet({ debtId, today, minDate, principal, interest, onClose, onDo
     <MoneyInput id={`${id}-${idSuffix}`} placeholder="0" value={v} onValueChange={(x) => { set(x); setError(null); }} className={inputCls} />
   );
   return (
-    <Sheet title="Điều chỉnh / bỏ qua" onClose={onClose}>
+    <Sheet title="Điều chỉnh / bỏ qua" onClose={onClose} canDismiss={() => !pending}>
       <p className="mt-2 text-body text-muted">Bỏ một phần lãi hoặc gốc mà không có tiền qua tay. Việc này không tạo khoản thu chi nào.</p>
       <form onSubmit={submit} noValidate>
         <Field label="Bỏ lãi" htmlFor={`${id}-i`} hint={`Tối đa ${formatVnd(interest)}`}>
@@ -260,7 +260,7 @@ function EditSheet({ debtId, person, terms, onClose, onDone }: SheetProps) {
     run(() => editDebt(debtId, { person: name.trim(), principal: n, ratePercent: r, startDate: date, note: note.trim() }));
   }
   return (
-    <Sheet title="Sửa khoản này" onClose={onClose}>
+    <Sheet title="Sửa khoản này" onClose={onClose} canDismiss={() => !pending}>
       <form onSubmit={submit} noValidate>
         <Field label="Người" htmlFor={`${id}-p`}>
           <input id={`${id}-p`} maxLength={60} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} className={inputCls} />

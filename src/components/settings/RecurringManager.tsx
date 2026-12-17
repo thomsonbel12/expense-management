@@ -157,7 +157,7 @@ function RecurringSheet({
 
   const options = categories.filter((c) => c.kind === kind);
   return (
-    <Sheet title={item ? "Sửa khoản cố định" : "Thêm khoản cố định"} onClose={onClose}>
+    <Sheet title={item ? "Sửa khoản cố định" : "Thêm khoản cố định"} onClose={onClose} canDismiss={() => !pending}>
       <form onSubmit={submit} noValidate>
         <div role="group" aria-label="Loại" className="mt-4 grid grid-cols-2 gap-2">
           {(["expense", "income"] as const).map((k) => (
