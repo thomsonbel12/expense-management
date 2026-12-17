@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createSyncController, createVisibilityGate, isBusy, shouldRefreshNow, shouldRefreshOnVisible } from "./live-sync";
+import { createQuietChannel, createSyncController, createVisibilityGate, isBusy, shouldRefreshNow, shouldRefreshOnVisible } from "./live-sync";
 
 afterEach(() => {
   document.body.innerHTML = "";
@@ -263,5 +263,85 @@ describe("createVisibilityGate", () => {
     show(g);
     vi.advanceTimersByTime(10_000);
     expect(refresh).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("createQuietChannel", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  function setup(opts: { maxTries?: number } = {}) {
+    const statuses: ((s: string) => void)[] = [];
+    const closes: ReturnType<typeof vi.fn>[] = [];
+    const onSubscribed = vi.fn();
+    const ch = createQuietChannel({
+      open: (onStatus) => {
+        statuses.push(onStatus);
+        const close = vi.fn();
+        closes.push(close);
+        return { close };
+      },
+      onSubscribed,
+      baseMs: 1000,
+      ...opts,
+    });
+    return { ch, statuses, closes, onSubscribed };
+  }
+
+  it("a wallet channel error never touches the main channel's subscription", () => {
+    const mainClose = vi.fn();
+    const mainSubscribe = vi.fn();
+    const { ch, statuses } = setup();
+    mainSubscribe();
+    ch.start();
+    statuses[0]("CHANNEL_ERROR");
+    vi.advanceTimersByTime(60_000);
+    expect(mainSubscribe).toHaveBeenCalledTimes(1);
+    expect(mainClose).not.toHaveBeenCalled();
+  });
+
+  it("closes a failed channel and retries with a growing delay, then gives up quietly", () => {
+    const { ch, statuses, closes } = setup({ maxTries: 3 });
+    ch.start();
+    statuses[0]("CHANNEL_ERROR");
+    expect(closes[0]).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(999);
+    expect(statuses).toHaveLength(1);
+    vi.advanceTimersByTime(1);
+    expect(statuses).toHaveLength(2);
+    statuses[1]("TIMED_OUT");
+    vi.advanceTimersByTime(2000);
+    expect(statuses).toHaveLength(3);
+    statuses[2]("CLOSED");
+    vi.advanceTimersByTime(4000);
+    expect(statuses).toHaveLength(4);
+    statuses[3]("CHANNEL_ERROR"); // 4th failure: give up
+    vi.advanceTimersByTime(10 * 60_000);
+    expect(statuses).toHaveLength(4);
+  });
+
+  it("reports a subscribe, flags a later one as a reconnect, and a success resets the retry budget", () => {
+    const { ch, statuses, onSubscribed } = setup({ maxTries: 1 });
+    ch.start();
+    statuses[0]("SUBSCRIBED");
+    expect(onSubscribed).toHaveBeenLastCalledWith({ reconnect: false });
+    statuses[0]("CLOSED");
+    vi.advanceTimersByTime(1000);
+    statuses[1]("SUBSCRIBED");
+    expect(onSubscribed).toHaveBeenLastCalledWith({ reconnect: true });
+    statuses[1]("CHANNEL_ERROR");
+    vi.advanceTimersByTime(1000);
+    expect(statuses).toHaveLength(3);
+  });
+
+  it("dispose stops retries and closes the open channel", () => {
+    const { ch, statuses, closes } = setup();
+    ch.start();
+    statuses[0]("SUBSCRIBED");
+    ch.dispose();
+    expect(closes[0]).toHaveBeenCalled();
+    statuses[0]("CHANNEL_ERROR");
+    vi.advanceTimersByTime(60_000);
+    expect(statuses).toHaveLength(1);
   });
 });

@@ -148,13 +148,13 @@ Giới hạn gói Free: 200 kết nối đồng thời và 2 triệu tin nhắn 
 
 Màn **Ví** (`/vi`, mở từ dòng dưới số dư ở Trang chính hoặc từ Cài đặt → Ví) ghi số dư tài khoản và các ví tiết kiệm, mỗi cái với số dư lúc tạo ví. Gửi vào tiết kiệm trừ tài khoản, rút từ tiết kiệm ("rút ruột công trình") cộng lại vào tài khoản; bảng theo tháng cho biết mỗi tháng gửi vào, rút ra và tiết kiệm ròng bao nhiêu. Số dư không được lưu mà tính lại từ số dư ban đầu + các khoản gửi/rút + thu chi trong sổ (khoản cho vay, đi vay ở Sổ nợ chưa tính vào số dư tài khoản). Mọi thứ cũ (tổng tháng, sổ nợ, thống kê, ngân sách) giữ nguyên.
 
-**Chủ app tự chạy migration `0007_wallets.sql` trên Supabase thật, TRƯỚC khi đưa bản app mới lên Vercel:**
+**Chủ app tự chạy migration `0007_wallets.sql` trên Supabase thật, TRƯỚC khi đưa bản app mới lên Vercel (hãy chạy migration xong rồi mới deploy bản mới):**
 
 1. Từ máy của bạn: `npx supabase link --project-ref <ref>` (nếu chưa), rồi `npx supabase db push`. Hoặc mở Dashboard → **SQL Editor**, dán toàn bộ nội dung `supabase/migrations/0007_wallets.sql` và bấm Run (chạy một lần là đủ, đừng chạy lại).
 2. Kiểm tra: Dashboard → Table Editor có hai bảng `wallets` và `savings_moves`; Database → Publications → `supabase_realtime` có thêm hai bảng này (để hai tab tự cập nhật).
 3. Deploy bản app mới. Không cần biến môi trường mới.
 
-Nếu lỡ deploy trước: Trang chính vẫn chạy bình thường (chỉ không có dòng Ví) và xuất dữ liệu vẫn được; màn Ví báo lỗi cho tới khi chạy migration.
+Nếu lỡ deploy trước: đồng bộ trực tiếp của các bảng cũ vẫn chạy bình thường (ví dùng kênh Realtime riêng, lỗi thì im lặng thử lại vài lần rồi thôi), Trang chính vẫn chạy bình thường (chỉ không có dòng Ví) và xuất dữ liệu vẫn được; màn Ví báo lỗi cho tới khi chạy migration.
 
 Migration cũng cập nhật hai hàm: khôi phục từ file sao lưu giữ cả ví và khoản gửi/rút (file sao lưu cũ không có ví thì ví hiện tại được giữ nguyên), và tài khoản dùng thử được xoá ví mỗi ngày cùng dữ liệu mẫu. Realtime: mục 6 nay có 8 bảng.
 

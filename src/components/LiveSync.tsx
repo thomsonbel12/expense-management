@@ -3,10 +3,13 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { createBrowserSupabase } from "@/lib/supabase/client";
-import { createSyncController, createVisibilityGate, isBusy } from "@/lib/live-sync";
+import { createQuietChannel, createSyncController, createVisibilityGate, isBusy } from "@/lib/live-sync";
 
 // every user table the app shows; each has a user_id column (profiles: user_id is its key)
-const TABLES = ["transactions", "debts", "debt_events", "categories", "recurring_items", "profiles", "wallets", "savings_moves"] as const;
+const TABLES = ["transactions", "debts", "debt_events", "categories", "recurring_items", "profiles"] as const;
+// Wallets live on their own channel: if their tables are not published yet (migration 0007 not run) only
+// that channel fails, quietly, and the main one is untouched.
+const WALLET_TABLES = ["wallets", "savings_moves"] as const;
 
 let mountSeq = 0;
 
@@ -32,6 +35,7 @@ export default function LiveSync({ userId }: { userId: string }) {
     let cancelled = false;
     let connectedBefore = false;
     let channel: ReturnType<typeof supabase.channel> | null = null;
+    let walletChannel: ReturnType<typeof createQuietChannel> | null = null;
 
     void (async () => {
       const { data } = await supabase.auth.getSession();
@@ -54,6 +58,26 @@ export default function LiveSync({ userId }: { userId: string }) {
         connectedBefore = true;
       });
       channel = ch;
+
+      let walletSeq = 0;
+      walletChannel = createQuietChannel({
+        open: (onStatus) => {
+          const wc = supabase.channel(`live-sync-wallets:${userId}:${mountSeq}:${++walletSeq}`);
+          const wnotify = () => gate.event();
+          for (const table of WALLET_TABLES) {
+            for (const event of ["INSERT", "UPDATE"] as const) {
+              wc.on("postgres_changes", { event, schema: "public", table, filter: `user_id=eq.${userId}` }, wnotify);
+            }
+            wc.on("postgres_changes", { event: "DELETE", schema: "public", table }, wnotify);
+          }
+          wc.subscribe(onStatus);
+          return { close: () => void supabase.removeChannel(wc) };
+        },
+        onSubscribed: ({ reconnect }) => {
+          if (reconnect) gate.reconnect();
+        },
+      });
+      walletChannel.start();
     })();
 
     // follow token refreshes so the socket keeps authorising as this user
@@ -72,6 +96,7 @@ export default function LiveSync({ userId }: { userId: string }) {
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("online", onOnline);
       sub.subscription.unsubscribe();
+      walletChannel?.dispose();
       if (channel) void supabase.removeChannel(channel);
     };
   }, [userId, router]);

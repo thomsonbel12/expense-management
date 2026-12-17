@@ -151,3 +151,64 @@ export function createVisibilityGate(opts: {
     },
   };
 }
+
+export type ChannelHandle = { close: () => void };
+
+/**
+ * A side channel that may fail without anyone noticing: opened through `open`, and when it errors,
+ * times out or closes on its own it is closed and tried again with a growing delay, giving up
+ * quietly after `maxTries` failed attempts. A success resets the count. Nothing here reports an error
+ * or touches any other channel (used for the wallet tables, which may not be published yet).
+ */
+export function createQuietChannel(opts: {
+  open: (onStatus: (status: string) => void) => ChannelHandle;
+  onSubscribed?: (info: { reconnect: boolean }) => void;
+  maxTries?: number;
+  baseMs?: number;
+}) {
+  const maxTries = opts.maxTries ?? 3;
+  const baseMs = opts.baseMs ?? 5000;
+  let failures = 0;
+  let everSubscribed = false;
+  let disposed = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let current: ChannelHandle | null = null;
+
+  function start() {
+    if (disposed) return;
+    let dead = false;
+    const handle = opts.open((status) => {
+      if (dead || disposed) return;
+      if (status === "SUBSCRIBED") {
+        failures = 0;
+        const reconnect = everSubscribed;
+        everSubscribed = true;
+        opts.onSubscribed?.({ reconnect });
+      } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+        dead = true;
+        try {
+          handle?.close();
+        } catch {
+          // already gone
+        }
+        current = null;
+        if (++failures > maxTries) return; // give up, silently
+        timer = setTimeout(start, baseMs * 2 ** (failures - 1));
+      }
+    });
+    current = handle;
+  }
+
+  return {
+    start,
+    dispose() {
+      disposed = true;
+      clearTimeout(timer);
+      try {
+        current?.close();
+      } catch {
+        // already gone
+      }
+    },
+  };
+}

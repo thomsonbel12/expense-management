@@ -109,3 +109,23 @@ test("the shared demo account does not open a realtime socket", async ({ page })
   await page.waitForTimeout(3_000);
   expect(sockets.filter((u) => u.includes("/realtime/v1/"))).toEqual([]);
 });
+
+test("wallets sync on their own channel, separate from the main one", async ({ browser }) => {
+  const ctx = await browser.newContext({ baseURL: test.info().project.use.baseURL!, locale: "vi-VN", viewport: { width: 390, height: 844 } });
+  const page = await ctx.newPage();
+  const topics = new Set<string>();
+  page.on("websocket", (ws) =>
+    ws.on("framesent", (f) => {
+      const m = String(f.payload).match(/realtime:(live-sync[^"]*)/);
+      if (m) topics.add(m[1].replace(/:\d+(:\d+)?$/, ""));
+    }),
+  );
+  try {
+    await login(page);
+    await expect.poll(() => topics.size, { timeout: 8_000 }).toBe(2);
+    expect([...topics].some((t) => t.startsWith("live-sync-wallets:"))).toBe(true);
+    expect([...topics].some((t) => t.startsWith("live-sync:"))).toBe(true);
+  } finally {
+    await ctx.close();
+  }
+});
