@@ -263,7 +263,7 @@ body {
       inset -10px -14px 18px -12px var(--glass-glow);
   }
   /* solid fills (buttons, chips, inputs) need no halo */
-  :is(.bg-tim, .bg-ink, .bg-ra-warn, .bg-tim-soft, .bg-field, .bg-card, .bg-accent) {
+  :is(.bg-tim, .bg-ink, .bg-ra-warn, .bg-tim-soft, .bg-field, .bg-card) {
     text-shadow: none;
   }
   /* floating surfaces and sheets sit over list text: more blur so that text turns to haze */
@@ -436,28 +436,30 @@ html.sheet-open body {
   background: linear-gradient(to bottom, var(--hero-scrim) 0, var(--hero-scrim) 250px, transparent 100%);
 }
 
+/* accent fill: text on it is on-tim (contrast.test.ts checks both stops and the middle).
+   Utilities, so variants work (peer-checked:accent-fill). */
+@utility accent-fill {
+  background-color: var(--accent-a);
+  background-image: linear-gradient(135deg, var(--accent-a) 0%, var(--accent-b) 100%);
+  text-shadow: none;
+}
+@utility accent-glow {
+  box-shadow:
+    0 8px 22px -6px var(--accent-glow),
+    inset 0 1px 0 var(--accent-rim);
+}
+/* accent drawn as a line or bar on glass (no text on it) */
+@utility accent-line {
+  background-color: var(--accent-line-a);
+  background-image: linear-gradient(90deg, var(--accent-line-a) 0%, var(--accent-line-b) 100%);
+}
+
 /* ---------------------------------------------------------------------------------------------
    Modern layer (DESIGN.md "Accent, type and motion"): the accent gradient, display numbers,
    tiles, skeletons and the few motion moments. Tokens only; every animation has a reduced-motion
    fallback (the global rule above shortens them, the ones that move things are switched off below).
    --------------------------------------------------------------------------------------------- */
 @layer components {
-  /* accent fill: text on it is on-tim (contrast.test.ts checks both stops and the middle) */
-  .bg-accent {
-    background-color: var(--accent-a);
-    background-image: linear-gradient(135deg, var(--accent-a) 0%, var(--accent-b) 100%);
-  }
-  .accent-glow {
-    box-shadow:
-      0 8px 22px -6px var(--accent-glow),
-      inset 0 1px 0 var(--accent-rim);
-  }
-  /* accent drawn as a line or bar on glass (no text on it) */
-  .bg-accent-line {
-    background-color: var(--accent-line-a);
-    background-image: linear-gradient(90deg, var(--accent-line-a) 0%, var(--accent-line-b) 100%);
-  }
-
   /* big money: tabular, lining figures, tight tracking */
   .num {
     font-variant-numeric: tabular-nums lining-nums;

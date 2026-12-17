@@ -53,6 +53,11 @@ export function formatVnd(amount: number): string {
   return `${sign}${digits.replace(/\B(?=(\d{3})+(?!\d))/g, ".")}đ`;
 }
 
+/** A balance with a true minus when negative (`−6.525.000đ`) and no sign otherwise. */
+export function formatSignedVnd(amount: number): string {
+  return `${amount < 0 ? "−" : ""}${formatVnd(Math.abs(Math.round(amount)))}`;
+}
+
 /** Compact amount for tight spots: `1,54tr`, `78,7k`, `85k`, `500đ` (comma decimal, zeros trimmed). */
 export function formatVndShort(amount: number): string {
   const sign = amount < 0 ? "-" : "";

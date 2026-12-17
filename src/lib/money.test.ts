@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { parseVndAmount, extractAmount, formatVnd, formatVndShort, formatAmountInput, caretAfterDigits } from "./money";
+import { parseVndAmount, extractAmount, formatVnd, formatVndShort, formatSignedVnd, formatAmountInput, caretAfterDigits } from "./money";
 
 describe("parseVndAmount", () => {
   it.each([
@@ -55,5 +55,13 @@ describe("formatAmountInput", () => {
     expect(caretAfterDigits("1.000.000", 4)).toBe(5);
     expect(caretAfterDigits("1.000", 0)).toBe(0);
     expect(caretAfterDigits("10.000", 5)).toBe(6);
+  });
+});
+
+describe("formatSignedVnd", () => {
+  it("uses a true minus for a negative balance and no sign otherwise", () => {
+    expect(formatSignedVnd(-6525000)).toBe("−6.525.000đ");
+    expect(formatSignedVnd(5475000)).toBe("5.475.000đ");
+    expect(formatSignedVnd(0)).toBe("0đ");
   });
 });
