@@ -12,14 +12,14 @@ export default function Loading() {
           <SkeletonCard />
           <SkeletonCard />
         </div>
-        <div className="glass-list space-y-5 rounded-panel px-4 py-5">
-          <Bone className="h-6 w-40" />
+        <div className="glass-list space-y-5 rounded-panel px-5 py-5">
+          <Bone className="h-5 w-32" />
           {Array.from({ length: 4 }, (_, i) => (
             <div key={i} className="flex items-center gap-3">
               <Bone className="size-10 shrink-0 rounded-tile" />
               <span className="flex-1 space-y-2.5">
                 <Bone className="h-4 w-1/2" />
-                <Bone className="h-2.5 w-full rounded-full" />
+                <Bone className="h-1.5 w-full rounded-full" />
               </span>
             </div>
           ))}

@@ -6,13 +6,10 @@ export default function Loading() {
     <SkeletonScreen>
       <SkeletonTitle />
       {Array.from({ length: 3 }, (_, i) => (
-        <div key={i} className="glass-list mx-4 mt-4 rounded-panel p-4">
-          <div className="flex items-center gap-3">
-            <Bone className="size-9 rounded-tile" />
-            <Bone className="h-6 w-36" />
-          </div>
+        <div key={i} className="glass-list mx-4 mt-4 rounded-panel p-5">
+          <Bone className="h-5 w-36" />
           <Bone className="mt-3 h-4 w-4/5" />
-          <Bone className="mt-4 h-11 w-full rounded-full" />
+          <Bone className="mt-4 h-11 w-full rounded-control" />
         </div>
       ))}
     </SkeletonScreen>

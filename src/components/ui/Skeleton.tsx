@@ -10,7 +10,7 @@ export function Bone({ className = "" }: { className?: string }) {
 export function SkeletonTitle({ wide = false }: { wide?: boolean }) {
   return (
     <div className="px-6 pb-4 pt-[calc(1.5rem+env(safe-area-inset-top))]">
-      <Bone className={`h-9 rounded-xl ${wide ? "w-56" : "w-36"}`} />
+      <Bone className={`h-8 ${wide ? "w-52" : "w-32"}`} />
     </div>
   );
 }
@@ -19,7 +19,7 @@ export function SkeletonTitle({ wide = false }: { wide?: boolean }) {
 export function SkeletonRows({ rows = 5, className = "" }: { rows?: number; className?: string }) {
   return (
     <div className={`glass-list mx-4 rounded-panel px-4 py-3 ${className}`}>
-      <Bone className="mb-3 h-6 w-24 rounded-full" />
+      <Bone className="mb-2 h-7 w-20 rounded-full" />
       {Array.from({ length: rows }, (_, i) => (
         <div key={i} className="flex min-h-16 items-center gap-3">
           <Bone className="size-10 shrink-0 rounded-tile" />
@@ -37,10 +37,10 @@ export function SkeletonRows({ rows = 5, className = "" }: { rows?: number; clas
 /** One glass-list card holding a few bars of text. */
 export function SkeletonCard({ className = "", lines = 2 }: { className?: string; lines?: number }) {
   return (
-    <div className={`glass-list rounded-card px-4 py-4 ${className}`}>
-      <Bone className="h-4 w-1/3" />
+    <div className={`glass-list rounded-panel px-5 py-4 ${className}`}>
+      <Bone className="h-3.5 w-1/3" />
       {Array.from({ length: lines - 1 }, (_, i) => (
-        <Bone key={i} className="mt-3 h-7 w-1/2" />
+        <Bone key={i} className="mt-3 h-6 w-1/2" />
       ))}
     </div>
   );
