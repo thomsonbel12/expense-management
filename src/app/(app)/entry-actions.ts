@@ -25,7 +25,7 @@ import {
   type OpenDebt,
   type TxnDraft,
 } from "@/lib/entries/commit";
-import { paidPurchaseMessage, purchaseEditBlocked } from "@/lib/cards";
+import { paidPurchaseMessage, purchaseEdit, purchaseEditBlocked, type PurchaseLink } from "@/lib/cards";
 import { loadCards } from "@/lib/cards-data";
 
 type Db = SupabaseClient<Database>;
@@ -211,19 +211,20 @@ export async function commitEntry(
   return { ok: true, savedIds: data ?? [] };
 }
 
-type PurchaseLink = { debtId: string; cardId: string; cardName: string; events: number };
-
-/** The card debt this expense opened, if it was bought by card. */
-async function purchaseLink(supabase: Db, txnId: string): Promise<PurchaseLink | null> {
+/**
+ * The card debt this expense opened, if it was bought by card. Its card is null once the card was
+ * deleted (it was paid off); the debt's person still carries the card's name.
+ */
+async function purchaseLink(supabase: Db, txnId: string): Promise<(PurchaseLink & { debtId: string }) | null> {
   const { data, error } = await supabase
     .from("debts")
-    .select("id, card_id, debt_events (id), cards (name)")
+    .select("id, person, card_id, debt_events (id), cards (name)")
     .eq("purchase_transaction_id", txnId)
     .maybeSingle();
   if (error) throw new Error(`purchase link: ${error.message}`);
   if (!data) return null;
   const card = Array.isArray(data.cards) ? data.cards[0] : data.cards;
-  return { debtId: data.id, cardId: data.card_id ?? "", cardName: card?.name ?? "", events: data.debt_events.length };
+  return { debtId: data.id, cardId: data.card_id, cardName: card?.name ?? data.person, events: data.debt_events.length };
 }
 
 const UpdateDraftSchema = TxnDraftSchema.extend({ cardId: z.uuid().nullable().optional() });
@@ -250,10 +251,9 @@ export async function updateTransaction(id: string, draft: TxnDraft & { cardId?:
     if (readError) throw new Error(readError.message);
     if (!current || current.source === "debt") return { ok: false, error: "Không sửa được khoản này" };
 
-    const oldCard = link?.cardId ?? null;
-    const newCard = d.kind === "income" ? null : d.cardId === undefined ? oldCard : d.cardId;
-    const change = { amount: current.amount !== d.amount, date: current.occurred_on !== d.date, card: newCard !== oldCard };
-    if (link && purchaseEditBlocked(link.events, change)) return { ok: false, error: paidPurchaseMessage(link.cardName) };
+    const edit = purchaseEdit(link, { amount: current.amount, date: current.occurred_on }, d);
+    if (!edit.ok) return { ok: false, error: edit.error };
+    const { newCard, change } = edit;
 
     let newCardName = "";
     if (newCard !== null && change.card) {

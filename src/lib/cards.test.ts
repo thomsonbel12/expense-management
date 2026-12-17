@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cardPhrase, cardSummaries, dueReminders, nextDueDate, purchaseEditBlocked, type Card, type CardSummary } from "./cards";
+import { cardPhrase, cardSummaries, purchaseEdit, dueReminders, nextDueDate, purchaseEditBlocked, type Card, type CardSummary } from "./cards";
 import type { StoredDebt } from "./debt/loadDebts";
 
 describe("nextDueDate", () => {
@@ -112,5 +112,30 @@ describe("cardPhrase", () => {
     expect(cardPhrase("HSBC")).toBe("thẻ HSBC");
     expect(cardPhrase(" Thẻ tín dụng ")).toBe("Thẻ tín dụng");
     expect(cardPhrase("Thẻtín")).toBe("thẻ Thẻtín");
+  });
+});
+
+describe("purchaseEdit", () => {
+  const current = { amount: 500_000, date: "2026-12-10" };
+  it("after Xoá thẻ, a paid purchase (no card left) still takes a note-only edit", () => {
+    const link = { cardId: null, cardName: "SPaylater", events: 1 };
+    expect(purchaseEdit(link, current, { kind: "expense", amount: 500_000, date: "2026-12-10" })).toEqual({ ok: true, newCard: null, change: { amount: false, date: false, card: false } });
+  });
+  it("refuses an amount change on it, naming the card it was bought with", () => {
+    const link = { cardId: null, cardName: "SPaylater", events: 1 };
+    expect(purchaseEdit(link, current, { kind: "expense", amount: 600_000, date: "2026-12-10" })).toEqual({
+      ok: false,
+      error: "Món này đã trả một phần qua thẻ SPaylater. Xoá lần trả trong thẻ trước.",
+    });
+  });
+  it("moves an unpaid purchase to another card, or back to Tài khoản (null), or drops it for income", () => {
+    const link = { cardId: "a", cardName: "HSBC", events: 0 };
+    expect(purchaseEdit(link, current, { kind: "expense", amount: 500_000, date: "2026-12-10", cardId: "b" })).toMatchObject({ ok: true, newCard: "b", change: { card: true } });
+    expect(purchaseEdit(link, current, { kind: "expense", amount: 500_000, date: "2026-12-10", cardId: null })).toMatchObject({ ok: true, newCard: null, change: { card: true } });
+    expect(purchaseEdit(link, current, { kind: "income", amount: 500_000, date: "2026-12-10" })).toMatchObject({ ok: true, newCard: null, change: { card: true } });
+    expect(purchaseEdit(link, current, { kind: "expense", amount: 500_000, date: "2026-12-10" })).toMatchObject({ ok: true, newCard: "a", change: { card: false } });
+  });
+  it("puts a plain expense on a card", () => {
+    expect(purchaseEdit(null, current, { kind: "expense", amount: 500_000, date: "2026-12-10", cardId: "a" })).toMatchObject({ ok: true, newCard: "a", change: { card: true } });
   });
 });

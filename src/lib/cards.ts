@@ -81,3 +81,22 @@ export function cardPhrase(name: string): string {
 export function paidPurchaseMessage(cardName: string): string {
   return `Món này đã trả một phần qua thẻ ${cardName.trim()}. Xoá lần trả trong thẻ trước.`;
 }
+
+/** The card debt an expense opened: its card (null once the card was deleted) and how many events it has. */
+export type PurchaseLink = { cardId: string | null; cardName: string; events: number };
+
+/**
+ * What an edit does to a card purchase: refused (paid on, and amount, date or card would change), or
+ * the card it ends on (`cardId` undefined keeps it, null is Tài khoản; income never stays on a card).
+ */
+export function purchaseEdit(
+  link: PurchaseLink | null,
+  current: { amount: number; date: string },
+  draft: { kind: "expense" | "income"; amount: number; date: string; cardId?: string | null },
+): { ok: true; newCard: string | null; change: { amount: boolean; date: boolean; card: boolean } } | { ok: false; error: string } {
+  const oldCard = link?.cardId ?? null;
+  const newCard = draft.kind === "income" ? null : draft.cardId === undefined ? oldCard : draft.cardId;
+  const change = { amount: current.amount !== draft.amount, date: current.date !== draft.date, card: newCard !== oldCard };
+  if (link && purchaseEditBlocked(link.events, change)) return { ok: false, error: paidPurchaseMessage(link.cardName) };
+  return { ok: true, newCard, change };
+}
