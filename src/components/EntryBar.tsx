@@ -123,28 +123,31 @@ export default function EntryBar({
       <div className="fixed inset-x-3 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-30 mx-auto max-w-[456px]">
         <p
           aria-live="polite"
-          className={`mx-2 mb-2 w-fit rounded-full bg-ink px-4 py-2 text-body font-medium text-on-ink shadow-lg transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] ${status ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-2 opacity-0"}`}
+          className={`mx-2 mb-2 w-fit rounded-full bg-ink px-4 py-2 text-body font-medium text-on-ink transition-opacity duration-200 ${status ? "opacity-100" : "pointer-events-none opacity-0"}`}
         >
           {status?.text}
         </p>
         <form
           onSubmit={submitText}
           aria-busy={busy}
-          className="glass-strong glass-refract flex items-center gap-1.5 rounded-full py-1.5 pl-4 pr-1.5"
+          className="glass-strong glass-refract flex items-center gap-1.5 rounded-full p-1.5"
         >
-          <Sparkles aria-hidden size={18} strokeWidth={1.75} className="shrink-0 text-tim-text" />
-          <input
-            ref={inputRef}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            disabled={busy}
-            aria-label="Ghi một khoản"
-            placeholder='gõ: "trà sữa 35k"...'
-            enterKeyHint="send"
-            autoComplete="off"
-            maxLength={500}
-            className="min-h-11 min-w-0 flex-1 rounded-full bg-transparent px-0.5 text-body text-ink placeholder:text-muted disabled:opacity-60"
-          />
+          {/* one field pill: the icon sits inside it, and focus is one soft ring around the whole pill */}
+          <label className="field-focus flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-full border border-line/60 bg-field pl-3.5 pr-3 transition-shadow">
+            <Sparkles aria-hidden size={16} strokeWidth={1.75} className="shrink-0 text-muted" />
+            <input
+              ref={inputRef}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              disabled={busy}
+              aria-label="Ghi một khoản"
+              placeholder="Gõ “trà sữa 35k”"
+              enterKeyHint="send"
+              autoComplete="off"
+              maxLength={500}
+              className="min-h-11 min-w-0 flex-1 bg-transparent text-body text-ink placeholder:text-muted focus-visible:outline-none disabled:opacity-60"
+            />
+          </label>
           {busy ? (
             <span className="flex size-11 shrink-0 items-center justify-center text-tim-text" role="status" aria-label="Đang đọc">
               <LoaderCircle aria-hidden size={22} className="animate-spin motion-reduce:animate-none" />
@@ -153,7 +156,7 @@ export default function EntryBar({
             <button
               type="submit"
               aria-label="Gửi"
-              className="press accent-fill accent-glow flex size-11 shrink-0 items-center justify-center rounded-full text-on-tim hover:brightness-110"
+              className="press flex size-11 shrink-0 items-center justify-center rounded-full bg-tim text-on-tim hover:bg-tim/90"
             >
               <SendHorizontal aria-hidden size={20} />
             </button>
@@ -162,7 +165,7 @@ export default function EntryBar({
               type="button"
               aria-label="Chụp hoá đơn"
               onClick={() => fileRef.current?.click()}
-              className="press accent-fill accent-glow flex size-11 shrink-0 items-center justify-center rounded-full text-on-tim hover:brightness-110"
+              className="press flex size-11 shrink-0 items-center justify-center rounded-full bg-tim text-on-tim hover:bg-tim/90"
             >
               <Camera aria-hidden size={20} strokeWidth={1.75} />
             </button>
@@ -171,7 +174,7 @@ export default function EntryBar({
             type="button"
             disabled={busy}
             onClick={() => open({ mode: "create", entry: null, typed: text.trim() || undefined, source: "manual" })}
-            className="press min-h-11 shrink-0 rounded-full px-3 text-body font-semibold text-tim-text hover:bg-tim-soft disabled:opacity-60"
+            className="press min-h-11 shrink-0 rounded-full px-3 text-body font-medium text-ink hover:bg-tim-soft disabled:opacity-60"
           >
             Nhập tay
           </button>

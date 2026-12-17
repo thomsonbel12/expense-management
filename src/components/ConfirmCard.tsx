@@ -265,7 +265,7 @@ export default function ConfirmCard({
   }
 
   const fieldBox = (field: Field) =>
-    `rounded-control border bg-field has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-tim-text ${uncertain.has(field) ? "border-2 border-t-10k" : "border-line"}`;
+    `field-focus rounded-control border bg-field ${uncertain.has(field) ? "border-2 border-t-10k" : "border-line"}`;
   const label = (field: Field, text: string, htmlFor?: string) => (
     <div className="mb-1.5 flex items-center justify-between gap-2">
       <label htmlFor={htmlFor} className="text-caption font-medium text-muted">
@@ -331,7 +331,7 @@ export default function ConfirmCard({
                   onChange={() => set("mode", m.value)}
                   className="peer sr-only"
                 />
-                <span className="inline-flex min-h-11 items-center rounded-full border border-line bg-field px-4 text-body font-medium text-ink peer-checked:border-tim-text peer-checked:bg-tim-soft peer-checked:text-tim-text peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-tim-text">
+                <span className="inline-flex min-h-11 items-center rounded-full border border-line bg-field px-4 text-body font-medium text-ink peer-checked:border-transparent peer-checked:bg-tim-soft peer-checked:text-tim-text peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-tim-text">
                   {m.label}
                 </span>
               </label>
@@ -351,7 +351,7 @@ export default function ConfirmCard({
                 const n = parseVndAmount(form.amount);
                 if (n !== null) set("amount", amountText(n));
               }}
-              className={`${input} min-h-14 text-screen font-bold tabular-nums tracking-[-0.01em]`}
+              className={`${input} min-h-14 text-screen font-semibold tabular-nums`}
             />
             <span aria-hidden className="text-section font-semibold text-muted">
               đ
@@ -366,7 +366,7 @@ export default function ConfirmCard({
               {selectedCat ? (
                 <CategoryIcon systemKey={selectedCat.systemKey} name={selectedCat.name} />
               ) : (
-                <span aria-hidden className="size-10 shrink-0 rounded-full border border-dashed border-line" />
+                <span aria-hidden className="size-10 shrink-0 rounded-tile bg-line/60" />
               )}
               <select
                 id={`${id}-cat`}

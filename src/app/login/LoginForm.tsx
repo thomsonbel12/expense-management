@@ -5,7 +5,7 @@ import Button from "@/components/ui/Button";
 import { signIn, type LoginState } from "./actions";
 
 const field =
-  "min-h-12 w-full rounded-control border border-line bg-field px-4 text-body text-ink transition-colors";
+  "min-h-12 w-full rounded-control border border-line bg-field px-4 text-body text-ink field-focus";
 
 export default function LoginForm() {
   const [state, action, pending] = useActionState<LoginState, FormData>(signIn, {});

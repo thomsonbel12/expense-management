@@ -26,7 +26,7 @@ type SheetKind = "pay" | "waive" | "edit" | null;
 const NETWORK_ERROR = "Chưa kết nối được, bạn kiểm tra mạng rồi thử lại nhé";
 
 const inputCls =
-  "min-h-11 w-full rounded-control border border-line bg-field px-3 text-body text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tim-text tabular-nums";
+  "min-h-11 w-full rounded-control border border-line bg-field px-3 text-body text-ink placeholder:text-muted field-focus tabular-nums";
 
 function Field({ label, htmlFor, hint, children }: { label: string; htmlFor: string; hint?: string; children: React.ReactNode }) {
   return (
@@ -105,7 +105,7 @@ export default function DebtActions(p: DebtActionsProps) {
           </Button>
         </div>
       )}
-      <div className="glass-list flex flex-wrap gap-x-2 rounded-card p-1">
+      <div className="glass-list flex flex-wrap gap-x-2 rounded-panel p-1">
         {p.hasEvents ? (
           <button
             type="button"

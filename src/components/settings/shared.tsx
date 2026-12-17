@@ -6,7 +6,7 @@ import type { SettingsResult } from "@/app/(app)/cai-dat/actions";
 export const NETWORK_ERROR = "Chưa kết nối được, bạn kiểm tra mạng rồi thử lại nhé";
 
 export const inputCls =
-  "min-h-11 w-full rounded-control border border-line bg-field px-3 text-body text-ink placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tim-text";
+  "min-h-11 w-full rounded-control border border-line bg-field px-3 text-body text-ink placeholder:text-muted field-focus";
 
 /** Runs a server action; a thrown error (network, server crash) becomes an inline message. */
 export function useSettingsAction(onDone?: () => void) {
