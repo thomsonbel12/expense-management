@@ -16,7 +16,7 @@ export default async function LoginPage({
         <header className="px-6 pb-6 pt-[calc(3rem+env(safe-area-inset-top))]">
           <div
             aria-hidden
-            className="flex size-14 items-center justify-center rounded-card bg-tim text-screen font-bold text-on-tim"
+            className="accent-fill accent-glow flex size-14 items-center justify-center rounded-card text-screen font-bold text-on-tim"
           >
             đ
           </div>

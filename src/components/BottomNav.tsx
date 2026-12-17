@@ -45,7 +45,7 @@ export default function BottomNav() {
           done.current?.();
           done.current = resolve;
           // never hold the screen frozen for long if the route is slow to commit
-          setTimeout(resolve, 1200);
+          setTimeout(resolve, 600);
           router.push(href);
         }),
     );
@@ -73,7 +73,7 @@ export default function BottomNav() {
                 href={href}
                 onClick={(e) => go(e, href)}
                 aria-current={active ? "page" : undefined}
-                className={`flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-full px-0.5 py-1 text-[0.6875rem] leading-4 tracking-[-0.01em] transition-[color,transform] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] active:scale-[0.92] motion-reduce:active:scale-100 ${
+                className={`flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-full px-0 py-1 text-[0.6875rem] leading-4 tracking-[-0.02em] transition-[color,transform] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] active:scale-[0.92] motion-reduce:active:scale-100 ${
                   active ? "font-semibold text-on-tim [text-shadow:none]" : "font-medium text-muted hover:text-ink"
                 }`}
               >
