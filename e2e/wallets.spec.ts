@@ -140,8 +140,15 @@ test("create wallets, deposit, withdraw, the monthly table follows, overdraw is 
 
   // Trang chính: the row, and the month figures are the ones from before (savings moves are not income or expense)
   await page.goto("/");
-  await expect(page.getByTestId("wallet-row")).toContainText("10,38tr");
-  await expect(page.getByTestId("wallet-row")).toContainText("32tr");
+  await expect(page.getByTestId("wallet-row")).toContainText("10.375.000đ");
+  await expect(page.getByTestId("wallet-row")).toContainText("32.000.000đ");
+  // the eye hides both figures, and the choice survives a reload (cookie read on the server)
+  await page.getByRole("button", { name: "Ẩn số dư" }).click();
+  await expect(page.getByTestId("wallet-row")).not.toContainText("10.375.000đ");
+  await page.reload();
+  await expect(page.getByTestId("wallet-row")).not.toContainText("32.000.000đ");
+  await page.getByRole("button", { name: "Hiện số dư" }).click();
+  await expect(page.getByTestId("wallet-row")).toContainText("32.000.000đ");
   const hero = page.locator("section[aria-labelledby=hero-label]");
   await expect(hero).toContainText("−25k");
   await expect(hero.locator("dl > div").nth(0)).toContainText("0đ");

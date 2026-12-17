@@ -210,3 +210,11 @@ export function moveProblem(wallet: Wallet, others: SavingsMove[], move: Omit<Sa
 export function shortDong(n: number): string {
   return n < 0 ? `−${formatVndShort(-n)}` : formatVndShort(n);
 }
+
+/** Every digit, dot-grouped, with a true minus when negative (`−1.500.000đ`). */
+export function fullDong(n: number): string {
+  return n < 0 ? `−${formatVnd(-n)}` : formatVnd(n);
+}
+
+/** Cookie set by the eye on the Ví row; the server reads it so a hidden balance never flashes on load. */
+export const HIDE_BALANCE_COOKIE = "vi_hide_balance";

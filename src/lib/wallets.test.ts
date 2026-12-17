@@ -13,6 +13,7 @@ import {
   savingsTotal,
   savingsYear,
   shortDong,
+  fullDong,
   viDate,
   type Flow,
   type SavingsMove,
@@ -282,5 +283,13 @@ describe("shortDong", () => {
     expect(shortDong(0)).toBe("0đ");
     expect(shortDong(-1_500_000)).toBe("−1,5tr");
     expect(shortDong(-500)).toBe("−500đ");
+  });
+});
+
+describe("fullDong", () => {
+  it("writes every digit with dots and a true minus", () => {
+    expect(fullDong(12_400_000)).toBe("12.400.000đ");
+    expect(fullDong(0)).toBe("0đ");
+    expect(fullDong(-1_500_000)).toBe("−1.500.000đ");
   });
 });

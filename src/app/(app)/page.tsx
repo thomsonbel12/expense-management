@@ -13,7 +13,8 @@ import { cumulativeExpense, sameDayIn, shiftMonth, spendDelta } from "@/lib/stat
 import { monthSummary, type Txn } from "@/lib/summary";
 import { readAll } from "@/lib/db/read-all";
 import { createServerSupabase } from "@/lib/supabase/server";
-import { accountBalance, savingsTotal } from "@/lib/wallets";
+import { cookies } from "next/headers";
+import { accountBalance, HIDE_BALANCE_COOKIE, savingsTotal } from "@/lib/wallets";
 import { loadAccountFlows, loadWallets } from "@/lib/wallets-data";
 
 /**
@@ -146,7 +147,7 @@ export default async function Page() {
           budget: profile.data?.monthly_budget ?? null,
         }}
       />
-      {wallets && <WalletRow account={wallets.account} savings={wallets.savings} />}
+      {wallets && <WalletRow account={wallets.account} savings={wallets.savings} initialHidden={(await cookies()).get(HIDE_BALANCE_COOKIE)?.value === "1"} />}
       <RecurringBanner
         items={due.map((i) => ({
           id: i.id,
