@@ -105,7 +105,7 @@ export default function DebtActions(p: DebtActionsProps) {
           </Button>
         </div>
       )}
-      <div className="glass-list flex flex-wrap gap-x-2 rounded-[20px] p-1">
+      <div className="glass-list flex flex-wrap gap-x-2 rounded-card p-1">
         {p.hasEvents ? (
           <button
             type="button"

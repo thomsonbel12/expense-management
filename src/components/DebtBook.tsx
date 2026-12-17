@@ -1,8 +1,9 @@
 "use client";
+import EmptyState from "@/components/ui/EmptyState";
 
 import Link from "next/link";
 import { useId, useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, ChevronDown, ChevronRight } from "lucide-react";
 import Money from "@/components/ui/Money";
 import type { BookRow } from "@/lib/debt/book";
 import { formatVndShort } from "@/lib/money";
@@ -34,16 +35,27 @@ function Rows({ rows, closed = false, panel = true }: { rows: BookRow[]; closed?
   return (
     <ul className={panel ? "glass-list mx-4 overflow-hidden rounded-panel" : "overflow-hidden"}>
       {rows.map((r) => (
-        <li key={r.id} className="border-b border-line last:border-b-0">
+        <li
+          key={r.id}
+          className="relative after:absolute after:bottom-0 after:left-[4.25rem] after:right-4 after:h-px after:bg-line last:after:hidden"
+        >
           <Link
             href={`/so-no/${r.id}`}
-            className="flex min-h-14 items-center gap-3 px-4 py-2.5 hover:bg-tim-soft focus-visible:-outline-offset-2"
+            className="press press-soft flex min-h-16 items-center gap-3 px-4 py-2.5 hover:bg-tim-soft focus-visible:-outline-offset-2"
           >
+            <span
+              aria-hidden
+              style={{ "--tint": closed ? "var(--t-ink)" : "var(--no)" } as React.CSSProperties}
+              className="tile grid size-10 shrink-0 place-items-center rounded-full text-body font-semibold"
+            >
+              <span className="text-ink">{r.person.trim().charAt(0).toLocaleUpperCase("vi") || "?"}</span>
+            </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-row font-medium text-ink">{r.person}</span>
               <span className="block text-caption text-muted">{closed ? "đã xong" : facts(r)}</span>
             </span>
             {!closed && <Money amount={r.totalOwed} kind="debt" />}
+            <ChevronRight aria-hidden size={18} className="-mr-1 shrink-0 text-muted" />
           </Link>
         </li>
       ))}
@@ -63,7 +75,13 @@ export default function DebtBook({ data }: { data: BookData }) {
 
   return (
     <>
-      <div role="tablist" aria-label="Loại khoản nợ" className="glass-list mx-4 mt-5 flex rounded-[20px] p-1">
+      {/* both totals first, as two tiles */}
+      <dl className="mx-4 grid grid-cols-2 gap-3">
+        <Total label="Họ nợ mình" amount={data.totalOwedToMe} icon={<ArrowDownLeft size={16} strokeWidth={2.25} />} />
+        <Total label="Mình nợ họ" amount={data.totalIOwe} icon={<ArrowUpRight size={16} strokeWidth={2.25} />} />
+      </dl>
+
+      <div role="tablist" aria-label="Loại khoản nợ" className="glass-list mx-4 mt-4 flex rounded-full p-1">
         {TABS.map((t) => (
           <button
             key={t.value}
@@ -73,10 +91,10 @@ export default function DebtBook({ data }: { data: BookData }) {
             aria-selected={tab === t.value}
             aria-controls={`${id}-panel`}
             onClick={() => setTab(t.value)}
-            className={`min-h-11 flex-1 rounded-control text-body font-semibold transition-colors ${tab === t.value ? "bg-card text-tim-text shadow-sm" : "text-muted hover:text-ink"}`}
+            className={`press min-h-11 flex-1 rounded-full text-body font-semibold ${tab === t.value ? "bg-card text-tim-text shadow-sm dark:bg-tim-soft" : "text-muted hover:text-ink"}`}
           >
             {t.label}
-            <span className="ml-1.5 text-caption font-medium tabular-nums">
+            <span className="num ml-1.5 inline-grid min-w-5 place-items-center rounded-full bg-tim-soft px-1.5 text-caption font-semibold text-tim-text">
               {(t.value === "lent" ? data.lent : data.borrowed).length}
             </span>
           </button>
@@ -87,7 +105,7 @@ export default function DebtBook({ data }: { data: BookData }) {
         {open.length > 0 ? (
           <Rows rows={open} />
         ) : (
-          <p className="glass-list mx-4 rounded-[20px] px-4 py-3 text-body text-muted">
+          <p className="glass-list mx-4 rounded-card px-4 py-3 text-body text-muted">
             {tab === "lent"
               ? "Chưa ai đang nợ bạn. Gõ thử “cho Tuấn mượn 2tr” ở trang chính."
               : "Bạn chưa mượn ai. Gõ thử “mượn Lan 1tr” ở trang chính."}
@@ -107,27 +125,34 @@ export default function DebtBook({ data }: { data: BookData }) {
         )}
       </div>
 
-      <dl className="glass-list mx-4 mt-6 space-y-2 rounded-[20px] px-4 py-3">
-        <div className="flex items-baseline justify-between gap-3">
-          <dt className="text-body text-muted">Tổng người khác nợ mình</dt>
-          <dd><Money amount={data.totalOwedToMe} kind="debt" /></dd>
-        </div>
-        <div className="flex items-baseline justify-between gap-3">
-          <dt className="text-body text-muted">Tổng mình nợ người khác</dt>
-          <dd><Money amount={data.totalIOwe} kind="debt" /></dd>
-        </div>
-      </dl>
+
     </>
+  );
+}
+
+function Total({ label, amount, icon }: { label: string; amount: number; icon: React.ReactNode }) {
+  return (
+    <div className="glass-list rounded-card px-4 pb-3.5 pt-3">
+      <dt className="flex items-center gap-2 text-caption font-medium text-muted">
+        <span aria-hidden style={{ "--tint": "var(--no)" } as React.CSSProperties} className="tile grid size-6 place-items-center rounded-full">
+          {icon}
+        </span>
+        {label}
+      </dt>
+      <dd className="mt-1.5">
+        <Money amount={amount} kind="debt" />
+      </dd>
+    </div>
   );
 }
 
 function EmptyBook() {
   return (
-    <section className="glass-list mx-4 mt-6 rounded-panel px-5 py-6">
+    <EmptyState className="mx-4 mt-6" title="Sổ nợ đang trống" art={
       <svg
         aria-hidden
         viewBox="0 0 128 96"
-        className="h-24 w-auto text-ink"
+        className="text-ink"
         fill="none"
         stroke="currentColor"
         strokeWidth={1.5}
@@ -147,10 +172,9 @@ function EmptyBook() {
           <path d="M58 24l14-2M59 30l14-2M60 36l8-1" />
         </g>
       </svg>
-      <p className="mt-4 max-w-[34ch] text-body text-ink">
-        Chưa có khoản nợ nào. Gõ thử{" "}
+      }>
+        Gõ thử{" "}
         &ldquo;cho Tuấn mượn 2tr lãi 2%&rdquo; ở trang chính.
-      </p>
-    </section>
+      </EmptyState>
   );
 }

@@ -31,7 +31,7 @@ export default function CategoryManager({ categories }: { categories: SettingsCa
             type="button"
             aria-pressed={kind === t.kind}
             onClick={() => setKind(t.kind)}
-            className={`min-h-11 rounded-full px-4 text-body font-semibold ${
+            className={`press min-h-11 rounded-full px-4 text-body font-semibold ${
               kind === t.kind ? "bg-tim-soft text-tim-text" : "text-muted hover:bg-card"
             }`}
           >

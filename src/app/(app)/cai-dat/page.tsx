@@ -1,4 +1,4 @@
-import { LogOut } from "lucide-react";
+import { Database, Info, LogOut, Palette, Repeat, Tags, Wallet } from "lucide-react";
 import BudgetForm from "@/components/settings/BudgetForm";
 import CategoryManager, { type SettingsCategory } from "@/components/settings/CategoryManager";
 import DataSection from "@/components/settings/DataSection";
@@ -46,28 +46,31 @@ export default async function Page() {
     <>
       <ScreenHeader title="Cài đặt">
         {user.isDemo && (
-          <p className="glass-list rounded-[20px] px-4 py-3 text-body text-muted">Bạn đang dùng thử. Dữ liệu mẫu tự quay về như cũ mỗi ngày.</p>
+          <p className="glass-list flex gap-2.5 rounded-card px-4 py-3 text-body text-muted">
+            <Info aria-hidden size={18} className="mt-0.5 shrink-0 text-tim-text" />
+            Bạn đang dùng thử. Dữ liệu mẫu tự quay về như cũ mỗi ngày.
+          </p>
         )}
       </ScreenHeader>
 
-      <Section id="giao-dien" title="Giao diện" intro="Tự động theo cài đặt của điện thoại, hoặc chọn sáng hay tối.">
+      <Section id="giao-dien" title="Giao diện" icon={Palette} intro="Tự động theo cài đặt của điện thoại, hoặc chọn sáng hay tối.">
         <ThemePicker />
       </Section>
 
-      <Section id="ngan-sach" title="Ngân sách tháng" intro="Trang chính báo khi bạn chi gần hết hoặc vượt số này.">
+      <Section id="ngan-sach" title="Ngân sách tháng" icon={Wallet} intro="Trang chính báo khi bạn chi gần hết hoặc vượt số này.">
         <BudgetForm budget={profile.data?.monthly_budget ?? null} />
       </Section>
 
-      <Section id="danh-muc" title="Danh mục" intro="Danh mục có sẵn đổi tên được. Danh mục bạn thêm có thể xoá khi chưa có giao dịch nào.">
+      <Section id="danh-muc" title="Danh mục" icon={Tags} intro="Danh mục có sẵn đổi tên được. Danh mục bạn thêm có thể xoá khi chưa có giao dịch nào.">
         <CategoryManager categories={categories} />
       </Section>
 
-      <Section id="khoan-co-dinh" title="Khoản cố định" intro="Tiền nhà, lương, điện nước… Đến ngày, trang chính nhắc bạn ghi.">
+      <Section id="khoan-co-dinh" title="Khoản cố định" icon={Repeat} intro="Tiền nhà, lương, điện nước… Đến ngày, trang chính nhắc bạn ghi.">
         <RecurringManager items={items} categories={categories} />
       </Section>
 
       {!user.isDemo && (
-        <Section id="du-lieu" title="Dữ liệu" intro="Tải bản sao về máy, hoặc khôi phục từ một bản đã tải.">
+        <Section id="du-lieu" title="Dữ liệu" icon={Database} intro="Tải bản sao về máy, hoặc khôi phục từ một bản đã tải.">
           <DataSection />
         </Section>
       )}
@@ -75,7 +78,7 @@ export default async function Page() {
       <form action={signOut} className="mx-4 mt-4 mb-4">
         <button
           type="submit"
-          className="flex min-h-12 w-full items-center justify-center gap-2 glass-list rounded-[20px] text-body font-semibold text-ink hover:bg-tim-soft"
+          className="press press-soft glass-list flex min-h-12 w-full items-center justify-center gap-2 rounded-card text-body font-semibold text-ink hover:bg-tim-soft"
         >
           <LogOut aria-hidden size={18} />
           Đăng xuất
