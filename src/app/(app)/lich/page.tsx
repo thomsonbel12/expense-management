@@ -96,11 +96,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
         (dayRows.length > 0 ? (
           <TxnList rows={dayRows} categories={categories} today={today} />
         ) : (
-          <p className="glass-list mx-4 mt-4 rounded-card px-4 py-3 text-body text-muted">Không có khoản nào ngày {selected.slice(8)}/{selected.slice(5, 7)}.</p>
+          <p className="glass-list mx-4 mt-4 rounded-panel px-4 py-3 text-body text-muted">Không có khoản nào ngày {selected.slice(8)}/{selected.slice(5, 7)}.</p>
         ))}
 
       {debtLines.length > 0 && (
-        <section aria-label="Sổ nợ đang mở" className="glass-list mx-4 mt-4 space-y-1 rounded-card px-4 py-3">
+        <section aria-label="Sổ nợ đang mở" className="glass-list mx-4 mt-4 space-y-1 rounded-panel px-4 py-3">
           {debtLines.map((l) => (
             <p key={l} className="text-body text-ink">
               {l}

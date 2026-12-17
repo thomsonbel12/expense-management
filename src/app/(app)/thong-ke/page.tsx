@@ -1,4 +1,4 @@
-import { CalendarRange, Equal, TrendingDown, TrendingUp } from "lucide-react";
+import { Equal, TrendingDown, TrendingUp } from "lucide-react";
 import CategoryChart from "@/components/CategoryChart";
 import CategoryIcon from "@/components/ui/CategoryIcon";
 import EmptyState from "@/components/ui/EmptyState";
@@ -73,27 +73,26 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
         {(average || delta || top) && (
           <div className="grid grid-cols-2 gap-3">
             {average && (
-              <section aria-labelledby="avg" className="glass-list col-span-2 flex items-end justify-between gap-3 rounded-card px-4 pb-4 pt-3.5">
+              <section aria-labelledby="avg" className="glass-list col-span-2 flex items-end justify-between gap-3 rounded-panel px-5 py-4">
                 <div className="min-w-0">
-                  <h2 id="avg" className="flex items-center gap-1.5 text-body font-medium text-ink">
-                    <CalendarRange aria-hidden size={16} className="text-tim-text" />
+                  <h2 id="avg" className="text-caption text-muted">
                     Trung bình mỗi ngày
                   </h2>
                   <p data-testid="avg-per-day" className="mt-1">
                     <Money amount={average.amount} kind="expense" size="stat" />
                   </p>
                 </div>
-                <p className="shrink-0 pb-1 text-caption text-muted">chia cho {average.days} ngày</p>
+                <p className="shrink-0 pb-1.5 text-caption text-muted">chia cho {average.days} ngày</p>
               </section>
             )}
             {delta && insight && (
-              <section aria-labelledby="vs" className="glass-list flex flex-col rounded-card px-4 pb-4 pt-3.5">
-                <h2 id="vs" className="text-body font-medium text-ink">
+              <section aria-labelledby="vs" className="glass-list flex flex-col rounded-panel px-5 py-4">
+                <h2 id="vs" className="text-caption text-muted">
                   So với tháng trước
                 </h2>
-                <p className={`mt-auto flex items-center gap-1.5 pt-3 ${delta.direction === "less" ? "text-vao" : "text-ink"}`}>
+                <p className={`mt-auto flex items-center gap-1.5 pt-2 ${delta.direction === "less" ? "text-vao" : "text-ink"}`}>
                   <DeltaIcon direction={delta.direction} />
-                  <span className="num text-[1.75rem] font-bold leading-9 tracking-[-0.035em]">{delta.percent}%</span>
+                  <span className="num text-screen font-semibold">{delta.percent}%</span>
                 </p>
                 <p className="text-caption text-muted">
                   <span className="sr-only">{insight}</span>
@@ -102,14 +101,14 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
               </section>
             )}
             {top && (
-              <section aria-labelledby="top" className={`glass-list flex flex-col rounded-card px-4 pb-4 pt-3.5 ${delta && insight ? "" : "col-span-2"}`}>
-                <h2 id="top" className="text-body font-medium text-ink">
+              <section aria-labelledby="top" className={`glass-list flex flex-col rounded-panel px-5 py-4 ${delta && insight ? "" : "col-span-2"}`}>
+                <h2 id="top" className="text-caption text-muted">
                   Chi nhiều nhất
                 </h2>
-                <div className="mt-auto flex items-center gap-2.5 pt-3">
+                <div className="mt-auto flex items-center gap-3 pt-3">
                   <CategoryIcon systemKey={top.systemKey} name={top.name} />
                   <div className="min-w-0">
-                    <p className="truncate text-row font-semibold text-ink">{top.name}</p>
+                    <p className="truncate text-row font-medium text-ink">{top.name}</p>
                     <p className="num text-caption text-muted">
                       {formatVndShort(top.amount)}, {top.percent}%
                     </p>
@@ -124,7 +123,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
           <EmptyMonth />
         ) : (
           bars.length > 0 && (
-            <section aria-labelledby="by-cat" className="glass-list rounded-panel px-4 pb-1 pt-4">
+            <section aria-labelledby="by-cat" className="glass-list rounded-panel px-5 pb-1 pt-4">
               <h2 id="by-cat" className="mb-1 text-section font-semibold">
                 Chi theo nhóm
               </h2>
@@ -133,7 +132,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
           )
         )}
 
-        <section aria-labelledby="six" className="glass-list rounded-panel px-4 py-4">
+        <section aria-labelledby="six" className="glass-list rounded-panel px-5 py-4">
           <h2 id="six" className="mb-3 text-section font-semibold">
             6 tháng gần nhất
           </h2>
@@ -146,7 +145,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
 
 function DeltaIcon({ direction }: { direction: "less" | "more" | "same" }) {
   const Icon = direction === "less" ? TrendingDown : direction === "more" ? TrendingUp : Equal;
-  return <Icon aria-hidden size={22} strokeWidth={2.25} />;
+  return <Icon aria-hidden size={18} strokeWidth={2} />;
 }
 
 /** Three bars, one with a pencil-purple accent: 1.5px ink strokes, on a glass panel. */
