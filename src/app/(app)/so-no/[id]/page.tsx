@@ -1,5 +1,7 @@
 import { notFound } from "next/navigation";
 import DebtActions from "@/components/DebtActions";
+import HistoryList from "@/components/HistoryList";
+import { historyGroups } from "@/lib/entries/rewrite";
 import Money from "@/components/ui/Money";
 import ScreenHeader from "@/components/ui/ScreenHeader";
 import { todayVN } from "@/lib/dates";
@@ -25,7 +27,9 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const snap = snapshot(debt.terms, debt.events, today);
   const lent = debt.direction === "lent";
   const rate = debt.terms.rateBp > 0 ? `lãi ${String(debt.terms.rateBp / 100).replace(".", ",")}%/tháng` : "không lãi";
-  const history = [...debt.events].reverse();
+  const history = historyGroups([debt], false)
+    .reverse()
+    .map((g) => ({ id: g.ids[0], kind: g.kind, date: g.date, amount: g.amount, interest: g.interest, principal: g.principal, note: g.note }));
 
   return (
     <>
@@ -79,26 +83,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         <h2 id="history" className="border-b border-rule px-6 pb-2 text-section">
           Lịch sử
         </h2>
-        {history.length === 0 ? (
-          <p className="px-6 py-5 text-body italic text-muted">Chưa có lần trả nào.</p>
-        ) : (
-          <ul>
-            {history.map((e) => (
-              <li key={e.id} className="mx-6 flex min-h-16 items-start gap-3 border-b border-rule py-3 last:border-b-0">
-                <span className="min-w-0 flex-1">
-                  <span className="block text-row text-ink">
-                    {e.kind === "payment" ? (lent ? "Nhận trả" : "Trả") : "Bỏ qua"} {dmy(e.onDate)}
-                  </span>
-                  <span className="label block">
-                    lãi {formatVnd(e.interestPart)}, gốc {formatVnd(e.principalPart)}
-                    {e.note ? `, ${e.note}` : ""}
-                  </span>
-                </span>
-                <Money amount={e.amount} kind="debt" className="pt-[0.1875rem]" />
-              </li>
-            ))}
-          </ul>
-        )}
+        <HistoryList rows={history} owner={{ debtId: debt.id }} payLabel={lent ? "Nhận trả" : "Trả"} today={today} />
       </section>
     </>
   );

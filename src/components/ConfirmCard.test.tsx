@@ -225,3 +225,34 @@ describe("ConfirmCard Trả bằng", () => {
     expect(actions.updateTransaction.mock.calls[0][1]).toMatchObject({ cardId: null });
   });
 });
+
+describe("ConfirmCard repayment person", () => {
+  const people = { lent: ["Tuấn", "Lan"], borrowed: ["Chị Hoa", "SPaylater"] };
+  const repayEntry = { ...entry, type: "debt_payment" as const, kind: null, categoryName: null, person: "tuan", direction: "lent" as const, note: null };
+
+  it("picks the person from a list of open debts, matching what was typed", async () => {
+    actions.commitEntry.mockResolvedValue({ ok: true, savedIds: [] });
+    render(<ConfirmCard request={{ mode: "create", entry: repayEntry, source: "text" }} categories={categories} debtPeople={people} today="2026-12-16" onClose={() => {}} />);
+    const select = screen.getByLabelText("Người") as HTMLSelectElement;
+    expect(select.tagName).toBe("SELECT");
+    expect([...select.options].map((o) => o.text)).toEqual(["Chọn người", "Tuấn", "Lan"]);
+    expect(select.value).toBe("Tuấn");
+    fireEvent.click(screen.getByRole("button", { name: "Lưu" }));
+    await waitFor(() => expect(actions.commitEntry).toHaveBeenCalled());
+    expect(actions.commitEntry.mock.calls[0][0]).toMatchObject({ type: "debt_payment", direction: "lent", person: "Tuấn" });
+  });
+
+  it("lists the borrowed side (cards included) for Trả nợ", () => {
+    render(<ConfirmCard request={{ mode: "create", entry: repayEntry, source: "text" }} categories={categories} debtPeople={people} today="2026-12-16" onClose={() => {}} />);
+    fireEvent.click(screen.getByLabelText("Trả nợ"));
+    const select = screen.getByLabelText("Người") as HTMLSelectElement;
+    expect([...select.options].map((o) => o.text)).toEqual(["Chọn người", "Chị Hoa", "SPaylater"]);
+    expect(select.value).toBe("");
+  });
+
+  it("keeps a text box for a new debt (Cho mượn)", () => {
+    render(<ConfirmCard request={{ mode: "create", entry: repayEntry, source: "text" }} categories={categories} debtPeople={people} today="2026-12-16" onClose={() => {}} />);
+    fireEvent.click(screen.getByLabelText("Cho mượn"));
+    expect((screen.getByLabelText("Người") as HTMLElement).tagName).toBe("INPUT");
+  });
+});

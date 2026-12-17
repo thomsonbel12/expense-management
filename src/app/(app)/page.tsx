@@ -20,6 +20,8 @@ import type { TxnCard } from "@/components/ConfirmCard";
 import CardDueBanner from "@/components/cards/CardDueBanner";
 import { cardSummaries, dueReminders } from "@/lib/cards";
 import { loadDebts } from "@/lib/debt/loadDebts";
+import { bookView } from "@/lib/debt/book";
+import { normalizePerson } from "@/lib/entries/commit";
 
 /**
  * The Ví row's figures. Never allowed to break Trang chính: if wallets cannot be read (for example the
@@ -134,7 +136,15 @@ export default async function Page() {
     loadCardLinks(supabase, (recent.data ?? []).map((t) => t.id)),
     loadDebts(supabase),
   ]);
-  const cardsDue = dueReminders(cardSummaries(cards, debts, today), today);
+  const cardTotals = cardSummaries(cards, debts, today);
+  const cardsDue = dueReminders(cardTotals, today);
+  // repayments pick a name from the open debts (cards with something owed count as borrowed)
+  const book = bookView(debts, today);
+  const uniqueNames = (names: string[]) => [...new Map(names.map((n) => [normalizePerson(n), n.trim()])).values()];
+  const debtPeople = {
+    lent: uniqueNames(book.lent.map((r) => r.person)),
+    borrowed: uniqueNames([...book.borrowed.map((r) => r.person), ...cardTotals.filter((c) => c.owed > 0).map((c) => c.name)]),
+  };
   const cardOptions = cards.map((c) => ({ id: c.id, name: c.name }));
 
   const rows: TxnRow[] = (recent.data ?? []).map((t) => ({
@@ -181,7 +191,7 @@ export default async function Page() {
       <TxnList rows={rows} categories={categories} cards={cardOptions} today={today} />
       {/* room for the entry line, which sits on top of the tab bar */}
       <div aria-hidden className="h-16" />
-      <EntryBar userId={user.id} categories={categories} cards={cardOptions} today={today} />
+      <EntryBar userId={user.id} categories={categories} cards={cardOptions} debtPeople={debtPeople} today={today} />
     </>
   );
 }

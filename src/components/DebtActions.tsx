@@ -4,7 +4,7 @@ import { useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Button from "@/components/ui/Button";
 import Sheet from "@/components/ui/Sheet";
-import { deleteDebt, deleteLatestEvent, editDebt, recordPayment, waive } from "@/app/(app)/so-no/actions";
+import { deleteDebt, editDebt, recordPayment, waive } from "@/app/(app)/so-no/actions";
 import { formatVnd, parseVndAmount } from "@/lib/money";
 import MoneyInput from "@/components/ui/MoneyInput";
 
@@ -80,15 +80,12 @@ export function useAction(onDone: () => void) {
 export default function DebtActions(p: DebtActionsProps) {
   const router = useRouter();
   const [sheet, setSheet] = useState<SheetKind>(null);
-  const [armed, setArmed] = useState<"latest" | "debt" | null>(null);
+  const [armed, setArmed] = useState(false);
   const done = () => {
     setSheet(null);
-    setArmed(null);
+    setArmed(false);
     router.refresh();
   };
-  const direct = useAction(() => {
-    done();
-  });
   const del = useAction(() => router.replace("/so-no"));
   const closed = p.principal === 0 && p.interest === 0;
   
@@ -106,16 +103,7 @@ export default function DebtActions(p: DebtActionsProps) {
         </div>
       )}
       <div className="-ml-2 mt-4 flex flex-wrap gap-x-4">
-        {p.hasEvents ? (
-          <button
-            type="button"
-            disabled={direct.pending}
-            onClick={() => (armed === "latest" ? direct.run(() => deleteLatestEvent(p.debtId)) : setArmed("latest"))}
-            className="label min-h-11 px-2 text-accent-text underline decoration-1 underline-offset-4 disabled:opacity-60"
-          >
-            {armed === "latest" ? "Bấm lần nữa để xoá lần ghi gần nhất" : "Xoá lần ghi gần nhất"}
-          </button>
-        ) : (
+        {!p.hasEvents && (
           <button
             type="button"
             onClick={() => setSheet("edit")}
@@ -127,15 +115,15 @@ export default function DebtActions(p: DebtActionsProps) {
         <button
           type="button"
           disabled={del.pending}
-          onClick={() => (armed === "debt" ? del.run(() => deleteDebt(p.debtId)) : setArmed("debt"))}
+          onClick={() => (armed ? del.run(() => deleteDebt(p.debtId)) : setArmed(true))}
           className="label min-h-11 px-2 text-accent-text underline decoration-1 underline-offset-4 disabled:opacity-60"
         >
-          {armed === "debt" ? "Bấm lần nữa để xoá cả khoản" : "Xoá cả khoản nợ"}
+          {armed ? "Bấm lần nữa để xoá cả khoản" : "Xoá cả khoản nợ"}
         </button>
       </div>
-      {(direct.error ?? del.error) && (
+      {del.error && (
         <p role="alert" className="mt-2 text-body text-accent-text">
-          {direct.error ?? del.error}
+          {del.error}
         </p>
       )}
 

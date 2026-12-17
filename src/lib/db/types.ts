@@ -231,6 +231,9 @@ isOneToOne: false
               "icon": string,"kind": string,"name": string,"system_key": string
             }[]
                            },
+"replace_debt_events":
+{ Args: { "p_drop": (string)[],"p_plan": Json }; Returns: (string)[]
+                           },
 "reset_demo_user":
 { Args: { "p_seed": Json,"p_user": string }; Returns: undefined
                            },

@@ -285,9 +285,28 @@ function planPaymentOn(
 }
 
 /**
- * Trả thẻ: one payment over a card's debts, oldest first, with the same rules as a typed payment
- * (no backdating, no paying more than is owed: "{card} chỉ còn nợ …").
+ * One payment spread over `debts` (open ones started by `date`), oldest first, with the same rules
+ * as a typed payment (no backdating, no paying more than is owed: "{name} chỉ còn nợ …").
  */
+export function planPaymentGroup(
+  debts: OpenDebt[],
+  name: string,
+  direction: DebtDirection,
+  amount: number,
+  date: string,
+  note: string,
+  categoryIds: { lai_cho_muon: string; lai_di_vay: string },
+): PlannedDebtEvent[] {
+  const matching = debts
+    .filter((d) => d.terms.startDate <= date)
+    .map((d) => ({ debt: d, state: replay(d.terms, d.events) }))
+    .filter(({ debt, state }) => snapshot(debt.terms, debt.events, state.lastDate).status === "open")
+    .sort((a, b) => (a.debt.terms.startDate < b.debt.terms.startDate ? -1 : a.debt.terms.startDate > b.debt.terms.startDate ? 1 : 0));
+  if (matching.length === 0) throw new EntryError("NO_DEBT", `${name.trim()} không còn nợ`);
+  return planPaymentOn(matching, name.trim(), { direction, amount, date, note }, categoryIds);
+}
+
+/** Trả thẻ: one payment over a card's debts, oldest first. */
 export function planCardPayment(
   card: { name: string },
   cardDebts: OpenDebt[],
@@ -296,13 +315,7 @@ export function planCardPayment(
   note: string,
   categoryIds: { lai_cho_muon: string; lai_di_vay: string },
 ): CommitPlan {
-  const matching = cardDebts
-    .map((d) => ({ debt: d, state: replay(d.terms, d.events) }))
-    .filter(({ debt, state }) => snapshot(debt.terms, debt.events, state.lastDate).status === "open")
-    .sort((a, b) => (a.debt.terms.startDate < b.debt.terms.startDate ? -1 : a.debt.terms.startDate > b.debt.terms.startDate ? 1 : 0));
-  const name = card.name.trim();
-  if (matching.length === 0) throw new EntryError("NO_DEBT", `${name} không còn nợ`);
-  return { inserts: { debtEvents: planPaymentOn(matching, name, { direction: "borrowed", amount, date, note }, categoryIds) } };
+  return { inserts: { debtEvents: planPaymentGroup(cardDebts, card.name, "borrowed", amount, date, note, categoryIds) } };
 }
 
 /**

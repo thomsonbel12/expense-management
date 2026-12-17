@@ -1,5 +1,7 @@
 import { notFound } from "next/navigation";
 import CardActions from "@/components/cards/CardActions";
+import HistoryList from "@/components/HistoryList";
+import { historyGroups } from "@/lib/entries/rewrite";
 import type { CategoryOption } from "@/components/ConfirmCard";
 import Money from "@/components/ui/Money";
 import ScreenHeader from "@/components/ui/ScreenHeader";
@@ -34,18 +36,11 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const items = own
     .map((d) => ({ debt: d, snap: snapshot(d.terms, d.events, today) }))
     .filter(({ snap }) => snap.status === "open");
-  // one Trả thẻ writes an event on each item it reaches, all in one statement: group them back
-  const payments = new Map<string, { onDate: string; amount: number; note: string }>();
-  for (const d of own) {
-    for (const e of d.events) {
-      if (e.kind !== "payment") continue;
-      const key = `${e.onDate}|${e.createdAt}`;
-      const p = payments.get(key) ?? { onDate: e.onDate, amount: 0, note: e.note };
-      p.amount += e.amount;
-      payments.set(key, p);
-    }
-  }
-  const history = [...payments.entries()].sort((a, b) => (a[0] < b[0] ? 1 : -1)).map(([key, p]) => ({ key, ...p }));
+  // one Trả thẻ writes an event on each item it reaches: a history row per payment
+  const history = historyGroups(own, true)
+    .filter((g) => g.kind === "payment")
+    .reverse()
+    .map((g) => ({ id: g.ids[0], kind: g.kind, date: g.date, amount: g.amount, interest: g.interest, principal: g.principal, note: g.note }));
   const categories: CategoryOption[] = (cats.data ?? []).map((c) => ({ id: c.id, name: c.name, kind: c.kind as TxnKind, systemKey: c.system_key }));
   const feeCategory = categories.find((c) => c.systemKey === "lai_di_vay");
 
@@ -108,21 +103,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         <h2 id="history" className="border-b border-rule px-6 pb-2 text-section">
           Lịch sử trả
         </h2>
-        {history.length === 0 ? (
-          <p className="px-6 py-5 text-body italic text-muted">Chưa có lần trả nào.</p>
-        ) : (
-          <ul>
-            {history.map((p) => (
-              <li key={p.key} className="mx-6 flex min-h-16 items-start gap-3 border-b border-rule py-3 last:border-b-0">
-                <span className="min-w-0 flex-1">
-                  <span className="block text-row text-ink">Trả {dmy(p.onDate)}</span>
-                  {p.note && <span className="label block">{p.note}</span>}
-                </span>
-                <Money amount={p.amount} kind="debt" className="pt-[0.1875rem]" />
-              </li>
-            ))}
-          </ul>
-        )}
+        <HistoryList rows={history} owner={{ cardId: card.id }} payLabel="Trả" today={today} showSplit={false} />
       </section>
     </>
   );

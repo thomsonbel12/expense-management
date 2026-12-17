@@ -24,11 +24,13 @@ export default function EntryBar({
   userId,
   categories,
   cards = [],
+  debtPeople,
   today,
 }: {
   userId: string;
   categories: CategoryOption[];
   cards?: CardOption[];
+  debtPeople?: { lent: string[]; borrowed: string[] };
   today: string;
 }) {
   const [text, setText] = useState("");
@@ -198,6 +200,7 @@ export default function EntryBar({
           request={sheet.request}
           categories={categories}
           cards={cards}
+          debtPeople={debtPeople}
           today={today}
           onClose={(result) => closed(sheet.request, result)}
         />

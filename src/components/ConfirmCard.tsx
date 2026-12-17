@@ -9,7 +9,7 @@ import MoneyInput from "@/components/ui/MoneyInput";
 import { useSheetDrag } from "@/components/ui/useSheetDrag";
 import { commitEntry, deleteTransaction, monthTotals, receiptUrl, updateTransaction } from "@/app/(app)/entry-actions";
 import type { ParsedEntry } from "@/lib/ai/schema";
-import type { EntryDraft, TxnDraft, TxnKind, TxnSource } from "@/lib/entries/commit";
+import { normalizePerson, type EntryDraft, type TxnDraft, type TxnKind, type TxnSource } from "@/lib/entries/commit";
 import { monthOf } from "@/lib/dates";
 import { paidPurchaseMessage } from "@/lib/cards";
 import { formatVnd, parseVndAmount } from "@/lib/money";
@@ -143,12 +143,15 @@ export default function ConfirmCard({
   request,
   categories,
   cards = [],
+  debtPeople,
   today,
   onClose,
 }: {
   request: SheetRequest;
   categories: CategoryOption[];
   cards?: CardOption[];
+  /** names with an open debt, per side (cards on the borrowed side): repayments pick from these */
+  debtPeople?: { lent: string[]; borrowed: string[] };
   today: string;
   onClose: (result: SheetResult) => void;
 }) {
@@ -170,6 +173,9 @@ export default function ConfirmCard({
 
   const isTxn = form.mode === "expense" || form.mode === "income";
   const isDebtOpen = form.mode === "lend" || form.mode === "borrow";
+  const personOptions = debtPeople && !isTxn && !isDebtOpen ? debtPeople[form.mode === "repaid" ? "lent" : "borrowed"] : null;
+  // what the AI read ("tuan") matched to the name in Sổ nợ ("Tuấn")
+  const pickedPerson = personOptions?.find((n) => normalizePerson(n) === normalizePerson(form.person)) ?? "";
   const kindCats = isTxn ? categories.filter((c) => c.kind === form.mode) : [];
   const selectedCat = categories.find((c) => c.id === form.categoryId);
   const editCard = request.mode === "edit" ? (request.txn.card ?? null) : null;
@@ -234,8 +240,8 @@ export default function ConfirmCard({
         },
       };
     }
-    const person = form.person.trim();
-    if (!person) return { error: "Nhập tên người" };
+    const person = personOptions ? pickedPerson : form.person.trim();
+    if (!person) return { error: personOptions ? "Chọn người" : "Nhập tên người" };
     if (isDebtOpen) {
       const ratePercent = parseRate(form.rate);
       if (ratePercent === null) return { error: "Lãi suất là số %/tháng, ví dụ 2 hoặc 1,5" };
@@ -461,14 +467,27 @@ export default function ConfirmCard({
             <div className="min-w-0 flex-1">
               {label("person", "Người", `${id}-person`)}
               <div {...check("person")} className="field">
-                <input
-                  id={`${id}-person`}
-                  autoComplete="off"
-                  placeholder="Tên người"
-                  value={form.person}
-                  onChange={(e) => set("person", e.target.value)}
-                  className={input}
-                />
+                {personOptions ? (
+                  <select id={`${id}-person`} value={pickedPerson} onChange={(e) => set("person", e.target.value)} className={`${input} min-h-12`}>
+                    <option value="" disabled>
+                      {personOptions.length > 0 ? "Chọn người" : "Không có khoản nợ nào đang mở"}
+                    </option>
+                    {personOptions.map((n) => (
+                      <option key={n} value={n}>
+                        {n}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    id={`${id}-person`}
+                    autoComplete="off"
+                    placeholder="Tên người"
+                    value={form.person}
+                    onChange={(e) => set("person", e.target.value)}
+                    className={input}
+                  />
+                )}
               </div>
             </div>
             {isDebtOpen && (

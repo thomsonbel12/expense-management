@@ -12,6 +12,8 @@ import { assertNotAfterToday, EntryError, normalizePerson, planCardPayment } fro
 import { cardSummaries } from "@/lib/cards";
 import { loadCards } from "@/lib/cards-data";
 import { todayVN } from "@/lib/dates";
+import { historyGroups, planRewrite } from "@/lib/entries/rewrite";
+import { writeRewrite } from "@/lib/debt/write-rewrite";
 
 type Db = SupabaseClient<Database>;
 export type CardResult = { ok: true } | { ok: false; error: string; owed?: number };
@@ -189,6 +191,34 @@ export async function payCard(cardId: string, amountVnd: number, date: string, n
     }
     revalidatePath("/", "layout");
     return { ok: true };
+  } catch (e) {
+    return planError(e);
+  }
+}
+
+const EventPatchSchema = z.object({ amount: money, date: isoDate, note }).nullable();
+
+/**
+ * Sửa or xoá (patch null) one Trả thẻ, named by any of its events. Later payments on the card are
+ * spread again, oldest first; one that no longer fits is refused and nothing changes.
+ */
+export async function editCardPayment(
+  cardId: string,
+  eventId: string,
+  patch: { amount: number; date: string; note: string } | null,
+): Promise<CardResult> {
+  await requireUser();
+  const parsed = EventPatchSchema.safeParse(patch);
+  if (!id.safeParse(cardId).success || !id.safeParse(eventId).success || !parsed.success) return { ok: false, error: BAD_INPUT };
+  const supabase = await createServerSupabase();
+  try {
+    if (parsed.data) assertNotAfterToday(parsed.data.date, todayVN());
+    const [card, debts, cats] = await Promise.all([findCard(supabase, cardId), loadDebts(supabase), interestCategoryIds(supabase)]);
+    if (!card) return { ok: false, error: NOT_FOUND };
+    const own = debts.filter((d) => d.cardId === card.id);
+    const res = await writeRewrite(supabase, planRewrite(own, historyGroups(own, true), eventId, parsed.data, card.name, cats));
+    if (res.ok) revalidatePath("/", "layout");
+    return res;
   } catch (e) {
     return planError(e);
   }

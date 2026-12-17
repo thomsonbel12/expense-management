@@ -98,4 +98,61 @@ test("a card: attach an old debt, buy with it, pay it; Tài khoản drops only w
   sheet = page.getByRole("dialog");
   await expect(sheet.getByText("Món này đã trả một phần qua thẻ SPaylater. Xoá lần trả trong thẻ trước.")).toBeVisible();
   await expect(sheet.getByLabel("Số tiền")).toBeDisabled();
+  await sheet.getByRole("button", { name: "Huỷ" }).click();
+
+  // undo the Trả thẻ from the card's history: owed and Tài khoản go back
+  await page.goto("/so-no");
+  await cardRow.click();
+  await page.getByRole("button", { name: /^Trả \d/ }).click();
+  sheet = page.getByRole("dialog");
+  await sheet.getByRole("button", { name: "Xoá", exact: true }).click();
+  await sheet.getByRole("button", { name: "Bấm lần nữa để xoá" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByText("Chưa có lần trả nào.")).toBeVisible();
+  await expect(await accountBalance(page)).toHaveText("10.000.000đ");
+});
+
+test("repayments pick the person from a list, and any entry in the history can be edited or deleted", async ({ page }) => {
+  const sb = admin();
+  await sb.from("debts").insert({ user_id: await e2eUserId(), direction: "lent", person: "Tuấn", principal: 1_000_000, rate_bp: 0, start_date: today(), note: "" });
+  await login(page);
+
+  for (const typed of ["tuan trả 300k", "tuan trả 200k"]) {
+    await page.getByLabel("Ghi một khoản").fill(typed);
+    await page.getByRole("button", { name: "Gửi" }).click();
+    const sheet = page.getByRole("dialog");
+    await expect(sheet.getByLabel("Người")).toHaveValue("Tuấn");
+    await sheet.getByRole("button", { name: "Lưu", exact: true }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  }
+
+  await page.goto("/so-no");
+  await page.getByRole("link", { name: /Tuấn/ }).click();
+  const rows = page.getByRole("button", { name: /^Nhận trả \d/ });
+  await expect(rows).toHaveCount(2);
+
+  // the older one (listed last): 300k → 400k; 1tr − 400k − 200k = 400k left
+  await rows.last().click();
+  let sheet = page.getByRole("dialog");
+  await sheet.getByLabel("Số tiền").fill("400000");
+  await sheet.getByRole("button", { name: "Lưu", exact: true }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByText("400.000").first()).toBeVisible();
+  await expect(rows.last()).toContainText("400.000");
+
+  // paying more than is owed is refused and nothing changes
+  await rows.first().click();
+  sheet = page.getByRole("dialog");
+  await sheet.getByLabel("Số tiền").fill("900000");
+  await sheet.getByRole("button", { name: "Lưu", exact: true }).click();
+  await expect(sheet.getByRole("alert")).toContainText("chỉ còn nợ");
+  await sheet.getByRole("button", { name: "Huỷ" }).click();
+
+  // delete the newer one
+  await rows.first().click();
+  sheet = page.getByRole("dialog");
+  await sheet.getByRole("button", { name: "Xoá", exact: true }).click();
+  await sheet.getByRole("button", { name: "Bấm lần nữa để xoá" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(rows).toHaveCount(1);
 });

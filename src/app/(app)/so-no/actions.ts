@@ -9,6 +9,8 @@ import type { Database, Json } from "@/lib/db/types";
 import { DebtError } from "@/lib/debt/debt";
 import { interestCategoryIds, loadDebts, type StoredDebt } from "@/lib/debt/loadDebts";
 import { assertNotAfterToday, EntryError, planCommit, planWaiver, type CommitPlan } from "@/lib/entries/commit";
+import { historyGroups, planRewrite } from "@/lib/entries/rewrite";
+import { writeRewrite } from "@/lib/debt/write-rewrite";
 import { todayVN } from "@/lib/dates";
 
 type Db = SupabaseClient<Database>;
@@ -94,23 +96,26 @@ export async function waive(
   }
 }
 
-/** Undo the most recent event; its interest transaction goes with it (foreign key cascade). */
-export async function deleteLatestEvent(debtId: string): Promise<DebtResult> {
+const EventPatchSchema = z.object({ amount: money, date: isoDate, note }).nullable();
+export type EventPatch = z.input<typeof EventPatchSchema>;
+
+/**
+ * Sửa or xoá (patch null) any entry in a debt's history. Later entries are planned again so their
+ * interest split stays right; an entry that no longer fits is refused and nothing changes.
+ */
+export async function editEvent(debtId: string, eventId: string, patch: EventPatch): Promise<DebtResult> {
   await requireUser();
-  if (!id.safeParse(debtId).success) return { ok: false, error: BAD_INPUT };
+  const parsed = EventPatchSchema.safeParse(patch);
+  if (!id.safeParse(debtId).success || !id.safeParse(eventId).success || !parsed.success) return { ok: false, error: BAD_INPUT };
   const supabase = await createServerSupabase();
   try {
+    if (parsed.data) assertNotAfterToday(parsed.data.date, todayVN());
     const debt = await findDebt(supabase, debtId);
     if (!debt) return { ok: false, error: NOT_FOUND };
-    const latest = debt.events[debt.events.length - 1];
-    if (!latest) return { ok: false, error: "Chưa có lần ghi nào để xoá" };
-    const { data, error } = await supabase.from("debt_events").delete().eq("id", latest.id).eq("debt_id", debtId).select("id");
-    if (error || data.length === 0) {
-      if (error) console.error("deleteLatestEvent", error);
-      return { ok: false, error: "Không xoá được, bạn thử lại nhé" };
-    }
-    revalidatePath("/", "layout");
-    return { ok: true };
+    const plan = planRewrite([debt], historyGroups([debt], false), eventId, parsed.data, debt.person, await interestCategoryIds(supabase));
+    const res = await writeRewrite(supabase, plan);
+    if (res.ok) revalidatePath("/", "layout");
+    return res;
   } catch (e) {
     return planError(e);
   }
