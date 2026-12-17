@@ -3,22 +3,25 @@ import CategoryChart from "@/components/CategoryChart";
 import CategoryIcon from "@/components/ui/CategoryIcon";
 import EmptyState from "@/components/ui/EmptyState";
 import MonthsChart from "@/components/MonthsChart";
+import ViewSwitch from "@/components/ViewSwitch";
+import YearOverview from "@/components/YearOverview";
 import MonthStrip from "@/components/MonthStrip";
 import ScreenHeader from "@/components/ui/ScreenHeader";
 import { requireUser } from "@/lib/auth/session";
 import { lastDayOfMonth, monthOf, monthParam, todayVN } from "@/lib/dates";
 import Money from "@/components/ui/Money";
-import { averagePerDay, categoryShares, expenseInsight, lastMonths, spendDelta } from "@/lib/stats";
+import { averagePerDay, categoryShares, expenseInsight, lastMonths, spendDelta, yearOverview } from "@/lib/stats";
 import { formatVndShort } from "@/lib/money";
 import { monthlyTotals, monthSummary, type Txn } from "@/lib/summary";
 import { readAll } from "@/lib/db/read-all";
 import { createServerSupabase } from "@/lib/supabase/server";
 
-export default async function Page({ searchParams }: { searchParams: Promise<{ m?: string }> }) {
-  const { m } = await searchParams;
+export default async function Page({ searchParams }: { searchParams: Promise<{ m?: string; v?: string; y?: string }> }) {
+  const { m, v, y } = await searchParams;
   await requireUser();
   const supabase = await createServerSupabase();
   const month = monthParam(m, monthOf(todayVN()));
+  if (v === "nam") return <YearView y={y} supabase={supabase} month={month} />;
   const months = lastMonths(month, 6);
   const from = `${months[0]}-01`;
   const to = `${month}-${String(lastDayOfMonth(month)).padStart(2, "0")}`;
@@ -65,6 +68,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
   return (
     <>
       <ScreenHeader title={`Tháng ${Number(month.slice(5, 7))}, ${month.slice(0, 4)}`}>
+        <div className="mb-3 px-2">
+          <ViewSwitch view="thang" month={month} year={Number(month.slice(0, 4))} />
+        </div>
         <MonthStrip path="/thong-ke" month={month} summary={summary} />
       </ScreenHeader>
 
@@ -139,6 +145,46 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
           <MonthsChart data={totals} />
         </section>
       </div>
+    </>
+  );
+}
+
+/** `?y=` as a year 2000-2099, else the current one. */
+function yearParam(y: string | undefined, fallback: number): number {
+  return y && /^20\d\d$/.test(y) ? Number(y) : fallback;
+}
+
+async function YearView({ y, supabase, month }: { y: string | undefined; supabase: Awaited<ReturnType<typeof createServerSupabase>>; month: string }) {
+  const today = todayVN();
+  const year = yearParam(y, Number(today.slice(0, 4)));
+  const rows = await readAll(
+    (a, b) =>
+      supabase
+        .from("transactions")
+        .select("id, kind, category_id, amount, occurred_on")
+        .gte("occurred_on", `${year}-01-01`)
+        .lte("occurred_on", `${year}-12-31`)
+        .order("occurred_on")
+        .order("id")
+        .range(a, b),
+    "thong-ke-nam",
+  );
+  const all: Txn[] = rows.map((t) => ({
+    id: t.id,
+    kind: t.kind as Txn["kind"],
+    categoryId: t.category_id,
+    amount: t.amount,
+    occurredOn: t.occurred_on,
+  }));
+  const { months, totals } = yearOverview(all, year);
+  return (
+    <>
+      <ScreenHeader title="Thống kê">
+        <div className="px-2">
+          <ViewSwitch view="nam" month={month} year={year} />
+        </div>
+      </ScreenHeader>
+      <YearOverview year={year} months={months} totals={totals} current={monthOf(today)} />
     </>
   );
 }

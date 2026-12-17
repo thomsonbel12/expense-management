@@ -69,6 +69,27 @@ test("smoke: owner-like flow, then demo", async ({ page }) => {
   await page.goto("/thong-ke?m=2099-01");
   await expect(page.getByText("Trung bình mỗi ngày")).toHaveCount(0);
 
+  // năm view: an income joins the 35k expense; totals, the tile and the link into the month agree
+  await page.goto("/");
+  await enter(page, "nhận lương 10tr");
+  await page.getByRole("dialog").getByRole("button", { name: "Lưu", exact: true }).click();
+  await expect(page.getByText("Xem lại rồi lưu")).toBeHidden();
+  await page.goto("/thong-ke");
+  await page.getByRole("link", { name: "Năm", exact: true }).click();
+  await expect(page).toHaveURL(/v=nam/);
+  await expect(page.getByTestId("year-income")).toHaveText("+10.000.000đ");
+  await expect(page.getByTestId("year-expense")).toHaveText("−35.000đ");
+  await expect(page.getByTestId("year-leftover")).toHaveText("+9.965.000đ");
+  await shot(page, "nam");
+  const nowMonth = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh", year: "numeric", month: "2-digit" }).format(new Date());
+  const tile = page.getByTestId(`tile-${nowMonth}`);
+  await expect(tile).toContainText("+9,97tr");
+  await tile.click();
+  await expect(page).toHaveURL(new RegExp(`m=${nowMonth}`));
+  await expect(page.getByText("Trung bình mỗi ngày")).toBeVisible();
+  await page.goto("/thong-ke?v=nam&y=abc");
+  await expect(page.getByTestId("year-income")).toHaveText("+10.000.000đ");
+
   // an owner-only note, to prove the demo account does not see owner data
   await page.goto("/");
   await enter(page, "quà sinh nhật Bống 12k");
