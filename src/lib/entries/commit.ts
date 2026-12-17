@@ -25,6 +25,8 @@ export type EntryDraft =
       receiptPath?: string;
       source: TxnSource;
       recurringItemId?: string;
+      /** paid with this card (expenses only): the expense also opens a debt on the card */
+      cardId?: string;
     }
   | {
       type: "debt_open";
@@ -74,6 +76,10 @@ export type PlannedDebt = {
   rate_bp: number;
   start_date: string;
   note: string;
+  /** the card this debt belongs to (migration 0008) */
+  card_id?: string;
+  /** 0-based index of the plan's transaction this debt is the card purchase of */
+  purchase_ref?: number;
 };
 
 export type PlannedInterestTransaction = {
@@ -140,11 +146,32 @@ export function planCommit(
   draft: EntryDraft,
   openDebts: OpenDebt[],
   categoryIds: { lai_cho_muon: string; lai_di_vay: string },
+  cards: { id: string; name: string }[] = [],
 ): CommitPlan {
   switch (draft.type) {
-    case "transaction":
+    case "transaction": {
+      const card = draft.kind === "expense" && draft.cardId !== undefined ? cards.find((c) => c.id === draft.cardId) : undefined;
+      if (draft.kind === "expense" && draft.cardId !== undefined && !card) {
+        throw new EntryError("NO_DEBT", "Không tìm thấy thẻ này");
+      }
       return {
         inserts: {
+          ...(card
+            ? {
+                debts: [
+                  {
+                    direction: "borrowed" as const,
+                    person: card.name.trim(),
+                    principal: draft.amount,
+                    rate_bp: 0,
+                    start_date: draft.date,
+                    note: draft.note.trim(),
+                    card_id: card.id,
+                    purchase_ref: 0,
+                  },
+                ],
+              }
+            : {}),
           transactions: [
             {
               kind: draft.kind,
@@ -159,6 +186,7 @@ export function planCommit(
           ],
         },
       };
+    }
 
     case "debt_open":
       return {
@@ -198,7 +226,18 @@ function planPayment(
     throw new EntryError("NO_DEBT", `Không có khoản nợ nào đang mở với ${draft.person.trim()}`);
   }
   // the name as written in Sổ nợ, not as typed
-  const person = matching[0].debt.person.trim();
+  return planPaymentOn(matching, matching[0].debt.person.trim(), draft, categoryIds);
+}
+
+type Matching = { debt: OpenDebt; state: ReturnType<typeof replay> }[];
+
+/** Spread one payment over `matching` (already filtered and ordered oldest first). */
+function planPaymentOn(
+  matching: Matching,
+  person: string,
+  draft: { direction: DebtDirection; amount: number; date: string; note: string },
+  categoryIds: { lai_cho_muon: string; lai_di_vay: string },
+): PlannedDebtEvent[] {
   for (const { state } of matching) {
     if (draft.date < state.lastDate) {
       const [y, m, d] = state.lastDate.split("-");
@@ -243,6 +282,27 @@ function planPayment(
           : null,
     };
   });
+}
+
+/**
+ * Trả thẻ: one payment over a card's debts, oldest first, with the same rules as a typed payment
+ * (no backdating, no paying more than is owed: "{card} chỉ còn nợ …").
+ */
+export function planCardPayment(
+  card: { name: string },
+  cardDebts: OpenDebt[],
+  amount: number,
+  date: string,
+  note: string,
+  categoryIds: { lai_cho_muon: string; lai_di_vay: string },
+): CommitPlan {
+  const matching = cardDebts
+    .map((d) => ({ debt: d, state: replay(d.terms, d.events) }))
+    .filter(({ debt, state }) => snapshot(debt.terms, debt.events, state.lastDate).status === "open")
+    .sort((a, b) => (a.debt.terms.startDate < b.debt.terms.startDate ? -1 : a.debt.terms.startDate > b.debt.terms.startDate ? 1 : 0));
+  const name = card.name.trim();
+  if (matching.length === 0) throw new EntryError("NO_DEBT", `${name} không còn nợ`);
+  return { inserts: { debtEvents: planPaymentOn(matching, name, { direction: "borrowed", amount, date, note }, categoryIds) } };
 }
 
 /**

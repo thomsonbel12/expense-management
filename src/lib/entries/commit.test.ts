@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DebtError } from "@/lib/debt/debt";
-import { assertNotAfterToday, EntryError, FUTURE_DATE_MESSAGE, normalizePerson, planCommit, type OpenDebt } from "./commit";
+import { assertNotAfterToday, EntryError, FUTURE_DATE_MESSAGE, normalizePerson, planCardPayment, planCommit, type OpenDebt } from "./commit";
 
 const cats = { lai_cho_muon: "cat-lai-cho-muon", lai_di_vay: "cat-lai-di-vay" };
 
@@ -219,6 +219,91 @@ describe("planCommit", () => {
         cats,
       ),
     ).toThrow(expect.objectContaining({ code: "BACKDATED" }));
+  });
+});
+
+describe("card purchases and payments", () => {
+  const cards = [{ id: "card-sp", name: "SPaylater" }];
+  const purchase = (over: object = {}) => ({
+    type: "transaction" as const,
+    kind: "expense" as const,
+    categoryId: "cat-mua-sam",
+    amount: 950_940,
+    date: "2026-12-17",
+    note: "Giày",
+    source: "manual" as const,
+    cardId: "card-sp",
+    ...over,
+  });
+  const spDebt = (id: string, principal: number, startDate: string): OpenDebt => ({
+    id,
+    person: "SPaylater",
+    direction: "borrowed",
+    terms: { principal, rateBp: 0, startDate },
+    events: [],
+  });
+
+  it("a purchase on a card → the expense plus a borrowed debt pointing at it", () => {
+    const plan = planCommit(purchase(), [], cats, cards);
+    expect(plan.inserts.transactions).toHaveLength(1);
+    expect(plan.inserts.transactions![0]).toMatchObject({ kind: "expense", amount: 950_940, occurred_on: "2026-12-17" });
+    expect(plan.inserts.debts).toEqual([
+      {
+        direction: "borrowed",
+        person: "SPaylater",
+        principal: 950_940,
+        rate_bp: 0,
+        start_date: "2026-12-17",
+        note: "Giày",
+        card_id: "card-sp",
+        purchase_ref: 0,
+      },
+    ]);
+  });
+
+  it("income ignores the card", () => {
+    const plan = planCommit(purchase({ kind: "income", categoryId: "cat-luong" }), [], cats, cards);
+    expect(plan.inserts.debts).toBeUndefined();
+  });
+
+  it("an unknown card → EntryError", () => {
+    expect(() => planCommit(purchase({ cardId: "nope" }), [], cats, cards)).toThrow(EntryError);
+  });
+
+  it("a card payment spreads over the card's debts, oldest first", () => {
+    const plan = planCardPayment(
+      { name: "SPaylater" },
+      [spDebt("new", 503_025, "2026-12-10"), spDebt("old", 950_940, "2026-12-01")],
+      1_000_000,
+      "2026-12-17",
+      "",
+      cats,
+    );
+    expect(plan.inserts.debtEvents!.map((e) => [e.debt_id, e.amount, e.principal_part])).toEqual([
+      ["old", 950_940, 950_940],
+      ["new", 49_060, 49_060],
+    ]);
+  });
+
+  it("paying more than the card owes → OVERPAY with the card's total", () => {
+    try {
+      planCardPayment({ name: "SPaylater" }, [spDebt("a", 950_940, "2026-12-01"), spDebt("b", 503_025, "2026-12-02")], 2_000_000, "2026-12-17", "", cats);
+      expect.unreachable();
+    } catch (e) {
+      expect(e).toBeInstanceOf(DebtError);
+      expect((e as DebtError).code).toBe("OVERPAY");
+      expect((e as DebtError).owed).toBe(1_453_965);
+      expect((e as DebtError).message).toContain("SPaylater chỉ còn nợ");
+    }
+  });
+
+  it("a typed payment in lower case with extra spaces finds the card's debts", () => {
+    const plan = planCommit(
+      { type: "debt_payment", direction: "borrowed", person: "  spaylater ", amount: 500_000, date: "2026-12-17", note: "" },
+      [spDebt("a", 950_940, "2026-12-01")],
+      cats,
+    );
+    expect(plan.inserts.debtEvents!.map((e) => e.debt_id)).toEqual(["a"]);
   });
 });
 
