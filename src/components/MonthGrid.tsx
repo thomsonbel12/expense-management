@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Repeat } from "lucide-react";
+import { CreditCard, Repeat } from "lucide-react";
 import { heatLevel, type GridCell } from "@/lib/calendar";
 import { formatVndShort } from "@/lib/money";
 
@@ -18,11 +18,14 @@ export default function MonthGrid({
   weeks,
   selected,
   today,
+  cardDueDays = [],
 }: {
   month: string;
   weeks: GridCell[][];
   selected: string | null;
   today: string;
+  /** day numbers of this month on which a card with something owed is due */
+  cardDueDays?: number[];
 }) {
   const expenses = weeks.flat().map((c) => c.expense);
   return (
@@ -42,13 +45,14 @@ export default function MonthGrid({
             const isSelected = c.date === selected;
             const isToday = c.date === today;
             const day = Number(c.date.slice(8));
+            const cardDue = cardDueDays.includes(day);
             return (
               <div key={j} role="gridcell" aria-selected={isSelected}>
                 <Link
                   href={`/lich?m=${month}&d=${c.date}`}
                   scroll={false}
                   aria-current={isToday ? "date" : undefined}
-                  aria-label={`Ngày ${day}${c.expense ? `, chi ${formatVndShort(c.expense)}` : ""}${c.income ? `, thu ${formatVndShort(c.income)}` : ""}`}
+                  aria-label={`Ngày ${day}${c.expense ? `, chi ${formatVndShort(c.expense)}` : ""}${c.income ? `, thu ${formatVndShort(c.income)}` : ""}${cardDue ? ", thẻ đến hạn" : ""}`}
                   className={`press-soft relative flex min-h-[4.75rem] flex-col px-1 pb-1 pt-1 focus-visible:-outline-offset-2 ${
                     isSelected ? "bg-accent-wash" : "hover:bg-accent-wash/50"
                   }`}
@@ -56,7 +60,12 @@ export default function MonthGrid({
                   {isToday && <span aria-hidden className="absolute -top-px left-0 h-0.5 w-full bg-accent" />}
                   <span className={`flex items-center justify-between text-[1.0625rem] leading-6 ${isToday ? "text-accent-text" : "text-ink"}`}>
                     {day}
-                    {c.dueIcons.length > 0 && <Repeat aria-hidden size={11} strokeWidth={1.5} className="text-muted" />}
+                    {(c.dueIcons.length > 0 || cardDue) && (
+                      <span className="flex items-center gap-0.5">
+                        {c.dueIcons.length > 0 && <Repeat aria-hidden size={11} strokeWidth={1.5} className="text-muted" />}
+                        {cardDue && <CreditCard aria-hidden size={11} strokeWidth={1.5} className="text-muted" />}
+                      </span>
+                    )}
                   </span>
                   {c.expense > 0 && <span className="num text-[0.625rem] leading-4 tracking-[-0.03em] min-[380px]:text-[0.65625rem] min-[380px]:tracking-normal text-ink">−{formatVndShort(c.expense)}</span>}
                   {c.income > 0 && <span className="num text-[0.625rem] leading-4 tracking-[-0.03em] min-[380px]:text-[0.65625rem] min-[380px]:tracking-normal text-muted">+{formatVndShort(c.income)}</span>}

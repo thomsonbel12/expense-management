@@ -10,6 +10,7 @@ import { dayParam, lastDayOfMonth, monthOf, monthParam, todayVN } from "@/lib/da
 import { bookView, type BookRow } from "@/lib/debt/book";
 import { loadDebts } from "@/lib/debt/loadDebts";
 import { loadCards } from "@/lib/cards-data";
+import { cardSummaries } from "@/lib/cards";
 import type { TxnKind } from "@/lib/entries/commit";
 import { formatVndShort } from "@/lib/money";
 import { dueDate } from "@/lib/recurring";
@@ -89,6 +90,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
   }
 
   const weeks = buildMonthGrid(month, summary.byDay, dueByDay);
+  // the due day of each card with something owed, clamped to this month's end (31 → 28/2)
+  const cardDueDays = cardSummaries(cards, debts, today)
+    .filter((c) => c.owed > 0 && c.dueDay !== null)
+    .map((c) => Math.min(c.dueDay!, lastDayOfMonth(month)));
   const dayRows = selected ? rows.filter((r) => r.occurredOn === selected) : [];
   const book = bookView(debts, today);
   const debtLines = [peopleLine("Đang cho mượn", book.lent), peopleLine("Đang mượn", book.borrowed)].filter(Boolean);
@@ -100,7 +105,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
         <MonthStrip path="/lich" month={month} summary={summary} />
       </ScreenHeader>
 
-      <MonthGrid month={month} weeks={weeks} selected={selected} today={today} />
+      <MonthGrid month={month} weeks={weeks} selected={selected} today={today} cardDueDays={cardDueDays} />
 
       {rows.length === 0 && <EmptyMonth />}
 

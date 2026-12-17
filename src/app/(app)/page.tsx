@@ -17,6 +17,9 @@ import { accountBalance, HIDE_BALANCE_COOKIE, savingsTotal } from "@/lib/wallets
 import { loadAccountFlows, loadWallets } from "@/lib/wallets-data";
 import { loadCardLinks, loadCards, type CardLink } from "@/lib/cards-data";
 import type { TxnCard } from "@/components/ConfirmCard";
+import CardDueBanner from "@/components/cards/CardDueBanner";
+import { cardSummaries, dueReminders } from "@/lib/cards";
+import { loadDebts } from "@/lib/debt/loadDebts";
 
 /**
  * The Ví row's figures. Never allowed to break Trang chính: if wallets cannot be read (for example the
@@ -126,7 +129,12 @@ export default async function Page() {
     today,
   );
 
-  const [cards, cardLinks] = await Promise.all([loadCards(supabase), loadCardLinks(supabase, (recent.data ?? []).map((t) => t.id))]);
+  const [cards, cardLinks, debts] = await Promise.all([
+    loadCards(supabase),
+    loadCardLinks(supabase, (recent.data ?? []).map((t) => t.id)),
+    loadDebts(supabase),
+  ]);
+  const cardsDue = dueReminders(cardSummaries(cards, debts, today), today);
   const cardOptions = cards.map((c) => ({ id: c.id, name: c.name }));
 
   const rows: TxnRow[] = (recent.data ?? []).map((t) => ({
@@ -169,6 +177,7 @@ export default async function Page() {
         }))}
         today={today}
       />
+      <CardDueBanner items={cardsDue} today={today} />
       <TxnList rows={rows} categories={categories} cards={cardOptions} today={today} />
       {/* room for the entry line, which sits on top of the tab bar */}
       <div aria-hidden className="h-16" />
