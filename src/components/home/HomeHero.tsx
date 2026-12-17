@@ -27,7 +27,7 @@ function deltaLine(delta: NonNullable<HeroData["delta"]>): string {
 /**
  * The Trang chính hero, set like a broadsheet figure: the month's balance in light display serif, one
  * italic line comparing spending with the same days of last month, the running-spend line, then a ruled
- * three-column table of Vào, Ra and the budget. It sits inside the navy .band (with the screen header), so
+ * three-column table of Vào, Ra and the budget. It is the screen's title and sits inside the navy .band, so
  * every token here is the band's: ink is ivory, Vào is gold, the budget meter amber. All values come from monthSummary.
  */
 export default function HomeHero({ data }: { data: HeroData }) {
@@ -36,16 +36,16 @@ export default function HomeHero({ data }: { data: HeroData }) {
   const percent = budget && budget > 0 ? Math.round((expense / budget) * 100) : 0;
 
   return (
-    <section aria-labelledby="hero-label" className="mx-6 pb-2 pt-6">
-      <h2 id="hero-label" className="label">
+    <section aria-labelledby="hero-label" className="mx-6 pb-1 pt-5">
+      <h1 id="hero-label" className="label">
         Số dư tháng {monthNumber}
-      </h2>
+      </h1>
       <p className="figure mt-1 text-hero text-ink">
         <CountUp value={net} />
       </p>
       {delta && <p className="mt-1 text-body italic text-muted">{deltaLine(delta)}</p>}
 
-      <div className="mt-6">
+      <div className="mt-4">
         <Sparkline
           values={spark.values}
           prev={spark.prev}
@@ -56,7 +56,7 @@ export default function HomeHero({ data }: { data: HeroData }) {
         />
       </div>
 
-      <dl className="mt-5 grid grid-cols-3 border-t border-rule [&>div+div]:border-l [&>div+div]:border-rule [&>div+div]:pl-3.5 [&>div]:pb-4 [&>div]:pt-3">
+      <dl className="mt-3 grid grid-cols-3 border-t border-rule [&>div+div]:border-l [&>div+div]:border-rule [&>div+div]:pl-3.5 [&>div]:pb-4 [&>div]:pt-3">
         <div>
           <dt className="label">Vào</dt>
           <dd className={`num mt-0.5 text-[1.0625rem] ${income > 0 ? "text-gain" : "text-ink"}`}>

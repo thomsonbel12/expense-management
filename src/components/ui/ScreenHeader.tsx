@@ -2,7 +2,7 @@ import Link from "next/link";
 import Money, { type MoneyKind } from "./Money";
 
 /**
- * The top of every screen: a serif title on the paper, then a full-width rule. An optional back link
+ * The top of every screen: a serif title on the navy band (.band), which ends where the page begins. An optional back link
  * (mono, above the title), a display amount with its mono caption, and extra content (a month strip,
  * a switch) sit between the title and the rule.
  */
@@ -24,7 +24,7 @@ export default function ScreenHeader({
   children?: React.ReactNode;
 }) {
   return (
-    <header className="border-b border-rule px-6 pb-4 pt-[calc(2rem+env(safe-area-inset-top))]">
+    <header className="band px-6 pb-5 pt-[calc(2rem+env(safe-area-inset-top))]">
       {back && (
         <Link
           href={back.href}

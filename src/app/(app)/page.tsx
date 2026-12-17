@@ -4,47 +4,29 @@ import HomeHero from "@/components/home/HomeHero";
 import RecurringBanner from "@/components/RecurringBanner";
 import TxnList, { type TxnRow } from "@/components/TxnList";
 import WalletRow from "@/components/wallets/WalletRow";
-import ScreenHeader from "@/components/ui/ScreenHeader";
 import { requireUser } from "@/lib/auth/session";
 import { lastDayOfMonth, monthOf, todayVN } from "@/lib/dates";
 import type { TxnKind } from "@/lib/entries/commit";
 import { dueDate, dueRecurring } from "@/lib/recurring";
-import {
-  cumulativeExpense,
-  sameDayIn,
-  shiftMonth,
-  spendDelta,
-} from "@/lib/stats";
+import { cumulativeExpense, sameDayIn, shiftMonth, spendDelta } from "@/lib/stats";
 import { monthSummary, type Txn } from "@/lib/summary";
 import { readAll } from "@/lib/db/read-all";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { cookies } from "next/headers";
-import {
-  accountBalance,
-  HIDE_BALANCE_COOKIE,
-  savingsTotal,
-} from "@/lib/wallets";
+import { accountBalance, HIDE_BALANCE_COOKIE, savingsTotal } from "@/lib/wallets";
 import { loadAccountFlows, loadWallets } from "@/lib/wallets-data";
 
 /**
  * The Ví row's figures. Never allowed to break Trang chính: if wallets cannot be read (for example the
  * database has not had migration 0007 yet) the row is simply left out.
  */
-async function walletSummary(
-  supabase: Awaited<ReturnType<typeof createServerSupabase>>,
-): Promise<{ account: number | null; savings: number | null } | null> {
+async function walletSummary(supabase: Awaited<ReturnType<typeof createServerSupabase>>): Promise<{ account: number | null; savings: number | null } | null> {
   try {
     const { wallets, moves } = await loadWallets(supabase);
     const account = wallets.find((w) => w.kind === "account");
     const savings = wallets.filter((w) => w.kind === "savings");
     return {
-      account: account
-        ? accountBalance(
-            account,
-            await loadAccountFlows(supabase, account.openedOn),
-            moves,
-          )
-        : null,
+      account: account ? accountBalance(account, await loadAccountFlows(supabase, account.openedOn), moves) : null,
       savings: savings.length > 0 ? savingsTotal(savings, moves) : null,
     };
   } catch (e) {
@@ -63,46 +45,34 @@ export default async function Page() {
   const prevMonth = shiftMonth(month, -1);
   const monthEnd = `${month}-${String(lastDayOfMonth(month)).padStart(2, "0")}`;
 
-  const [cats, profile, monthTxns, recent, recurring, wallets] =
-    await Promise.all([
-      supabase
-        .from("categories")
-        .select("id, name, kind, system_key")
-        .order("created_at"),
-      supabase
-        .from("profiles")
-        .select("monthly_budget")
-        .eq("user_id", user.id)
-        .maybeSingle(),
-      // two months can pass the 1000-row cap of one select: read them page by page
-      readAll(
-        (a, b) =>
-          supabase
-            .from("transactions")
-            .select(
-              "id, kind, category_id, amount, occurred_on, recurring_item_id",
-            )
-            .gte("occurred_on", `${prevMonth}-01`)
-            .lte("occurred_on", monthEnd)
-            .order("occurred_on")
-            .order("id")
-            .range(a, b),
-        "home",
-      ),
-      supabase
-        .from("transactions")
-        .select(
-          "id, kind, category_id, amount, occurred_on, note, source, receipt_path",
-        )
-        .order("occurred_on", { ascending: false })
-        .order("created_at", { ascending: false })
-        .limit(30),
-      supabase
-        .from("recurring_items")
-        .select("id, kind, category_id, amount, day_of_month, note, active")
-        .eq("active", true),
-      walletSummary(supabase),
-    ]);
+  const [cats, profile, monthTxns, recent, recurring, wallets] = await Promise.all([
+    supabase.from("categories").select("id, name, kind, system_key").order("created_at"),
+    supabase.from("profiles").select("monthly_budget").eq("user_id", user.id).maybeSingle(),
+    // two months can pass the 1000-row cap of one select: read them page by page
+    readAll(
+      (a, b) =>
+        supabase
+          .from("transactions")
+          .select("id, kind, category_id, amount, occurred_on, recurring_item_id")
+          .gte("occurred_on", `${prevMonth}-01`)
+          .lte("occurred_on", monthEnd)
+          .order("occurred_on")
+          .order("id")
+          .range(a, b),
+      "home",
+    ),
+    supabase
+      .from("transactions")
+      .select("id, kind, category_id, amount, occurred_on, note, source, receipt_path")
+      .order("occurred_on", { ascending: false })
+      .order("created_at", { ascending: false })
+      .limit(30),
+    supabase
+      .from("recurring_items")
+      .select("id, kind, category_id, amount, day_of_month, note, active")
+      .eq("active", true),
+    walletSummary(supabase),
+  ]);
   for (const r of [cats, profile, recent, recurring]) {
     if (r.error) throw new Error(`home: ${r.error.message}`);
   }
@@ -132,20 +102,10 @@ export default async function Page() {
   // last month's running spend for the hero's dashed reference line (null for a first month)
   const prevSummary = monthSummary(twoMonths, prevMonth);
   const prevRunning =
-    prevSummary.expense > 0
-      ? cumulativeExpense(
-          prevSummary.byDay,
-          prevMonth,
-          lastDayOfMonth(prevMonth),
-        )
-      : null;
+    prevSummary.expense > 0 ? cumulativeExpense(prevSummary.byDay, prevMonth, lastDayOfMonth(prevMonth)) : null;
 
   const logged = new Set(
-    monthTxns.flatMap((t) =>
-      t.recurring_item_id && t.occurred_on >= monthStart
-        ? [t.recurring_item_id]
-        : [],
-    ),
+    monthTxns.flatMap((t) => (t.recurring_item_id && t.occurred_on >= monthStart ? [t.recurring_item_id] : [])),
   );
   const due = dueRecurring(
     (recurring.data ?? []).map((i) => ({
@@ -174,34 +134,21 @@ export default async function Page() {
 
   return (
     <>
-      {/* the navy band: header and hero, repainted by the .band tokens */}
-      <div className="band">
-        <ScreenHeader title={`Tháng ${Number(month.slice(5, 7))}`} />
+      {/* the navy band: the hero is the screen's title ("Số dư tháng 12"), repainted by the .band tokens */}
+      <div className="band pt-[env(safe-area-inset-top)]">
         <HomeHero
-          data={{
-            monthNumber: Number(month.slice(5, 7)),
-            income: summary.income,
-            expense: summary.expense,
-            net: summary.net,
-            delta: spendDelta(summary.expense, prevSamePeriod.expense),
-            spark: {
-              values: cumulativeExpense(summary.byDay, month, day),
-              daysInMonth: lastDayOfMonth(month),
-              prev: prevRunning,
-            },
-            budget: profile.data?.monthly_budget ?? null,
-          }}
-        />
+        data={{
+          monthNumber: Number(month.slice(5, 7)),
+          income: summary.income,
+          expense: summary.expense,
+          net: summary.net,
+          delta: spendDelta(summary.expense, prevSamePeriod.expense),
+          spark: { values: cumulativeExpense(summary.byDay, month, day), daysInMonth: lastDayOfMonth(month), prev: prevRunning },
+          budget: profile.data?.monthly_budget ?? null,
+        }}
+      />
       </div>
-      {wallets && (
-        <WalletRow
-          account={wallets.account}
-          savings={wallets.savings}
-          initialHidden={
-            (await cookies()).get(HIDE_BALANCE_COOKIE)?.value === "1"
-          }
-        />
-      )}
+      {wallets && <WalletRow account={wallets.account} savings={wallets.savings} initialHidden={(await cookies()).get(HIDE_BALANCE_COOKIE)?.value === "1"} />}
       <RecurringBanner
         items={due.map((i) => ({
           id: i.id,

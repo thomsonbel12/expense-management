@@ -1,11 +1,11 @@
-import { Bone, SkeletonRows, SkeletonScreen, SkeletonTitle } from "@/components/ui/Skeleton";
+import { Bone, SkeletonRows, SkeletonScreen } from "@/components/ui/Skeleton";
 
 /** Trang chính while it loads: the balance statement and the recent list. */
 export default function Loading() {
   return (
     <SkeletonScreen>
-      <SkeletonTitle />
-      <div className="mx-6 border-b-[3px] border-double border-rule pb-5 pt-6">
+      <div className="band pt-[env(safe-area-inset-top)]">
+      <div className="mx-6 pb-5 pt-5">
         <Bone className="h-3 w-28" />
         <Bone className="mt-4 h-14 w-3/5" />
         <Bone className="mt-3 h-3 w-1/2" />
@@ -18,6 +18,7 @@ export default function Loading() {
             </span>
           ))}
         </div>
+      </div>
       </div>
       <SkeletonRows />
     </SkeletonScreen>

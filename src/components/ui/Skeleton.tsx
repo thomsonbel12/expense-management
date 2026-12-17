@@ -6,10 +6,10 @@ export function Bone({ className = "" }: { className?: string }) {
   return <span aria-hidden className={`skeleton block ${className}`} />;
 }
 
-/** Screen title over its rule, like ScreenHeader. */
+/** Screen title on the navy band, like ScreenHeader. */
 export function SkeletonTitle({ wide = false, children }: { wide?: boolean; children?: React.ReactNode }) {
   return (
-    <div className="border-b border-rule px-6 pb-4 pt-[calc(2rem+env(safe-area-inset-top))]">
+    <div className="band px-6 pb-5 pt-[calc(2rem+env(safe-area-inset-top))]">
       <Bone className={`h-9 ${wide ? "w-52" : "w-36"}`} />
       {children}
     </div>
