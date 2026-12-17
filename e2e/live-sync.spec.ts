@@ -8,7 +8,7 @@ test.afterEach(async () => {
   });
   const { data } = await sb.auth.admin.listUsers({ perPage: 1000 });
   const user = data?.users.find((u) => u.email === process.env.E2E_EMAIL);
-  if (user) await sb.from("transactions").delete().eq("user_id", user.id).in("note", ["Bún bò", "Phở gà", "Xe buýt"]);
+  if (user) await sb.from("transactions").delete().eq("user_id", user.id).in("note", ["Bún bò", "Phở gà", "Xe buýt", "Bánh cuốn"]);
 });
 
 async function login(page: Page) {
@@ -74,6 +74,27 @@ test("a sheet open in tab B blocks the refresh until it is closed", async ({ bro
     await tabs.b.getByRole("dialog").getByRole("button", { name: "Huỷ" }).click();
     await expect(tabs.b.getByRole("dialog")).toBeHidden();
     await expect(tabs.b.getByText("Phở gà").first()).toBeVisible({ timeout: 8_000 });
+  } finally {
+    await tabs.close();
+  }
+});
+
+test("a tab hidden for only a couple of seconds still catches up on return", async ({ browser }) => {
+  const tabs = await twoTabs(browser, test.info().project.use.baseURL!);
+  const setVisibility = (state: "hidden" | "visible") =>
+    tabs.b.evaluate((st) => {
+      Object.defineProperty(document, "visibilityState", { configurable: true, get: () => st });
+      Object.defineProperty(document, "hidden", { configurable: true, get: () => st === "hidden" });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }, state);
+  try {
+    await setVisibility("hidden");
+    await addEntry(tabs.a, "bánh cuốn 30k");
+    await expect(tabs.a.getByText("Bánh cuốn").first()).toBeVisible();
+    await tabs.b.waitForTimeout(2_000); // short hide: well under the 10s rule
+    await expect(tabs.b.getByText("Bánh cuốn")).toHaveCount(0);
+    await setVisibility("visible");
+    await expect(tabs.b.getByText("Bánh cuốn").first()).toBeVisible({ timeout: 5_000 });
   } finally {
     await tabs.close();
   }

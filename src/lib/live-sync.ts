@@ -108,3 +108,46 @@ export function createSyncController(opts: {
     },
   };
 }
+
+/**
+ * Ties the controller to tab visibility. While hidden, events and reconnects are remembered
+ * (`missed`) instead of refreshing; on return one refresh runs if anything was missed or the tab
+ * was hidden longer than HIDDEN_MIN_MS (still through the busy/throttle/coalesce rules).
+ */
+export function createVisibilityGate(opts: {
+  controller: SyncController;
+  isHidden: () => boolean;
+  now?: () => number;
+}) {
+  const now = opts.now ?? Date.now;
+  let hiddenSince: number | null = null;
+  let missed = false;
+  return {
+    /** a realtime event */
+    event() {
+      if (opts.isHidden()) missed = true;
+      else opts.controller.notify();
+    },
+    /** channel re-SUBSCRIBED after the first connect */
+    reconnect() {
+      if (opts.isHidden()) missed = true;
+      else opts.controller.request({ coalesce: true });
+    },
+    /** browser `online` */
+    online() {
+      if (opts.isHidden()) missed = true;
+      else opts.controller.request();
+    },
+    visibilityChange() {
+      if (opts.isHidden()) {
+        if (hiddenSince === null) hiddenSince = now();
+        return;
+      }
+      const stale = shouldRefreshOnVisible(hiddenSince, now());
+      const wasMissed = missed;
+      hiddenSince = null;
+      missed = false;
+      if (wasMissed || stale) opts.controller.request();
+    },
+  };
+}

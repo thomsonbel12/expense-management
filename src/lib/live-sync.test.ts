@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createSyncController, isBusy, shouldRefreshNow, shouldRefreshOnVisible } from "./live-sync";
+import { createSyncController, createVisibilityGate, isBusy, shouldRefreshNow, shouldRefreshOnVisible } from "./live-sync";
 
 afterEach(() => {
   document.body.innerHTML = "";
@@ -175,5 +175,93 @@ describe("createSyncController", () => {
     c.request();
     expect(refresh).not.toHaveBeenCalled();
     expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe("createVisibilityGate", () => {
+  let hidden = false;
+  const refresh = vi.fn();
+  const make = () => {
+    const controller = createSyncController({ refresh, isBusy: () => false });
+    return createVisibilityGate({ controller, isHidden: () => hidden });
+  };
+  const hide = (g: ReturnType<typeof make>) => {
+    hidden = true;
+    g.visibilityChange();
+  };
+  const show = (g: ReturnType<typeof make>) => {
+    hidden = false;
+    g.visibilityChange();
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(1_000_000);
+    hidden = false;
+    refresh.mockReset();
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("an event while hidden, visible after 2s: exactly one refresh", () => {
+    const g = make();
+    hide(g);
+    vi.advanceTimersByTime(1000);
+    g.event();
+    vi.advanceTimersByTime(1000);
+    expect(refresh).not.toHaveBeenCalled();
+    show(g);
+    vi.advanceTimersByTime(10_000);
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("hidden 2s with no event: no refresh", () => {
+    const g = make();
+    hide(g);
+    vi.advanceTimersByTime(2000);
+    show(g);
+    vi.advanceTimersByTime(10_000);
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("hidden more than 10s with no event: refresh", () => {
+    const g = make();
+    hide(g);
+    vi.advanceTimersByTime(11_000);
+    show(g);
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("event and reconnect while hidden: one refresh", () => {
+    const g = make();
+    hide(g);
+    g.event();
+    g.reconnect();
+    g.online();
+    show(g);
+    vi.advanceTimersByTime(10_000);
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("while visible, an event is debounced and a reconnect is coalesced", () => {
+    const g = make();
+    g.event();
+    vi.advanceTimersByTime(300);
+    expect(refresh).toHaveBeenCalledTimes(1);
+    g.reconnect();
+    vi.advanceTimersByTime(10_000);
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("the missed flag is cleared after returning", () => {
+    const g = make();
+    hide(g);
+    g.event();
+    show(g);
+    vi.advanceTimersByTime(5000);
+    hide(g);
+    vi.advanceTimersByTime(1000);
+    show(g);
+    vi.advanceTimersByTime(10_000);
+    expect(refresh).toHaveBeenCalledTimes(1);
   });
 });

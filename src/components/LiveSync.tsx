@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { createBrowserSupabase } from "@/lib/supabase/client";
-import { createSyncController, isBusy, shouldRefreshOnVisible } from "@/lib/live-sync";
+import { createSyncController, createVisibilityGate, isBusy } from "@/lib/live-sync";
 
 // every user table the app shows; each has a user_id column (profiles: user_id is its key)
 const TABLES = ["transactions", "debts", "debt_events", "categories", "recurring_items", "profiles"] as const;
@@ -25,6 +25,10 @@ export default function LiveSync({ userId }: { userId: string }) {
       refresh: () => router.refresh(),
       isBusy: () => isBusy(document),
     });
+    const gate = createVisibilityGate({
+      controller,
+      isHidden: () => document.visibilityState === "hidden",
+    });
     let cancelled = false;
     let connectedBefore = false;
     let channel: ReturnType<typeof supabase.channel> | null = null;
@@ -35,10 +39,7 @@ export default function LiveSync({ userId }: { userId: string }) {
       supabase.realtime.setAuth(data.session.access_token);
 
       const ch = supabase.channel(`live-sync:${userId}:${++mountSeq}`);
-      const notify = () => {
-        // a hidden tab catches up through the visibility handler on return (one refresh)
-        if (document.visibilityState !== "hidden") controller.notify();
-      };
+      const notify = () => gate.event();
       for (const table of TABLES) {
         for (const event of ["INSERT", "UPDATE"] as const) {
           ch.on("postgres_changes", { event, schema: "public", table, filter: `user_id=eq.${userId}` }, notify);
@@ -49,7 +50,7 @@ export default function LiveSync({ userId }: { userId: string }) {
       }
       ch.subscribe((status) => {
         if (status !== "SUBSCRIBED") return;
-        if (connectedBefore && document.visibilityState !== "hidden") controller.request({ coalesce: true }); // re-connect: catch up on missed events
+        if (connectedBefore) gate.reconnect(); // re-connect: catch up on missed events
         connectedBefore = true;
       });
       channel = ch;
@@ -60,16 +61,8 @@ export default function LiveSync({ userId }: { userId: string }) {
       if (session) supabase.realtime.setAuth(session.access_token);
     });
 
-    let hiddenSince: number | null = null;
-    const onVisibility = () => {
-      if (document.visibilityState === "hidden") {
-        hiddenSince = Date.now();
-        return;
-      }
-      if (shouldRefreshOnVisible(hiddenSince, Date.now())) controller.request();
-      hiddenSince = null;
-    };
-    const onOnline = () => controller.request();
+    const onVisibility = () => gate.visibilityChange();
+    const onOnline = () => gate.online();
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("online", onOnline);
 
