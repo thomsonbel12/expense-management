@@ -1,4 +1,5 @@
 import { lastDayOfMonth, monthOf } from "./dates";
+import { monthSummary, type Txn } from "./summary";
 
 export function shiftMonth(month: string, n: number): string {
   const [y, m] = month.split("-").map(Number);
@@ -70,4 +71,22 @@ export function cumulativeExpense(byDay: Record<string, { expense: number }>, mo
     out.push(sum);
   }
   return out;
+}
+
+export type YearMonth = { month: string; income: number; expense: number; leftover: number; hasData: boolean };
+
+/**
+ * The 12 months of `year` (thu, chi, dư = thu − chi, same as monthSummary; loans are not Txn rows)
+ * with the year totals. `hasData` is true when the month has at least one transaction.
+ */
+export function yearOverview(txns: Txn[], year: number): { months: YearMonth[]; totals: { income: number; expense: number; leftover: number } } {
+  const months = Array.from({ length: 12 }, (_, i) => {
+    const month = `${year}-${String(i + 1).padStart(2, "0")}`;
+    const { income, expense } = monthSummary(txns, month);
+    const hasData = txns.some((t) => monthOf(t.occurredOn) === month);
+    return { month, income, expense, leftover: income - expense, hasData };
+  });
+  const income = months.reduce((s, m) => s + m.income, 0);
+  const expense = months.reduce((s, m) => s + m.expense, 0);
+  return { months, totals: { income, expense, leftover: income - expense } };
 }

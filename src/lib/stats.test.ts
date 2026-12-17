@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { todayVN } from "./dates";
-import { averagePerDay, categoryShares, cumulativeExpense, expenseInsight, lastMonths, sameDayIn, shiftMonth, spendDelta } from "./stats";
+import { monthSummary } from "./summary";
+import { averagePerDay, categoryShares, cumulativeExpense, expenseInsight, lastMonths, sameDayIn, shiftMonth, spendDelta, yearOverview } from "./stats";
 
 describe("shiftMonth / lastMonths", () => {
   it("crosses year boundaries", () => {
@@ -99,5 +100,50 @@ describe("cumulativeExpense", () => {
     const byDay = { "2026-12-01": { expense: 10 }, "2026-12-03": { expense: 5 }, "2026-12-09": { expense: 99 } };
     expect(cumulativeExpense(byDay, "2026-12", 4)).toEqual([10, 10, 15, 15]);
     expect(cumulativeExpense({}, "2026-12", 2)).toEqual([0, 0]);
+  });
+});
+
+describe("yearOverview", () => {
+  const t = (id: string, kind: "income" | "expense", amount: number, occurredOn: string) => ({ id, kind, categoryId: "c", amount, occurredOn });
+
+  it("gives 12 empty months for an empty year", () => {
+    const y = yearOverview([], 2026);
+    expect(y.months).toHaveLength(12);
+    expect(y.months[0].month).toBe("2026-01");
+    expect(y.months[11].month).toBe("2026-12");
+    expect(y.months.every((m) => !m.hasData && m.leftover === 0)).toBe(true);
+    expect(y.totals).toEqual({ income: 0, expense: 0, leftover: 0 });
+  });
+
+  it("sums a partial year; leftover = income − expense", () => {
+    const y = yearOverview([t("1", "income", 10_000_000, "2026-03-01"), t("2", "expense", 4_000_000, "2026-03-15"), t("3", "expense", 500_000, "2026-05-02")], 2026);
+    expect(y.months[2]).toMatchObject({ income: 10_000_000, expense: 4_000_000, leftover: 6_000_000, hasData: true });
+    expect(y.months[3].hasData).toBe(false);
+    expect(y.months[4]).toMatchObject({ income: 0, expense: 500_000, leftover: -500_000, hasData: true });
+    expect(y.totals).toEqual({ income: 10_000_000, expense: 4_500_000, leftover: 5_500_000 });
+  });
+
+  it("keeps a negative month negative", () => {
+    expect(yearOverview([t("1", "expense", 90_000, "2026-07-10")], 2026).months[6].leftover).toBe(-90_000);
+  });
+
+  it("puts 1 Jan and 31 Dec in the right months and ignores other years", () => {
+    const y = yearOverview([t("1", "income", 1, "2026-01-01"), t("2", "expense", 2, "2026-12-31"), t("3", "income", 99, "2025-12-31"), t("4", "income", 99, "2027-01-01")], 2026);
+    expect(y.months[0]).toMatchObject({ income: 1, expense: 0 });
+    expect(y.months[11]).toMatchObject({ income: 0, expense: 2 });
+    expect(y.totals).toEqual({ income: 1, expense: 2, leftover: -1 });
+  });
+
+  it("totals equal the sum of monthSummary per month (loans are not Txn rows)", () => {
+    const rows = [t("1", "income", 7, "2026-02-03"), t("2", "expense", 3, "2026-02-04"), t("3", "expense", 5, "2026-09-09")];
+    const y = yearOverview(rows, 2026);
+    let inc = 0;
+    let exp = 0;
+    for (let m = 1; m <= 12; m++) {
+      const s = monthSummary(rows, `2026-${String(m).padStart(2, "0")}`);
+      inc += s.income;
+      exp += s.expense;
+    }
+    expect(y.totals).toEqual({ income: inc, expense: exp, leftover: inc - exp });
   });
 });
