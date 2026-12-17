@@ -44,6 +44,15 @@ export function averagePerDay(totalExpense: number, month: string, today: string
 }
 
 /**
+ * Straight-line month-end spend if the daily average so far carries on: total / days elapsed × days in the
+ * month. Null when there is no spend yet or the month is over (day ≥ days in month), nothing to project.
+ */
+export function projectedMonthEnd(totalExpense: number, day: number, daysInMonth: number): number | null {
+  if (totalExpense <= 0 || day < 1 || day >= daysInMonth) return null;
+  return Math.round((totalExpense * daysInMonth) / day);
+}
+
+/**
  * Change in spending against the same stretch of last month, for the Trang chính hero chip.
  * Null when last month had no spending in that stretch (nothing to compare with).
  */

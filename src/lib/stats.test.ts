@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { todayVN } from "./dates";
 import { monthSummary } from "./summary";
-import { averagePerDay, categoryShares, cumulativeExpense, expenseInsight, lastMonths, sameDayIn, shiftMonth, spendDelta, yearOverview } from "./stats";
+import { averagePerDay, categoryShares, cumulativeExpense, expenseInsight, lastMonths, projectedMonthEnd, sameDayIn, shiftMonth, spendDelta, yearOverview } from "./stats";
 
 describe("shiftMonth / lastMonths", () => {
   it("crosses year boundaries", () => {
@@ -145,5 +145,18 @@ describe("yearOverview", () => {
       exp += s.expense;
     }
     expect(y.totals).toEqual({ income: inc, expense: exp, leftover: inc - exp });
+  });
+});
+
+describe("projectedMonthEnd", () => {
+  it("carries the daily average over the whole month", () => {
+    expect(projectedMonthEnd(160000, 16, 31)).toBe(310000);
+    expect(projectedMonthEnd(100, 3, 31)).toBe(1033);
+    expect(projectedMonthEnd(50000, 1, 28)).toBe(1400000);
+  });
+  it("is null with no spend, on the last day and past it", () => {
+    expect(projectedMonthEnd(0, 5, 31)).toBeNull();
+    expect(projectedMonthEnd(1000, 31, 31)).toBeNull();
+    expect(projectedMonthEnd(1000, 32, 31)).toBeNull();
   });
 });
