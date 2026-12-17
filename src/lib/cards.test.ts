@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cardSummaries, dueReminders, nextDueDate, type Card, type CardSummary } from "./cards";
+import { cardSummaries, dueReminders, nextDueDate, purchaseEditBlocked, type Card, type CardSummary } from "./cards";
 import type { StoredDebt } from "./debt/loadDebts";
 
 describe("nextDueDate", () => {
@@ -88,5 +88,21 @@ describe("dueReminders", () => {
   it("is quiet when nothing is owed or there is no due day", () => {
     expect(dueReminders([s({ owed: 0 })], "2027-01-08")).toEqual([]);
     expect(dueReminders([s({ dueDay: null })], "2027-01-08")).toEqual([]);
+  });
+});
+
+describe("purchaseEditBlocked", () => {
+  it("refuses an amount change once the purchase has a payment", () => {
+    expect(purchaseEditBlocked(1, { amount: true })).toBe(true);
+    expect(purchaseEditBlocked(1, { date: true })).toBe(true);
+    expect(purchaseEditBlocked(1, { card: true })).toBe(true);
+    expect(purchaseEditBlocked(1, { delete: true })).toBe(true);
+  });
+  it("allows a note-only change after a payment", () => {
+    expect(purchaseEditBlocked(1, {})).toBe(false);
+  });
+  it("allows anything before the first payment", () => {
+    expect(purchaseEditBlocked(0, { delete: true })).toBe(false);
+    expect(purchaseEditBlocked(0, { amount: true, card: true })).toBe(false);
   });
 });

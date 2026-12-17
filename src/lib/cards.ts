@@ -58,3 +58,20 @@ export function dueReminders(summaries: CardSummary[], today: string): DueRemind
     return daysUntil(today, dueDate) <= REMIND_DAYS ? [{ cardId: s.id, name: s.name, dueDate, owed: s.owed }] : [];
   });
 }
+
+/**
+ * Whether an edit to a card purchase must be refused: once its debt has any event (a payment or a
+ * waiver), the amount, date and card are history and the purchase cannot be deleted. Note and
+ * category stay editable.
+ */
+export function purchaseEditBlocked(
+  linkedDebtEventCount: number,
+  change: { amount?: boolean; date?: boolean; card?: boolean; delete?: boolean },
+): boolean {
+  return linkedDebtEventCount > 0 && Boolean(change.amount || change.date || change.card || change.delete);
+}
+
+/** "Món này đã trả một phần qua thẻ {tên}. Xoá lần trả trong thẻ trước." */
+export function paidPurchaseMessage(cardName: string): string {
+  return `Món này đã trả một phần qua thẻ ${cardName.trim()}. Xoá lần trả trong thẻ trước.`;
+}

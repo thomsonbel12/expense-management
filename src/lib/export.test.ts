@@ -133,6 +133,33 @@ describe("validateBundle", () => {
   });
 });
 
+describe("cards in a bundle", () => {
+  const CARD = "0b6f1c1e-8888-4888-8888-888888888888";
+  const card = { id: CARD, user_id: USER, name: "HSBC", due_day: 10, late_rate_bp: 0, created_at: "2026-12-01T00:00:00Z" };
+  const withCards = {
+    ...sample,
+    cards: [card],
+    debts: [{ ...sample.debts[0], direction: "borrowed", person: "HSBC", rate_bp: 0, card_id: CARD, purchase_transaction_id: sample.transactions[0].id }],
+  };
+
+  it("a backup from before cards (no cards key, debts without the new fields) still validates", () => {
+    const v = validateBundle(sample);
+    expect(v.cards).toBeUndefined();
+    expect(v.debts[0].card_id).toBeUndefined();
+  });
+
+  it("accepts cards and card-linked debts", () => {
+    const v = validateBundle(JSON.parse(JSON.stringify(withCards)));
+    expect(v.cards).toHaveLength(1);
+    expect(v.debts[0].card_id).toBe(CARD);
+  });
+
+  it("rejects a card with due_day 32", () => {
+    expect(() => validateBundle({ ...withCards, cards: [{ ...card, due_day: 32 }] })).toThrow();
+    expect(() => validateBundle({ ...withCards, cards: [{ ...card, name: "x".repeat(41) }] })).toThrow();
+  });
+});
+
 describe("wallets in a bundle", () => {
   const W_ACCOUNT = "0b6f1c1e-6666-4666-8666-666666666666";
   const W_SAVINGS = "0b6f1c1e-7777-4777-8777-777777777777";
@@ -221,6 +248,7 @@ describe("buildExport", () => {
     recurring_items: [row(B, 7), row(A, 5)],
     wallets: [row(A, 6), row(B, 8)],
     savings_moves: [row(B, 9), row(A, 7), row(A, 8)],
+    cards: [row(B, 10), row(A, 9)],
   };
 
   /** Like the service-role client: no RLS, a query returns every account's rows unless it filters. */
@@ -254,8 +282,9 @@ describe("buildExport", () => {
       ...bundle.recurringItems,
       ...(bundle.wallets ?? []),
       ...(bundle.savingsMoves ?? []),
+      ...(bundle.cards ?? []),
     ];
-    expect(rows).toHaveLength(8);
+    expect(rows).toHaveLength(9);
     expect(rows.every((r) => r.user_id === A)).toBe(true);
     expect(JSON.stringify(bundle)).not.toContain(B);
   });

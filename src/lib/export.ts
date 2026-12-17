@@ -56,6 +56,18 @@ const DebtSchema = z.object({
   start_date: isoDate,
   note: text(5000),
   created_at: timestamp,
+  // added with cards (migration 0008); a backup made before has neither
+  card_id: uuid.nullable().optional(),
+  purchase_transaction_id: uuid.nullable().optional(),
+});
+
+const CardSchema = z.object({
+  id: uuid,
+  ...owner,
+  name: z.string().trim().min(1).max(40),
+  due_day: z.number().int().min(1).max(31).nullable(),
+  late_rate_bp: z.number().int().min(0).max(10_000),
+  created_at: timestamp,
 });
 
 const DebtEventSchema = z.object({
@@ -117,6 +129,9 @@ const BundleSchema = z.object({
   // it leaves the wallets as they are.
   wallets: z.array(WalletSchema).max(100).optional(),
   savingsMoves: z.array(SavingsMoveSchema).optional(),
+  // Added with cards; still version 1. A backup made before cards has no key and restoring it
+  // leaves the cards as they are.
+  cards: z.array(CardSchema).max(100).optional(),
 });
 
 export type ExportBundle = z.infer<typeof BundleSchema>;
@@ -177,6 +192,7 @@ export async function buildExport(supabase: Db, userId: string): Promise<ExportB
     readAll((a, b) => supabase.from("recurring_items").select("*").eq("user_id", userId).order("created_at").order("id").range(a, b)),
     readWallets(supabase, userId),
   ]);
+  const cardRows = await readCards(supabase, userId);
   if (profile.error) throw new Error(`export: ${profile.error.message}`);
   // not re-validated here: an export must never fail because of an odd old row
   return {
@@ -189,6 +205,7 @@ export async function buildExport(supabase: Db, userId: string): Promise<ExportB
     debtEvents,
     recurringItems,
     ...walletRows,
+    ...cardRows,
   } as ExportBundle;
 }
 
@@ -206,6 +223,16 @@ async function readWallets(
       readAll((a, b) => supabase.from("savings_moves").select("*").eq("user_id", userId).order("occurred_on").order("created_at").order("id").range(a, b)),
     ]);
     return { wallets, savingsMoves };
+  } catch (e) {
+    if (e instanceof Error && /schema cache|does not exist/i.test(e.message)) return {};
+    throw e;
+  }
+}
+
+/** Cards for the bundle; before migration 0008 the table does not exist and the bundle has no cards key. */
+async function readCards(supabase: Db, userId: string): Promise<{ cards: Database["public"]["Tables"]["cards"]["Row"][] } | Record<string, never>> {
+  try {
+    return { cards: await readAll((a, b) => supabase.from("cards").select("*").eq("user_id", userId).order("created_at").order("id").range(a, b)) };
   } catch (e) {
     if (e instanceof Error && /schema cache|does not exist/i.test(e.message)) return {};
     throw e;

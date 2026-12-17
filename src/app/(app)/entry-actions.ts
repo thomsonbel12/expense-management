@@ -25,6 +25,8 @@ import {
   type OpenDebt,
   type TxnDraft,
 } from "@/lib/entries/commit";
+import { paidPurchaseMessage, purchaseEditBlocked } from "@/lib/cards";
+import { loadCards } from "@/lib/cards-data";
 
 type Db = SupabaseClient<Database>;
 type InterpretResult = { ok: true; entry: ParsedEntry } | { ok: false; error: "QUOTA" | "AI_ERROR" };
@@ -151,6 +153,7 @@ const EntryDraftSchema = z.discriminatedUnion("type", [
     receiptPath: z.string().optional(),
     source: z.enum(["text", "receipt", "manual", "recurring"]),
     recurringItemId: z.uuid().optional(),
+    cardId: z.uuid().optional(),
   }),
   z.object({
     type: z.literal("debt_open"),
@@ -190,7 +193,8 @@ export async function commitEntry(
       valid.type === "debt_payment"
         ? await Promise.all([loadDebts(supabase), interestCategoryIds(supabase)])
         : [[], { lai_cho_muon: "", lai_di_vay: "" }];
-    plan = planCommit(valid, debts, cats);
+    const cards = valid.type === "transaction" && valid.cardId !== undefined ? await loadCards(supabase) : [];
+    plan = planCommit(valid, debts, cats, cards);
   } catch (e) {
     if (e instanceof DebtError) return { ok: false, error: e.message, ...(e.owed !== undefined ? { owed: e.owed } : {}) };
     if (e instanceof EntryError) return { ok: false, error: e.message };
@@ -207,26 +211,96 @@ export async function commitEntry(
   return { ok: true, savedIds: data ?? [] };
 }
 
-/** Edits a transaction. Interest rows from debts (source "debt") are edited through Sổ nợ. */
-export async function updateTransaction(id: string, draft: TxnDraft): Promise<WriteResult> {
+type PurchaseLink = { debtId: string; cardId: string; cardName: string; events: number };
+
+/** The card debt this expense opened, if it was bought by card. */
+async function purchaseLink(supabase: Db, txnId: string): Promise<PurchaseLink | null> {
+  const { data, error } = await supabase
+    .from("debts")
+    .select("id, card_id, debt_events (id), cards (name)")
+    .eq("purchase_transaction_id", txnId)
+    .maybeSingle();
+  if (error) throw new Error(`purchase link: ${error.message}`);
+  if (!data) return null;
+  const card = Array.isArray(data.cards) ? data.cards[0] : data.cards;
+  return { debtId: data.id, cardId: data.card_id ?? "", cardName: card?.name ?? "", events: data.debt_events.length };
+}
+
+const UpdateDraftSchema = TxnDraftSchema.extend({ cardId: z.uuid().nullable().optional() });
+
+/**
+ * Edits a transaction. Interest rows from debts (source "debt") are edited through Sổ nợ.
+ * A card purchase keeps its debt in step (amount, date, note, card); once the card has been paid
+ * on that purchase, amount, date and card are locked ("Món này đã trả một phần qua thẻ …").
+ * `cardId` undefined keeps the card as it is; null means "Tài khoản".
+ */
+export async function updateTransaction(id: string, draft: TxnDraft & { cardId?: string | null }): Promise<WriteResult> {
   await requireUser();
-  const parsed = TxnDraftSchema.safeParse(draft);
+  const parsed = UpdateDraftSchema.safeParse(draft);
   if (!parsed.success || !z.uuid().safeParse(id).success) {
     return { ok: false, error: "Thông tin chưa đúng, bạn kiểm tra lại nhé" };
   }
   const d = parsed.data;
   const supabase = await createServerSupabase();
-  const { data, error } = await supabase
-    .from("transactions")
-    .update({ kind: d.kind, category_id: d.categoryId, amount: d.amount, occurred_on: d.date, note: d.note.trim() })
-    .eq("id", id)
-    .neq("source", "debt")
-    .select("id");
-  if (error) {
-    console.error("updateTransaction", error);
+  try {
+    const [{ data: current, error: readError }, link] = await Promise.all([
+      supabase.from("transactions").select("amount, occurred_on, source").eq("id", id).maybeSingle(),
+      purchaseLink(supabase, id),
+    ]);
+    if (readError) throw new Error(readError.message);
+    if (!current || current.source === "debt") return { ok: false, error: "Không sửa được khoản này" };
+
+    const oldCard = link?.cardId ?? null;
+    const newCard = d.kind === "income" ? null : d.cardId === undefined ? oldCard : d.cardId;
+    const change = { amount: current.amount !== d.amount, date: current.occurred_on !== d.date, card: newCard !== oldCard };
+    if (link && purchaseEditBlocked(link.events, change)) return { ok: false, error: paidPurchaseMessage(link.cardName) };
+
+    let newCardName = "";
+    if (newCard !== null && change.card) {
+      const card = (await loadCards(supabase)).find((c) => c.id === newCard);
+      if (!card) return { ok: false, error: "Không tìm thấy thẻ này" };
+      newCardName = card.name;
+    }
+
+    const { data, error } = await supabase
+      .from("transactions")
+      .update({ kind: d.kind, category_id: d.categoryId, amount: d.amount, occurred_on: d.date, note: d.note.trim() })
+      .eq("id", id)
+      .neq("source", "debt")
+      .select("id");
+    if (error) throw new Error(error.message);
+    if (data.length === 0) return { ok: false, error: "Không sửa được khoản này" };
+
+    // the debt follows the expense; not in one statement with it (Ruling in the plan ledger)
+    if (link && !change.card) {
+      const { error: debtError } = await supabase
+        .from("debts")
+        .update({ principal: d.amount, start_date: d.date, note: d.note.trim() })
+        .eq("id", link.debtId);
+      if (debtError) throw new Error(`card debt: ${debtError.message}`);
+    } else if (change.card) {
+      if (link) {
+        const { error: delError } = await supabase.from("debts").delete().eq("id", link.debtId);
+        if (delError) throw new Error(`card debt delete: ${delError.message}`);
+      }
+      if (newCard !== null) {
+        const { error: insError } = await supabase.from("debts").insert({
+          direction: "borrowed",
+          person: newCardName.trim(),
+          principal: d.amount,
+          rate_bp: 0,
+          start_date: d.date,
+          note: d.note.trim(),
+          card_id: newCard,
+          purchase_transaction_id: id,
+        });
+        if (insError) throw new Error(`card debt insert: ${insError.message}`);
+      }
+    }
+  } catch (e) {
+    console.error("updateTransaction", e);
     return { ok: false, error: SAVE_FAILED };
   }
-  if (data.length === 0) return { ok: false, error: "Không sửa được khoản này" };
   revalidatePath("/", "layout");
   return { ok: true };
 }
@@ -235,6 +309,14 @@ export async function deleteTransaction(id: string): Promise<WriteResult> {
   await requireUser();
   if (!z.uuid().safeParse(id).success) return { ok: false, error: "Không xoá được khoản này" };
   const supabase = await createServerSupabase();
+  try {
+    const link = await purchaseLink(supabase, id);
+    if (link && purchaseEditBlocked(link.events, { delete: true })) return { ok: false, error: paidPurchaseMessage(link.cardName) };
+  } catch (e) {
+    console.error("deleteTransaction link", e);
+    return { ok: false, error: "Không xoá được, bạn thử lại nhé" };
+  }
+  // an unpaid card purchase's debt goes with it (foreign key cascade)
   const { data, error } = await supabase
     .from("transactions")
     .delete()
