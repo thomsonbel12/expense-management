@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { todayVN } from "./dates";
-import { averagePerDay, categoryShares, expenseInsight, lastMonths, shiftMonth } from "./stats";
+import { averagePerDay, categoryShares, cumulativeExpense, expenseInsight, lastMonths, sameDayIn, shiftMonth, spendDelta } from "./stats";
 
 describe("shiftMonth / lastMonths", () => {
   it("crosses year boundaries", () => {
@@ -72,5 +72,32 @@ describe("averagePerDay", () => {
     expect(today).toBe("2026-12-01");
     expect(averagePerDay(40000, "2026-12", today)).toEqual({ amount: 40000, days: 1 });
     expect(averagePerDay(300000, "2026-11", today)).toEqual({ amount: 10000, days: 30 });
+  });
+});
+
+describe("spendDelta", () => {
+  it("compares against the same stretch of last month", () => {
+    expect(spendDelta(880, 1000)).toEqual({ percent: 12, direction: "less" });
+    expect(spendDelta(1250, 1000)).toEqual({ percent: 25, direction: "more" });
+    expect(spendDelta(1001, 1000)).toEqual({ percent: 0, direction: "same" });
+  });
+  it("is null when last month had nothing to compare with", () => {
+    expect(spendDelta(500, 0)).toBeNull();
+  });
+});
+
+describe("sameDayIn", () => {
+  it("clamps to the month's last day", () => {
+    expect(sameDayIn("2026-11", 31)).toBe("2026-11-30");
+    expect(sameDayIn("2026-02", 30)).toBe("2026-02-28");
+    expect(sameDayIn("2026-11", 7)).toBe("2026-11-07");
+  });
+});
+
+describe("cumulativeExpense", () => {
+  it("adds up day by day, skipping days without entries", () => {
+    const byDay = { "2026-12-01": { expense: 10 }, "2026-12-03": { expense: 5 }, "2026-12-09": { expense: 99 } };
+    expect(cumulativeExpense(byDay, "2026-12", 4)).toEqual([10, 10, 15, 15]);
+    expect(cumulativeExpense({}, "2026-12", 2)).toEqual([0, 0]);
   });
 });

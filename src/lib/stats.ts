@@ -41,3 +41,33 @@ export function averagePerDay(totalExpense: number, month: string, today: string
   const days = month === current ? Number(today.slice(8, 10)) : lastDayOfMonth(month);
   return { amount: Math.round(totalExpense / days), days };
 }
+
+/**
+ * Change in spending against the same stretch of last month, for the Trang chính hero chip.
+ * Null when last month had no spending in that stretch (nothing to compare with).
+ */
+export function spendDelta(thisPeriod: number, lastPeriod: number): { percent: number; direction: "less" | "more" | "same" } | null {
+  if (lastPeriod <= 0) return null;
+  const percent = Math.round((Math.abs(thisPeriod - lastPeriod) * 100) / lastPeriod);
+  if (percent === 0) return { percent, direction: "same" };
+  return { percent, direction: thisPeriod < lastPeriod ? "less" : "more" };
+}
+
+/** The same day of the month in `month` (YYYY-MM), clamped to its last day: "2026-11" and day 31 give "2026-11-30". */
+export function sameDayIn(month: string, day: number): string {
+  return `${month}-${String(Math.min(day, lastDayOfMonth(month))).padStart(2, "0")}`;
+}
+
+/**
+ * Running total of expense for days 1..`days` of `month`, from a month summary's byDay; the sparkline
+ * of the Trang chính hero draws this (one value per day, the last one equals the total so far).
+ */
+export function cumulativeExpense(byDay: Record<string, { expense: number }>, month: string, days: number): number[] {
+  const out: number[] = [];
+  let sum = 0;
+  for (let d = 1; d <= days; d++) {
+    sum += byDay[`${month}-${String(d).padStart(2, "0")}`]?.expense ?? 0;
+    out.push(sum);
+  }
+  return out;
+}

@@ -1,6 +1,6 @@
-import BudgetBar from "@/components/BudgetBar";
 import type { CategoryOption } from "@/components/ConfirmCard";
 import EntryBar from "@/components/EntryBar";
+import HomeHero from "@/components/home/HomeHero";
 import RecurringBanner from "@/components/RecurringBanner";
 import TxnList, { type TxnRow } from "@/components/TxnList";
 import ScreenHeader from "@/components/ui/ScreenHeader";
@@ -8,7 +8,9 @@ import { requireUser } from "@/lib/auth/session";
 import { lastDayOfMonth, monthOf, todayVN } from "@/lib/dates";
 import type { TxnKind } from "@/lib/entries/commit";
 import { dueDate, dueRecurring } from "@/lib/recurring";
-import { monthSummary } from "@/lib/summary";
+import { cumulativeExpense, sameDayIn, shiftMonth, spendDelta } from "@/lib/stats";
+import { monthSummary, type Txn } from "@/lib/summary";
+import { readAll } from "@/lib/db/read-all";
 import { createServerSupabase } from "@/lib/supabase/server";
 
 export default async function Page() {
@@ -17,16 +19,26 @@ export default async function Page() {
   const today = todayVN();
   const month = monthOf(today);
   const monthStart = `${month}-01`;
+  // last month too: the hero compares this month's spending with the same days of last month
+  const prevMonth = shiftMonth(month, -1);
   const monthEnd = `${month}-${String(lastDayOfMonth(month)).padStart(2, "0")}`;
 
   const [cats, profile, monthTxns, recent, recurring] = await Promise.all([
     supabase.from("categories").select("id, name, kind, system_key").order("created_at"),
     supabase.from("profiles").select("monthly_budget").eq("user_id", user.id).maybeSingle(),
-    supabase
-      .from("transactions")
-      .select("id, kind, category_id, amount, occurred_on, recurring_item_id")
-      .gte("occurred_on", monthStart)
-      .lte("occurred_on", monthEnd),
+    // two months can pass the 1000-row cap of one select: read them page by page
+    readAll(
+      (a, b) =>
+        supabase
+          .from("transactions")
+          .select("id, kind, category_id, amount, occurred_on, recurring_item_id")
+          .gte("occurred_on", `${prevMonth}-01`)
+          .lte("occurred_on", monthEnd)
+          .order("occurred_on")
+          .order("id")
+          .range(a, b),
+      "home",
+    ),
     supabase
       .from("transactions")
       .select("id, kind, category_id, amount, occurred_on, note, source, receipt_path")
@@ -38,7 +50,7 @@ export default async function Page() {
       .select("id, kind, category_id, amount, day_of_month, note, active")
       .eq("active", true),
   ]);
-  for (const r of [cats, profile, monthTxns, recent, recurring]) {
+  for (const r of [cats, profile, recent, recurring]) {
     if (r.error) throw new Error(`home: ${r.error.message}`);
   }
 
@@ -49,18 +61,25 @@ export default async function Page() {
     systemKey: c.system_key,
   }));
 
-  const summary = monthSummary(
-    (monthTxns.data ?? []).map((t) => ({
-      id: t.id,
-      kind: t.kind as TxnKind,
-      categoryId: t.category_id,
-      amount: t.amount,
-      occurredOn: t.occurred_on,
-    })),
-    month,
+  const twoMonths: Txn[] = monthTxns.map((t) => ({
+    id: t.id,
+    kind: t.kind as TxnKind,
+    categoryId: t.category_id,
+    amount: t.amount,
+    occurredOn: t.occurred_on,
+  }));
+  // monthSummary keeps only the given month's rows
+  const summary = monthSummary(twoMonths, month);
+  const prevSummary = monthSummary(twoMonths, prevMonth);
+  const day = Number(today.slice(8, 10));
+  const prevSamePeriod = monthSummary(
+    twoMonths.filter((t) => t.occurredOn <= sameDayIn(prevMonth, day)),
+    prevMonth,
   );
 
-  const logged = new Set((monthTxns.data ?? []).flatMap((t) => (t.recurring_item_id ? [t.recurring_item_id] : [])));
+  const logged = new Set(
+    monthTxns.flatMap((t) => (t.recurring_item_id && t.occurred_on >= monthStart ? [t.recurring_item_id] : [])),
+  );
   const due = dueRecurring(
     (recurring.data ?? []).map((i) => ({
       id: i.id,
@@ -88,14 +107,22 @@ export default async function Page() {
 
   return (
     <>
-      <ScreenHeader
-        title={`Tháng ${Number(month.slice(5, 7))}`}
-        amount={summary.expense}
-        amountKind="expense"
-        amountLabel="Đã chi trong tháng"
-      >
-        <BudgetBar spent={summary.expense} budget={profile.data?.monthly_budget ?? null} />
-      </ScreenHeader>
+      <ScreenHeader title={`Tháng ${Number(month.slice(5, 7))}`} />
+      <HomeHero
+        data={{
+          monthNumber: Number(month.slice(5, 7)),
+          income: summary.income,
+          expense: summary.expense,
+          net: summary.net,
+          delta: spendDelta(summary.expense, prevSamePeriod.expense),
+          spark: {
+            current: cumulativeExpense(summary.byDay, month, day),
+            previous: cumulativeExpense(prevSummary.byDay, prevMonth, lastDayOfMonth(prevMonth)),
+            daysInMonth: lastDayOfMonth(month),
+          },
+          budget: profile.data?.monthly_budget ?? null,
+        }}
+      />
       <RecurringBanner
         items={due.map((i) => ({
           id: i.id,
