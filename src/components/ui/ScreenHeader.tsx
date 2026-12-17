@@ -38,7 +38,8 @@ export default function ScreenHeader({
           {amountLabel && <p className="hero-chip inline-block rounded-full px-3 text-caption text-muted">{amountLabel}</p>}
         </div>
       )}
-      {children && <div className="mt-4">{children}</div>}
+      {/* panels under the title line up with the panels below (16px from the edge) */}
+      {children && <div className="-mx-2 mt-4">{children}</div>}
     </header>
   );
 }
