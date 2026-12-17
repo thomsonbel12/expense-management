@@ -2,6 +2,7 @@ import type { CategoryOption } from "@/components/ConfirmCard";
 import MonthGrid from "@/components/MonthGrid";
 import MonthStrip from "@/components/MonthStrip";
 import TxnList, { type TxnRow } from "@/components/TxnList";
+import EmptyState from "@/components/ui/EmptyState";
 import ScreenHeader from "@/components/ui/ScreenHeader";
 import { requireUser } from "@/lib/auth/session";
 import { buildMonthGrid } from "@/lib/calendar";
@@ -95,11 +96,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
         (dayRows.length > 0 ? (
           <TxnList rows={dayRows} categories={categories} today={today} />
         ) : (
-          <p className="glass-list mx-4 mt-4 rounded-[20px] px-4 py-3 text-body text-muted">Không có khoản nào ngày {selected.slice(8)}/{selected.slice(5, 7)}.</p>
+          <p className="glass-list mx-4 mt-4 rounded-card px-4 py-3 text-body text-muted">Không có khoản nào ngày {selected.slice(8)}/{selected.slice(5, 7)}.</p>
         ))}
 
       {debtLines.length > 0 && (
-        <section aria-label="Sổ nợ đang mở" className="glass-list mx-4 mt-4 space-y-1 rounded-[20px] px-4 py-3">
+        <section aria-label="Sổ nợ đang mở" className="glass-list mx-4 mt-4 space-y-1 rounded-card px-4 py-3">
           {debtLines.map((l) => (
             <p key={l} className="text-body text-ink">
               {l}
@@ -114,23 +115,19 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
 /** A calendar page with a pencil mark: 1.5px ink strokes, one tim accent, on a glass panel. */
 function EmptyMonth() {
   return (
-    <section className="glass-list mx-4 mt-4 rounded-panel px-5 py-6">
-      <svg
-        aria-hidden
-        viewBox="0 0 128 96"
-        className="h-24 w-auto text-ink"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={1.5}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <rect x="24" y="12" width="80" height="76" rx="8" />
-        <path d="M24 32h80M46 6v12M82 6v12" />
-        <path d="M40 46h8M60 46h8M80 46h8M40 60h8M60 60h8M40 74h8M60 74h8" />
-        <path className="text-tim-text" stroke="currentColor" d="M78 56l6 6 10-12" />
-      </svg>
-      <p className="mt-4 max-w-[34ch] text-body text-ink">Tháng này chưa có khoản nào. Ghi khoản đầu tiên ở ô nhập trên trang chính.</p>
-    </section>
+    <EmptyState
+      className="mx-4 mt-4"
+      title="Tháng này chưa có khoản nào"
+      art={
+        <svg aria-hidden viewBox="0 0 128 96" className="text-ink" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
+          <rect x="24" y="12" width="80" height="76" rx="8" />
+          <path d="M24 32h80M46 6v12M82 6v12" />
+          <path d="M40 46h8M60 46h8M80 46h8M40 60h8M60 60h8M40 74h8M60 74h8" />
+          <path className="text-tim-text" stroke="currentColor" d="M78 56l6 6 10-12" />
+        </svg>
+      }
+    >
+      Ghi khoản đầu tiên ở ô nhập trên trang chính.
+    </EmptyState>
   );
 }

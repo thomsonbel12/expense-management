@@ -1,11 +1,15 @@
+import { CalendarRange, Equal, TrendingDown, TrendingUp } from "lucide-react";
 import CategoryChart from "@/components/CategoryChart";
+import CategoryIcon from "@/components/ui/CategoryIcon";
+import EmptyState from "@/components/ui/EmptyState";
 import MonthsChart from "@/components/MonthsChart";
 import MonthStrip from "@/components/MonthStrip";
 import ScreenHeader from "@/components/ui/ScreenHeader";
 import { requireUser } from "@/lib/auth/session";
 import { lastDayOfMonth, monthOf, monthParam, todayVN } from "@/lib/dates";
 import Money from "@/components/ui/Money";
-import { averagePerDay, categoryShares, expenseInsight, lastMonths } from "@/lib/stats";
+import { averagePerDay, categoryShares, expenseInsight, lastMonths, spendDelta } from "@/lib/stats";
+import { formatVndShort } from "@/lib/money";
 import { monthlyTotals, monthSummary, type Txn } from "@/lib/summary";
 import { readAll } from "@/lib/db/read-all";
 import { createServerSupabase } from "@/lib/supabase/server";
@@ -48,6 +52,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
   const totals = monthlyTotals(all, months);
   const prevExpense = totals[totals.length - 2].expense;
   const insight = expenseInsight(summary.expense, prevExpense);
+  const delta = spendDelta(summary.expense, prevExpense);
   const catById = new Map((cats.data ?? []).map((c) => [c.id, c]));
   const bars = categoryShares(summary.expenseByCategory).map((s) => {
     const c = catById.get(s.categoryId);
@@ -55,6 +60,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
   });
   const average = averagePerDay(summary.expense, month, todayVN());
   const isEmpty = !Object.keys(summary.byDay).length;
+  const top = bars[0];
 
   return (
     <>
@@ -62,21 +68,56 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
         <MonthStrip path="/thong-ke" month={month} summary={summary} />
       </ScreenHeader>
 
-      <div className="space-y-4 px-4 pt-2">
-        {insight && <p className="glass-list rounded-[20px] px-4 py-3 text-body text-ink">{insight}</p>}
-
-        {average && (
-          <section aria-labelledby="avg" className="glass-list flex items-center justify-between gap-3 rounded-[20px] px-4 py-3">
-            <div>
-              <h2 id="avg" className="text-body text-ink">
-                Trung bình mỗi ngày
-              </h2>
-              <p className="text-caption text-muted">chia cho {average.days} ngày</p>
-            </div>
-            <span data-testid="avg-per-day">
-              <Money amount={average.amount} kind="expense" />
-            </span>
-          </section>
+      <div className="space-y-4 px-4 pt-1">
+        {/* bento: the month at a glance, one glass-list tile each */}
+        {(average || delta || top) && (
+          <div className="grid grid-cols-2 gap-3">
+            {average && (
+              <section aria-labelledby="avg" className="glass-list col-span-2 flex items-end justify-between gap-3 rounded-card px-4 pb-4 pt-3.5">
+                <div className="min-w-0">
+                  <h2 id="avg" className="flex items-center gap-1.5 text-body font-medium text-ink">
+                    <CalendarRange aria-hidden size={16} className="text-tim-text" />
+                    Trung bình mỗi ngày
+                  </h2>
+                  <p data-testid="avg-per-day" className="mt-1">
+                    <Money amount={average.amount} kind="expense" size="stat" />
+                  </p>
+                </div>
+                <p className="shrink-0 pb-1 text-caption text-muted">chia cho {average.days} ngày</p>
+              </section>
+            )}
+            {delta && insight && (
+              <section aria-labelledby="vs" className="glass-list flex flex-col rounded-card px-4 pb-4 pt-3.5">
+                <h2 id="vs" className="text-body font-medium text-ink">
+                  So với tháng trước
+                </h2>
+                <p className={`mt-auto flex items-center gap-1.5 pt-3 ${delta.direction === "less" ? "text-vao" : "text-ink"}`}>
+                  <DeltaIcon direction={delta.direction} />
+                  <span className="num text-[1.75rem] font-bold leading-9 tracking-[-0.035em]">{delta.percent}%</span>
+                </p>
+                <p className="text-caption text-muted">
+                  <span className="sr-only">{insight}</span>
+                  <span aria-hidden>{delta.direction === "less" ? "chi ít hơn" : delta.direction === "more" ? "chi nhiều hơn" : "chi bằng tháng trước"}</span>
+                </p>
+              </section>
+            )}
+            {top && (
+              <section aria-labelledby="top" className={`glass-list flex flex-col rounded-card px-4 pb-4 pt-3.5 ${delta && insight ? "" : "col-span-2"}`}>
+                <h2 id="top" className="text-body font-medium text-ink">
+                  Chi nhiều nhất
+                </h2>
+                <div className="mt-auto flex items-center gap-2.5 pt-3">
+                  <CategoryIcon systemKey={top.systemKey} name={top.name} />
+                  <div className="min-w-0">
+                    <p className="truncate text-row font-semibold text-ink">{top.name}</p>
+                    <p className="num text-caption text-muted">
+                      {formatVndShort(top.amount)}, {top.percent}%
+                    </p>
+                  </div>
+                </div>
+              </section>
+            )}
+          </div>
         )}
 
         {isEmpty ? (
@@ -103,17 +144,26 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
   );
 }
 
+function DeltaIcon({ direction }: { direction: "less" | "more" | "same" }) {
+  const Icon = direction === "less" ? TrendingDown : direction === "more" ? TrendingUp : Equal;
+  return <Icon aria-hidden size={22} strokeWidth={2.25} />;
+}
+
 /** Three bars, one with a pencil-purple accent: 1.5px ink strokes, on a glass panel. */
 function EmptyMonth() {
   return (
-    <section className="glass-list rounded-panel px-5 py-6">
-      <svg aria-hidden viewBox="0 0 128 96" className="h-24 w-auto text-ink" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
-        <path d="M14 84h100" />
-        <rect x="26" y="52" width="20" height="32" rx="3" />
-        <rect x="54" y="28" width="20" height="56" rx="3" className="text-tim-text" stroke="currentColor" />
-        <rect x="82" y="40" width="20" height="44" rx="3" />
-      </svg>
-      <p className="mt-4 max-w-[34ch] text-body text-ink">Chưa có giao dịch nào trong tháng này</p>
-    </section>
+    <EmptyState
+      title="Chưa có giao dịch nào"
+      art={
+        <svg aria-hidden viewBox="0 0 128 96" className="text-ink" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
+          <path d="M14 84h100" />
+          <rect x="26" y="52" width="20" height="32" rx="3" />
+          <rect x="54" y="28" width="20" height="56" rx="3" className="text-tim-text" stroke="currentColor" />
+          <rect x="82" y="40" width="20" height="44" rx="3" />
+        </svg>
+      }
+    >
+      Số liệu của tháng sẽ hiện ở đây khi bạn ghi khoản đầu tiên.
+    </EmptyState>
   );
 }
