@@ -119,6 +119,26 @@ isOneToOne: false
       referencedColumns: ["id","user_id","kind"]
     }
                   ]
+                },"savings_moves": {
+                  Row: {
+                    "amount": number,"created_at": string,"direction": string,"id": string,"note": string,"occurred_on": string,"user_id": string,"wallet_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount": number,"created_at"?: string,"direction": string,"id"?: string,"note"?: string,"occurred_on": string,"user_id"?: string,"wallet_id": string
+                  }
+                  Update: {
+                    "amount"?: number,"created_at"?: string,"direction"?: string,"id"?: string,"note"?: string,"occurred_on"?: string,"user_id"?: string,"wallet_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "savings_moves_wallet_id_user_id_fkey"
+      columns: ["wallet_id","user_id"]
+isOneToOne: false
+      referencedRelation: "wallets"
+      referencedColumns: ["id","user_id"]
+    }
+                  ]
                 },"transactions": {
                   Row: {
                     "amount": number,"category_id": string,"created_at": string,"debt_event_id": string | null,"id": string,"kind": string,"note": string,"occurred_on": string,"receipt_path": string | null,"recurring_item_id": string | null,"source": string,"user_id": string
@@ -151,13 +171,30 @@ isOneToOne: false
       referencedColumns: ["id","user_id"]
     }
                   ]
+                },"wallets": {
+                  Row: {
+                    "created_at": string,"id": string,"kind": string,"name": string,"opened_on": string,"opening_balance": number,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"kind": string,"name": string,"opened_on": string,"opening_balance": number,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"kind"?: string,"name"?: string,"opened_on"?: string,"opening_balance"?: number,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 }
           }
           Views: {
             [_ in never]: never
           }
           Functions: {
-            "commit_entry":
+            "check_savings_wallet":
+{ Args: { "p_wallet": string }; Returns: undefined
+                           },
+"commit_entry":
 { Args: { "p_plan": Json }; Returns: (string)[]
                            },
 "consume_ai_quota":
