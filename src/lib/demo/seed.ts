@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { addDays, lastDayOfMonth, monthOf } from "@/lib/dates";
-import { planCommit, type OpenDebt } from "@/lib/entries/commit";
+import { planCardPayment, planCommit, type OpenDebt } from "@/lib/entries/commit";
 
 // ---------------------------------------------------------------- shape
 //
@@ -23,6 +23,8 @@ const SeedTransaction = z.object({
   note: z.string(),
   source: z.enum(["text", "receipt", "manual", "recurring"]),
   recurring_item_ref: ref.nullable(),
+  /** names a card purchase's expense, for debts[].purchase_txn_ref (0008) */
+  ref: ref.optional(),
 });
 
 const SeedInterestTransaction = z.object({
@@ -45,8 +47,13 @@ export const DemoSeedSchema = z.object({
       rate_bp: z.number().int().min(0),
       start_date: isoDate,
       note: z.string(),
+      card_ref: ref.optional(),
+      purchase_txn_ref: ref.optional(),
     }),
   ),
+  cards: z
+    .array(z.object({ ref, name: z.string().trim().min(1).max(40), due_day: z.number().int().min(1).max(31).nullable(), late_rate_bp: z.number().int().min(0) }))
+    .optional(),
   debtEvents: z.array(
     z.object({
       debt_ref: ref,
@@ -194,6 +201,27 @@ export function buildDemoSeed(today: string): DemoSeed {
     { ref: "lan", direction: "lent", person: "Lan", principal: 1_500_000, rate_bp: 0, start_date: dayOf(months[1], 15), note: "Mượn mua vé tàu" },
     { ref: "chi-hoa", direction: "borrowed", person: "Chị Hoa", principal: 3_000_000, rate_bp: 0, start_date: dayOf(months[0], 20), note: "Mượn đóng học phí" },
   ];
+  // ------------------------------------------------ a card: two purchases (each an expense too), one payment
+  const CARD = "Thẻ tín dụng";
+  const cards: NonNullable<DemoSeed["cards"]> = [{ ref: "the", name: CARD, due_day: 10, late_rate_bp: 0 }];
+  const cardPurchases = [
+    { ref: "the-tai-nghe", date: dayOf(months[1], 12), amount: 890_000, note: "Tai nghe" },
+    { ref: "the-ao-khoac", date: dayOf(months[2], 3), amount: 650_000, note: "Áo khoác" },
+  ].filter((p) => p.date <= today);
+  const purchaseTxns: SeedTxn[] = cardPurchases.map((p) => ({
+    kind: "expense",
+    category_key: "mua_sam",
+    amount: p.amount,
+    occurred_on: p.date,
+    note: p.note,
+    source: "manual",
+    recurring_item_ref: null,
+    ref: p.ref,
+  }));
+  for (const p of cardPurchases) {
+    debts.push({ ref: p.ref, direction: "borrowed", person: CARD, principal: p.amount, rate_bp: 0, start_date: p.date, note: p.note, card_ref: "the", purchase_txn_ref: p.ref });
+  }
+
   const payments = [
     { debt: "tuan", date: dayOf(months[1], 3), amount: 1_100_000, note: "Trả bớt" },
     { debt: "chi-hoa", date: dayOf(months[1], 25), amount: 1_000_000, note: "Trả đợt 1" },
@@ -230,7 +258,17 @@ export function buildDemoSeed(today: string): DemoSeed {
     }
   }
 
-  const transactions = upToToday([...fixed, ...daily]).sort((a, b) => (a.occurred_on < b.occurred_on ? -1 : a.occurred_on > b.occurred_on ? 1 : 0));
+  // Trả thẻ on the 1st of this month: last month's purchase, as the app would split it
+  const cardPayDate = dayOf(months[2], 1);
+  const cardDebts = openDebts.filter((d) => cardPurchases.some((p) => p.ref === d.id));
+  if (cardDebts.length > 0 && cardPayDate <= today && cardDebts.some((d) => d.terms.startDate <= cardPayDate)) {
+    const planned = planCardPayment({ name: CARD }, cardDebts.filter((d) => d.terms.startDate <= cardPayDate), 890_000, cardPayDate, "Trả thẻ", interestCategory).inserts.debtEvents!;
+    for (const e of planned) {
+      debtEvents.push({ debt_ref: e.debt_id, kind: e.kind, on_date: e.on_date, amount: e.amount, interest_part: e.interest_part, principal_part: e.principal_part, note: e.note, interest_transaction: null });
+    }
+  }
 
-  return { profile: { monthly_budget: BUDGET }, transactions, debts, debtEvents, recurringItems };
+  const transactions = upToToday([...fixed, ...daily, ...purchaseTxns]).sort((a, b) => (a.occurred_on < b.occurred_on ? -1 : a.occurred_on > b.occurred_on ? 1 : 0));
+
+  return { profile: { monthly_budget: BUDGET }, transactions, debts, cards, debtEvents, recurringItems };
 }

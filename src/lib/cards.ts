@@ -71,6 +71,12 @@ export function purchaseEditBlocked(
   return linkedDebtEventCount > 0 && Boolean(change.amount || change.date || change.card || change.delete);
 }
 
+/** "thẻ HSBC", but a card already named "Thẻ tín dụng" is not "thẻ Thẻ tín dụng". */
+export function cardPhrase(name: string): string {
+  const n = name.trim();
+  return /^thẻ(\s|$)/iu.test(n) ? n : `thẻ ${n}`;
+}
+
 /** "Món này đã trả một phần qua thẻ {tên}. Xoá lần trả trong thẻ trước." */
 export function paidPurchaseMessage(cardName: string): string {
   return `Món này đã trả một phần qua thẻ ${cardName.trim()}. Xoá lần trả trong thẻ trước.`;

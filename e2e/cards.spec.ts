@@ -1,0 +1,101 @@
+import { expect, test, type Page } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
+
+test.use({ deviceScaleFactor: 2 });
+
+const admin = () =>
+  createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
+
+async function e2eUserId() {
+  const { data } = await admin().auth.admin.listUsers({ perPage: 1000 });
+  return data!.users.find((u) => u.email === process.env.E2E_EMAIL)!.id;
+}
+
+/** Clean slate: purchase debts go with their transactions; cards last (a card with debts cannot go). */
+async function wipe() {
+  const sb = admin();
+  const uid = await e2eUserId();
+  for (const t of ["savings_moves", "wallets", "transactions", "debt_events", "debts", "cards"] as const) {
+    const { error } = await sb.from(t).delete().eq("user_id", uid);
+    if (error) throw new Error(`wipe ${t}: ${error.message}`);
+  }
+}
+
+test.beforeEach(wipe);
+test.afterEach(wipe);
+
+const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" }).format(new Date());
+
+async function login(page: Page) {
+  await page.addInitScript(() => localStorage.setItem("vhy-theme", "light"));
+  await page.goto("/login");
+  await page.locator("#email").fill(process.env.E2E_EMAIL!);
+  await page.locator("#password").fill(process.env.E2E_PASSWORD!);
+  await page.getByRole("button", { name: "Đăng nhập" }).click();
+  await expect(page.getByLabel("Ghi một khoản")).toBeVisible();
+}
+
+async function accountBalance(page: Page) {
+  await page.goto("/vi");
+  return page.getByTestId("balance-account").first();
+}
+
+test("a card: attach an old debt, buy with it, pay it; Tài khoản drops only when a purchase is paid", async ({ page }) => {
+  const sb = admin();
+  const uid = await e2eUserId();
+  await sb.from("wallets").insert({ user_id: uid, kind: "account", name: "Tài khoản", opening_balance: 10_000_000, opened_on: "2026-01-01" });
+  // an older pay-later debt, typed before cards existed (other case, extra spaces)
+  await sb.from("debts").insert({ user_id: uid, direction: "borrowed", person: "spaylater ", principal: 200_000, rate_bp: 0, start_date: today(), note: "" });
+
+  await login(page);
+  await expect(await accountBalance(page)).toHaveText("10.000.000đ");
+
+  // Thêm thẻ, then take over the old debt
+  await page.goto("/so-no");
+  await page.getByRole("button", { name: "Thêm thẻ tín dụng hoặc ví trả sau" }).click();
+  let sheet = page.getByRole("dialog");
+  await sheet.getByLabel("Tên thẻ").fill("SPaylater");
+  await sheet.getByRole("button", { name: "Lưu", exact: true }).click();
+  await expect(sheet.getByText("Gắn 1 khoản nợ SPaylater đang có vào thẻ này?")).toBeVisible();
+  await sheet.getByRole("button", { name: "Gắn vào" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  const cardRow = page.getByRole("link", { name: /SPaylater/ });
+  await expect(cardRow).toContainText("200.000");
+  await page.getByRole("tab", { name: /Đi mượn/ }).click();
+  await expect(page.getByRole("tabpanel")).not.toContainText("spaylater");
+
+  // a purchase with the card: Tài khoản does not move
+  await page.goto("/");
+  await page.getByLabel("Ghi một khoản").fill("giày 950940");
+  await page.getByRole("button", { name: "Gửi" }).click();
+  sheet = page.getByRole("dialog");
+  await sheet.getByLabel("Trả bằng").selectOption({ label: "SPaylater" });
+  await sheet.getByRole("button", { name: "Lưu", exact: true }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByText("bằng SPaylater").first()).toBeVisible();
+  await expect(await accountBalance(page)).toHaveText("10.000.000đ");
+
+  // Sổ nợ: the card owes both; Đi mượn still does not list them
+  await page.goto("/so-no");
+  await expect(cardRow).toContainText("1.150.940");
+  await page.getByRole("tab", { name: /Đi mượn/ }).click();
+  await expect(page.getByRole("tabpanel")).not.toContainText(/spaylater/i);
+
+  // Trả thẻ in full: only the purchase (not the attached old debt) comes out of Tài khoản
+  await cardRow.click();
+  await expect(page.getByRole("heading", { name: "SPaylater" })).toBeVisible();
+  await page.getByRole("button", { name: "Trả thẻ" }).click();
+  sheet = page.getByRole("dialog");
+  await expect(sheet.getByLabel("Số tiền")).toHaveValue("1.150.940");
+  await sheet.getByRole("button", { name: "Lưu", exact: true }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByText("Hết nợ")).toBeVisible();
+  await expect(await accountBalance(page)).toHaveText("9.049.060đ");
+
+  // the paid purchase is locked
+  await page.goto("/");
+  await page.getByText("Giày").first().click();
+  sheet = page.getByRole("dialog");
+  await expect(sheet.getByText("Món này đã trả một phần qua thẻ SPaylater. Xoá lần trả trong thẻ trước.")).toBeVisible();
+  await expect(sheet.getByLabel("Số tiền")).toBeDisabled();
+});

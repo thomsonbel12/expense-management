@@ -61,7 +61,7 @@ export default function MonthGrid({
                   <span className={`flex items-center justify-between text-[1.0625rem] leading-6 ${isToday ? "text-accent-text" : "text-ink"}`}>
                     {day}
                     {(c.dueIcons.length > 0 || cardDue) && (
-                      <span className="flex items-center gap-0.5">
+                      <span className="ml-0.5 flex items-center gap-px">
                         {c.dueIcons.length > 0 && <Repeat aria-hidden size={11} strokeWidth={1.5} className="text-muted" />}
                         {cardDue && <CreditCard aria-hidden size={11} strokeWidth={1.5} className="text-muted" />}
                       </span>

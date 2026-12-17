@@ -7,6 +7,7 @@ import Sheet from "@/components/ui/Sheet";
 import { Field, Footer, inputCls, useAction } from "@/components/DebtActions";
 import { payCard } from "@/app/(app)/so-no/the/actions";
 import { formatVnd, parseVndAmount } from "@/lib/money";
+import { cardPhrase } from "@/lib/cards";
 
 const amountText = (n: number) => (n > 0 ? formatVnd(n).slice(0, -1) : "");
 
@@ -37,7 +38,7 @@ export default function PayCardSheet({
   }
 
   return (
-    <Sheet title={`Trả thẻ ${card.name}`} onClose={onClose} canDismiss={() => !pending}>
+    <Sheet title={`Trả ${cardPhrase(card.name)}`} onClose={onClose} canDismiss={() => !pending}>
       <form onSubmit={submit} noValidate>
         <Field label="Số tiền" htmlFor={`${id}-a`} hint={`Đang nợ ${formatVnd(card.owed)}. Món cũ được trả trước.`}>
           <div className="flex items-center gap-2">

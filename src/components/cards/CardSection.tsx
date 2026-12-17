@@ -52,7 +52,7 @@ export default function CardSection({ cards }: { cards: CardSummary[] }) {
               >
                 <span className="min-w-0 flex-1 truncate text-row text-ink">{c.name}</span>
                 {c.owed > 0 ? <Money amount={c.owed} kind="debt" /> : <span className="label">hết nợ</span>}
-                {c.nextDue && <span className="label w-16 shrink-0 text-right">hạn {dm(c.nextDue)}</span>}
+                {c.nextDue && <span className="label min-w-[4.5rem] shrink-0 whitespace-nowrap text-right">hạn {dm(c.nextDue)}</span>}
                 <ChevronRight aria-hidden size={16} strokeWidth={1.25} className="-mr-1 shrink-0 text-muted" />
               </Link>
             </li>

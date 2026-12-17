@@ -68,7 +68,8 @@ describe("buildDemoSeed", () => {
       expect(state.principal).toBeGreaterThanOrEqual(0);
       expect(state.unpaidInterest).toBeGreaterThanOrEqual(0);
       for (const e of events) expect(e.onDate >= debt.start_date).toBe(true);
-      expect(snapshot(terms, events, today).totalOwed).toBeGreaterThan(0);
+      // person debts stay open so Sổ nợ has something to show; a card purchase may be paid off
+      if (!debt.card_ref) expect(snapshot(terms, events, today).totalOwed).toBeGreaterThan(0);
     }
   });
 
@@ -136,7 +137,25 @@ describe("buildDemoSeed", () => {
       category_key: "lai_cho_muon",
       amount: partial[0].interest_part,
     });
-    expect(seed.debts.filter((d) => d.direction === "borrowed")).toHaveLength(1);
+    expect(seed.debts.filter((d) => d.direction === "borrowed" && !d.card_ref)).toHaveLength(1);
+  });
+
+  it("has a card (Thẻ tín dụng, due on the 10th) with two purchases linked to their expenses and one payment", () => {
+    const seed = buildDemoSeed("2026-12-16");
+    expect(seed.cards).toEqual([{ ref: "the", name: "Thẻ tín dụng", due_day: 10, late_rate_bp: 0 }]);
+    const purchases = seed.debts.filter((d) => d.card_ref === "the");
+    expect(purchases).toHaveLength(2);
+    for (const d of purchases) {
+      expect(d).toMatchObject({ direction: "borrowed", person: "Thẻ tín dụng", rate_bp: 0 });
+      const txn = seed.transactions.find((t) => t.ref === d.purchase_txn_ref)!;
+      expect(txn).toMatchObject({ kind: "expense", amount: d.principal, occurred_on: d.start_date });
+    }
+    const paid = seed.debtEvents.filter((e) => purchases.some((d) => d.ref === e.debt_ref));
+    expect(paid).toHaveLength(1);
+    expect(paid[0]).toMatchObject({ kind: "payment", interest_part: 0, interest_transaction: null });
+    // the other debts stay outside the card
+    expect(seed.debts.filter((d) => !d.card_ref)).toHaveLength(3);
+    expect(DemoSeedSchema.parse(seed)).toBeTruthy();
   });
 
   it("logs a recurring item only once it is due this month", () => {

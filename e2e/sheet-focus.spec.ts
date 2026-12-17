@@ -7,7 +7,7 @@ test("closing a debt sheet returns focus to the button that opened it", async ({
   await page.getByRole("button", { name: "Dùng thử" }).click();
   await expect(page.getByLabel("Ghi một khoản")).toBeVisible();
   await page.goto("/so-no");
-  await page.locator("a[href^='/so-no/']").first().click();
+  await page.locator("a[href^='/so-no/']:not([href^='/so-no/the/'])").first().click();
   const trigger = page.getByRole("button", { name: /Ghi (nhận )?trả nợ/ });
   for (const close of ["Escape", "Huỷ"]) {
     await trigger.click();

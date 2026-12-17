@@ -7,9 +7,9 @@ import { createQuietChannel, createSyncController, createVisibilityGate, isBusy 
 
 // every user table the app shows; each has a user_id column (profiles: user_id is its key)
 const TABLES = ["transactions", "debts", "debt_events", "categories", "recurring_items", "profiles"] as const;
-// Wallets live on their own channel: if their tables are not published yet (migration 0007 not run) only
+// Wallets (0007) and cards (0008) live on their own channel: if their tables are not published yet only
 // that channel fails, quietly, and the main one is untouched.
-const WALLET_TABLES = ["wallets", "savings_moves"] as const;
+const WALLET_TABLES = ["wallets", "savings_moves", "cards"] as const;
 
 let mountSeq = 0;
 

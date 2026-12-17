@@ -9,7 +9,7 @@ async function openDebtSheet(page: Page) {
   await page.getByRole("button", { name: "Dùng thử" }).click();
   await expect(page.getByLabel("Ghi một khoản")).toBeVisible();
   await page.goto("/so-no");
-  await page.locator("a[href^='/so-no/']").first().click();
+  await page.locator("a[href^='/so-no/']:not([href^='/so-no/the/'])").first().click();
   const trigger = page.getByRole("button", { name: /Ghi (nhận )?trả nợ/ });
   await trigger.click();
   await expect(page.getByRole("dialog")).toBeVisible();
@@ -59,7 +59,7 @@ test("the page behind does not scroll while a sheet is open, and scrolls again a
   await page.getByRole("button", { name: "Dùng thử" }).click();
   await expect(page.getByLabel("Ghi một khoản")).toBeVisible();
   await page.goto("/so-no");
-  await page.locator("a[href^='/so-no/']").first().click();
+  await page.locator("a[href^='/so-no/']:not([href^='/so-no/the/'])").first().click();
   await expect(page.getByRole("button", { name: /Ghi (nhận )?trả nợ/ })).toBeVisible();
   await page.waitForTimeout(800); // after the route settles and resets its scroll
   await page.evaluate(() => {

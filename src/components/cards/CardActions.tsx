@@ -6,7 +6,7 @@ import Button from "@/components/ui/Button";
 import ConfirmCard, { type CardOption, type CategoryOption } from "@/components/ConfirmCard";
 import { useAction } from "@/components/DebtActions";
 import { deleteCard } from "@/app/(app)/so-no/the/actions";
-import type { Card } from "@/lib/cards";
+import { cardPhrase, type Card } from "@/lib/cards";
 import CardSheet from "./CardSheet";
 import PayCardSheet from "./PayCardSheet";
 
@@ -90,7 +90,7 @@ export default function CardActions({
               direction: null,
               monthlyRatePercent: null,
               date: today,
-              note: `Lãi / phí ${card.name}`,
+              note: `Lãi / phí ${cardPhrase(card.name)}`,
               merchant: null,
               question: null,
               uncertainFields: [],

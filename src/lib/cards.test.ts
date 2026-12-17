@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cardSummaries, dueReminders, nextDueDate, purchaseEditBlocked, type Card, type CardSummary } from "./cards";
+import { cardPhrase, cardSummaries, dueReminders, nextDueDate, purchaseEditBlocked, type Card, type CardSummary } from "./cards";
 import type { StoredDebt } from "./debt/loadDebts";
 
 describe("nextDueDate", () => {
@@ -104,5 +104,13 @@ describe("purchaseEditBlocked", () => {
   it("allows anything before the first payment", () => {
     expect(purchaseEditBlocked(0, { delete: true })).toBe(false);
     expect(purchaseEditBlocked(0, { amount: true, card: true })).toBe(false);
+  });
+});
+
+describe("cardPhrase", () => {
+  it("adds 'thẻ' unless the name already starts with it", () => {
+    expect(cardPhrase("HSBC")).toBe("thẻ HSBC");
+    expect(cardPhrase(" Thẻ tín dụng ")).toBe("Thẻ tín dụng");
+    expect(cardPhrase("Thẻtín")).toBe("thẻ Thẻtín");
   });
 });
