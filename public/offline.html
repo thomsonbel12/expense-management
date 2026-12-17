@@ -4,47 +4,51 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#c9ddbc" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#15172d" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f1f1ef" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c0c0b" media="(prefers-color-scheme: dark)">
 <title>Ví Hiểu Ý</title>
+<script>
+  // the theme picked in Cài đặt (same key and rule as the app's head script)
+  (function(){try{var p=null;try{p=localStorage.getItem("vhy-theme")}catch(e){}var t=p==="light"||p==="dark"?p:(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.dataset.theme=t;document.documentElement.style.colorScheme=t}catch(e){}})();
+</script>
 <style>
-  /* Self-contained: shown from the service worker cache, so it cannot rely on the app's CSS or scenes.
-     Same look in miniature: the flat sky color of the theme (--sky-top) with one frosted card. */
+  /* Self-contained: served from the service worker cache, so it cannot rely on the app's CSS or web fonts.
+     The Ledger page in miniature: paper, ink, one hairline rule and one vermilion accent (tokens as in
+     src/lib/theme-tokens.ts), with the system serif standing in for Newsreader (system monospace faces may lack Vietnamese marks,
+     so the label and button stay in the serif here). */
   :root {
-    color-scheme: light dark;
-    --sky: #c9ddbc; --text: #1b2340; --muted: #4a5268; --tim: #5b3fa0; --tim-text: #5b3fa0;
-    --card: rgba(255, 255, 255, .6); --edge: rgba(255, 255, 255, .8); --shadow: 0 8px 32px rgba(20, 40, 70, .14);
+    --paper: #f1f1ef; --ink: #121211; --muted: #5c5a55; --rule: #d5d3cd;
+    --accent: #c2380f; --on-accent: #ffffff; --accent-text: #b3330c;
   }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --sky: #15172d; --text: #eef0ff; --muted: #bac1da; --tim-text: #c8bbff;
-      --card: rgba(20, 30, 60, .7); --edge: rgba(255, 255, 255, .16); --shadow: 0 8px 32px rgba(0, 0, 0, .4);
-    }
+  :root[data-theme="dark"] {
+    --paper: #0c0c0b; --ink: #ece8df; --muted: #9c988e; --rule: #2b2a27;
+    --accent: #ff5b2e; --on-accent: #0c0c0b; --accent-text: #ff7a55;
   }
-  html { background: var(--sky); color: var(--text); -webkit-text-size-adjust: 100%; }
-  body { margin: 0; font: 15px/22px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  html { background: var(--paper); color: var(--ink); -webkit-text-size-adjust: 100%; }
+  body { margin: 0; font: 16px/24px Georgia, "Times New Roman", "Noto Serif", serif; }
   main { box-sizing: border-box; max-width: 480px; margin: 0 auto; min-height: 100dvh;
-    padding: calc(3rem + env(safe-area-inset-top)) 16px calc(1.5rem + env(safe-area-inset-bottom)); }
-  .card { padding: 24px 20px; border: 1px solid var(--edge); border-radius: 24px; background: var(--card);
-    box-shadow: var(--shadow); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
-  @media (prefers-reduced-transparency: reduce) { .card { background: var(--sky); -webkit-backdrop-filter: none; backdrop-filter: none; } }
-  .mark { display: flex; width: 56px; height: 56px; align-items: center; justify-content: center;
-    border-radius: 16px; background: var(--tim); color: #fff; font-size: 28px; font-weight: 700; }
-  h1 { margin: 16px 0 0; font-size: 20px; line-height: 28px; font-weight: 600; }
-  p { margin: 8px 0 0; max-width: 34ch; color: var(--muted); }
-  button { margin-top: 24px; min-height: 44px; padding: 0 20px; border: 0; border-radius: 14px;
-    background: var(--tim); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
-  button:focus-visible { outline: 2px solid var(--tim-text); outline-offset: 2px; }
+    padding: calc(3.5rem + env(safe-area-inset-top)) 24px calc(1.5rem + env(safe-area-inset-bottom)); }
+  .mark { display: inline-flex; flex-direction: column; align-items: center; }
+  .mark span:first-child { font-size: 48px; line-height: 1; font-weight: 300; }
+  .mark span:last-child { margin-top: 4px; width: 32px; height: 2px; background: var(--accent); }
+  .label { margin: 32px 0 0; font-size: 14px; line-height: 20px; font-style: normal; color: var(--muted); }
+  h1 { margin: 12px 0 0; padding-bottom: 16px; border-bottom: 1px solid var(--rule);
+    font-size: 36px; line-height: 40px; font-weight: 400; letter-spacing: -.01em; }
+  p { margin: 16px 0 0; max-width: 34ch; color: var(--muted); font-style: italic; }
+  button { margin-top: 32px; min-height: 48px; padding: 0 20px; border: 0; border-radius: 2px;
+    background: var(--accent); color: var(--on-accent); cursor: pointer;
+    font: inherit; font-size: 17px; }
+  button:active { transform: translateY(1px); }
+  button:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 3px; }
 </style>
 </head>
 <body>
 <main>
-  <div class="card">
-    <div class="mark" aria-hidden="true">đ</div>
-    <h1>Chưa có mạng</h1>
-    <p>Ví Hiểu Ý cần mạng để mở trang này. Dữ liệu đã lưu vẫn còn nguyên, có mạng lại thì bạn bấm Thử lại nhé.</p>
-    <button type="button" onclick="location.reload()">Thử lại</button>
-  </div>
+  <div class="mark" aria-hidden="true"><span>đ</span><span></span></div>
+  <p class="label">Ngoại tuyến</p>
+  <h1>Chưa có mạng</h1>
+  <p>Ví Hiểu Ý cần mạng để mở trang này. Dữ liệu đã lưu vẫn còn nguyên, có mạng lại thì bạn bấm Thử lại nhé.</p>
+  <button type="button" onclick="location.reload()">Thử lại</button>
 </main>
 </body>
 </html>

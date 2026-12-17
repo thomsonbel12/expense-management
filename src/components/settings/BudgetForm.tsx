@@ -36,11 +36,11 @@ export default function BudgetForm({ budget }: { budget: number | null }) {
   }
 
   return (
-    <form onSubmit={submit} noValidate className="px-4">
-      <label htmlFor={id} className="mb-1.5 block text-caption font-medium text-muted">
+    <form onSubmit={submit} noValidate className="px-6">
+      <label htmlFor={id} className="label block">
         Số tiền tối đa muốn chi mỗi tháng
       </label>
-      <div className="flex gap-3">
+      <div className="flex items-end gap-3">
         <MoneyInput
           id={id}
           placeholder="Ví dụ 8tr"
@@ -50,13 +50,13 @@ export default function BudgetForm({ budget }: { budget: number | null }) {
             setError(null);
             setSaved(false);
           }}
-          className={`${inputCls} text-row font-semibold tabular-nums`}
+          className={`${inputCls} num`}
         />
         <Button type="submit" disabled={pending} className="shrink-0">
           {pending ? "Đang lưu…" : "Lưu"}
         </Button>
       </div>
-      <p className="mt-1.5 text-caption text-muted" aria-live="polite">
+      <p className="mt-1.5 text-caption italic text-muted" aria-live="polite">
         {saved
           ? "Đã lưu"
           : value.trim() === ""

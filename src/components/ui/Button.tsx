@@ -3,13 +3,16 @@ import type { ButtonHTMLAttributes } from "react";
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 
 const VARIANT: Record<ButtonVariant, string> = {
-  primary: "bg-tim text-on-tim hover:bg-tim/90",
-  secondary: "border border-line bg-field text-ink hover:bg-tim-soft",
-  ghost: "text-tim-text hover:bg-tim-soft",
-  danger: "bg-ra-warn text-on-ra-warn hover:bg-ra-warn/90",
+  primary: "bg-accent text-on-accent hover:bg-accent/90",
+  secondary: "border border-rule-strong text-ink hover:border-ink",
+  ghost: "text-accent-text underline decoration-1 underline-offset-4 hover:decoration-2",
+  danger: "border border-accent text-accent-text hover:bg-accent-wash",
 };
 
-/** Action button: 44px minimum height, 14px radius, a small squeeze on press. Primary is the screen's one flat tim fill. */
+/**
+ * Action button: 48px tall, a 2px corner, a mono label. Primary is the one vermilion fill on a screen;
+ * secondary is a hairline box; danger is the same box in vermilion.
+ */
 export default function Button({
   variant = "primary",
   fullWidth = false,
@@ -23,7 +26,7 @@ export default function Button({
   return (
     <button
       type={type}
-      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-control px-5 text-body font-semibold press disabled:cursor-not-allowed disabled:opacity-60 ${VARIANT[variant]} ${fullWidth ? "w-full" : ""} ${className}`.trim()}
+      className={`press inline-flex min-h-12 items-center justify-center gap-2 rounded-tag px-5 font-mono text-[0.875rem] font-medium tracking-[-0.01em] disabled:cursor-not-allowed disabled:opacity-60 ${VARIANT[variant]} ${fullWidth ? "w-full" : ""} ${className}`.trim()}
       {...props}
     />
   );

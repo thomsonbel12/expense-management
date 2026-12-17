@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import ConfirmCard, { type CategoryOption, type SheetRequest } from "@/components/ConfirmCard";
 import CategoryIcon from "@/components/ui/CategoryIcon";
 import Money from "@/components/ui/Money";
+import { formatVndShort } from "@/lib/money";
 import { addDays } from "@/lib/dates";
 import type { TxnKind } from "@/lib/entries/commit";
 
@@ -72,18 +73,25 @@ export default function TxnList({
 
   return (
     <>
-      {/* one glass panel for the whole list: one backdrop blur, not one per day.
-          overflow-clip (not hidden) so the day chips can stick to the top of the screen */}
-      <div className="glass-list mx-4 mt-4 overflow-clip rounded-panel pb-1.5">
-      {groupByDay(rows).map((g) => (
+      {/* the ledger: no panel, a sticky mono date line over each day, ruled rows. overflow-clip keeps
+          the sticky lines working while nothing spills sideways */}
+      <div className="overflow-clip pb-2">
+      {groupByDay(rows).map((g) => {
+        const spent = g.rows.reduce((sum, r) => (r.kind === "expense" ? sum + r.amount : sum), 0);
+        return (
         <section key={g.date} aria-labelledby={`day-${g.date}`}>
-          {/* the day label sticks while its rows scroll by: a hero-chip, readable over the rows (contrast.test.ts) */}
-          <h2 id={`day-${g.date}`} className="pointer-events-none sticky top-[calc(0.5rem+env(safe-area-inset-top))] z-10 px-3 pb-1 pt-3">
-            <span className="hero-chip inline-flex min-h-7 items-center rounded-full px-3 text-caption font-medium text-ink">
-              {dayLabel(g.date, today)}
-            </span>
+          <h2
+            id={`day-${g.date}`}
+            className="label sticky top-[env(safe-area-inset-top)] z-10 flex items-baseline justify-between border-b border-rule bg-paper px-6 pb-2 pt-6"
+          >
+            <span>{dayLabel(g.date, today)}</span>
+            {spent > 0 && (
+              <span className="num">
+                <span className="sr-only">chi </span>−{formatVndShort(spent)}
+              </span>
+            )}
           </h2>
-          <ul className="px-1.5">
+          <ul>
             {g.rows.map((r) => {
               const cat = byId.get(r.categoryId);
               const catName = cat?.name ?? "Khác";
@@ -92,40 +100,41 @@ export default function TxnList({
               const showCat = Boolean(r.note) && r.note.toLocaleLowerCase("vi") !== catName.toLocaleLowerCase("vi");
               const body = (
                 <>
-                  <CategoryIcon systemKey={cat?.systemKey ?? null} name={catName} />
+                  <span className="mt-[0.1875rem]">
+                    <CategoryIcon systemKey={cat?.systemKey ?? null} name={catName} />
+                  </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-row text-ink">{r.note || catName}</span>
                     {(showCat || fromDebt) && (
-                      <span className="block truncate text-caption text-muted">
+                      <span className="block truncate text-caption italic text-muted">
                         {showCat ? catName : null}
-                        {fromDebt && <span className="text-no">{showCat ? " trong Sổ nợ" : "Trong Sổ nợ"}</span>}
+                        {fromDebt && <span>{showCat ? ", trong Sổ nợ" : "Trong Sổ nợ"}</span>}
                       </span>
                     )}
                   </span>
-                  <Money amount={r.amount} kind={r.kind} />
+                  <Money amount={r.amount} kind={r.kind} className="pt-[0.1875rem]" />
                   {stamped.has(r.id) && (
                     <span
                       aria-hidden
-                      className="stamp pointer-events-none absolute right-28 z-10 top-1/2 -mt-3.5 rounded-[6px] border-2 border-tim-text bg-tim-soft px-1.5 text-caption font-bold leading-6 text-tim-text"
+                      className="stamp pointer-events-none absolute right-32 top-1/2 z-10 -mt-3.5 rounded-tag border-2 border-accent bg-paper px-1.5 font-mono text-[0.75rem] font-medium leading-6 text-accent-text"
                     >
                       Đã ghi
                     </span>
                   )}
                 </>
               );
-              const rowClass =
-                "relative flex min-h-16 w-full items-center gap-3 rounded-control px-2.5 py-2 text-left";
+              const rowClass = "relative flex min-h-[4.25rem] w-full items-start gap-3.5 px-6 py-3 text-left";
               return (
                 <li
                   key={r.id}
-                  className="relative after:absolute after:bottom-0 after:left-[3.875rem] after:right-2.5 after:h-px after:bg-line last:after:hidden"
+                  className="relative after:absolute after:bottom-0 after:left-6 after:right-6 after:h-px after:bg-rule last:after:hidden"
                 >
                   {fromDebt ? (
                     <div className={rowClass}>{body}</div>
                   ) : (
                     <button
                       type="button"
-                      className={`${rowClass} press press-soft hover:bg-tim-soft focus-visible:-outline-offset-2`}
+                      className={`${rowClass} press-soft hover:bg-accent-wash/60 focus-visible:-outline-offset-2`}
                       onClick={() =>
                         setSheet((s) => ({
                           key: (s?.key ?? 0) + 1,
@@ -152,7 +161,8 @@ export default function TxnList({
             })}
           </ul>
         </section>
-      ))}
+        );
+      })}
       </div>
       {sheet && (
         <ConfirmCard
@@ -167,10 +177,10 @@ export default function TxnList({
   );
 }
 
-/** Open notebook and pen: 1.5px ink strokes, one tim accent. */
+/** Open notebook and pen: ink strokes, the line being written in vermilion. */
 function EmptyHome() {
   return (
-    <EmptyState className="mx-4 mt-5" title="Chưa có khoản nào" art={
+    <EmptyState className="mt-2" title="Chưa có khoản nào" art={
       <svg
         aria-hidden
         viewBox="0 0 128 96"
@@ -185,8 +195,8 @@ function EmptyHome() {
         <path d="M10 22c14-6 30-6 46 2v62c-16-8-32-8-46-2z" />
         <path d="M102 22c-14-6-30-6-46 2v62c16-8 32-8 46-2z" />
         <path d="M18 36c10-3 21-2 30 2M18 46c10-3 21-2 30 2M18 56c10-3 21-2 30 2M64 38c9-4 20-5 30-2M64 48c9-4 20-5 30-2" />
-        {/* the line being written, in mực tím */}
-        <path className="text-tim-text" stroke="currentColor" d="M64 58c6-3 11-3 15-2" />
+        {/* the line being written, in vermilion */}
+        <path className="text-accent-text" stroke="currentColor" d="M64 58c6-3 11-3 15-2" />
         {/* pen */}
         <path d="M118 30 86 70l-3 9 8-5 32-40z" />
         <path d="m113 36 5 4" />

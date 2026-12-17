@@ -33,18 +33,18 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         amountLabel={snap.status === "closed" ? "Đã xong" : "Còn nợ tính đến hôm nay"}
       />
 
-      <section aria-label="Điều khoản" className="glass-list mx-4 mt-5 rounded-panel px-4 py-3">
+      <section aria-label="Điều khoản" className="mx-6 mt-6">
         <p className="text-body text-ink">
           {lent ? `Cho ${debt.person} mượn` : `Mượn ${debt.person}`} {formatVnd(debt.terms.principal)} từ {dmy(debt.terms.startDate)}, {rate}.
         </p>
-        {debt.note && <p className="mt-1 text-body italic text-muted">{debt.note}</p>}
-        <dl className="mt-3 space-y-1.5 border-t border-line pt-3">
-          <div className="flex justify-between gap-3">
-            <dt className="text-body text-muted">Gốc còn lại</dt>
+        {debt.note && <p className="mt-1 border-l-2 border-rule-strong pl-3 text-body italic text-muted">{debt.note}</p>}
+        <dl className="mt-4 border-t border-rule">
+          <div className="flex items-baseline justify-between gap-3 border-b border-rule py-2.5">
+            <dt className="label">Gốc còn lại</dt>
             <dd><Money amount={snap.principal} kind="debt" size="row" /></dd>
           </div>
-          <div className="flex justify-between gap-3">
-            <dt className="text-body text-muted">Lãi đang chạy</dt>
+          <div className="flex items-baseline justify-between gap-3 border-b border-rule py-2.5">
+            <dt className="label">Lãi đang chạy</dt>
             <dd><Money amount={snap.runningInterest} kind="debt" size="row" /></dd>
           </div>
         </dl>
@@ -63,26 +63,26 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         terms={{ principal: debt.terms.principal, ratePercent: debt.terms.rateBp / 100, startDate: debt.terms.startDate, note: debt.note }}
       />
 
-      <section aria-labelledby="history" className="glass-list mx-4 mt-6 overflow-hidden rounded-panel">
-        <h2 id="history" className="px-4 pb-1 pt-3 text-body font-semibold text-muted">
+      <section aria-labelledby="history" className="mt-10">
+        <h2 id="history" className="border-b border-rule px-6 pb-2 text-section">
           Lịch sử
         </h2>
         {history.length === 0 ? (
-          <p className="px-4 pb-3 text-body text-muted">Chưa có lần trả nào.</p>
+          <p className="px-6 py-5 text-body italic text-muted">Chưa có lần trả nào.</p>
         ) : (
           <ul>
             {history.map((e) => (
-              <li key={e.id} className="flex min-h-14 items-center gap-3 border-b border-line px-4 py-2.5 last:border-b-0">
+              <li key={e.id} className="mx-6 flex min-h-16 items-start gap-3 border-b border-rule py-3 last:border-b-0">
                 <span className="min-w-0 flex-1">
-                  <span className="block text-row font-medium text-ink">
+                  <span className="block text-row text-ink">
                     {e.kind === "payment" ? (lent ? "Nhận trả" : "Trả") : "Bỏ qua"} {dmy(e.onDate)}
                   </span>
-                  <span className="block text-caption text-muted">
+                  <span className="label block">
                     lãi {formatVnd(e.interestPart)}, gốc {formatVnd(e.principalPart)}
                     {e.note ? `, ${e.note}` : ""}
                   </span>
                 </span>
-                <Money amount={e.amount} kind="debt" />
+                <Money amount={e.amount} kind="debt" className="pt-[0.1875rem]" />
               </li>
             ))}
           </ul>

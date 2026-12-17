@@ -9,11 +9,11 @@ import { restoreFromFile } from "@/app/(app)/cai-dat/actions";
 import { MAX_RESTORE_BYTES, RESTORE_TOO_BIG } from "@/lib/restore-limit";
 import { useSettingsAction } from "./shared";
 
-const rowCls = "flex min-h-16 w-full items-center gap-3 px-4 py-2 text-left hover:bg-tim-soft";
+const rowCls = "flex min-h-16 w-full items-center gap-3.5 py-2 text-left hover:bg-accent-wash/50 focus-visible:-outline-offset-2";
 
 function RowIcon({ children }: { children: React.ReactNode }) {
   return (
-    <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-tim-soft text-tim-text">
+    <span aria-hidden className="flex size-5 shrink-0 items-center justify-center text-muted">
       {children}
     </span>
   );
@@ -22,8 +22,8 @@ function RowIcon({ children }: { children: React.ReactNode }) {
 function RowText({ title, caption }: { title: string; caption: string }) {
   return (
     <span className="min-w-0 flex-1">
-      <span className="block text-row font-medium text-ink">{title}</span>
-      <span className="block text-caption text-muted">{caption}</span>
+      <span className="block text-row text-ink">{title}</span>
+      <span className="block text-caption italic text-muted">{caption}</span>
     </span>
   );
 }
@@ -61,19 +61,19 @@ export default function DataSection() {
 
   return (
     <div>
-      <ul className="border-t border-line">
-        <li className="border-b border-line">
+      <ul className="mx-6 border-t border-rule">
+        <li className="border-b border-rule">
           <a href="/api/export?format=json" download className={rowCls}>
             <RowIcon>
-              <FileJson size={20} strokeWidth={1.75} />
+              <FileJson size={18} strokeWidth={1.25} />
             </RowIcon>
             <RowText title="Xuất JSON" caption="Đầy đủ mọi thứ, dùng để khôi phục." />
           </a>
         </li>
-        <li className="border-b border-line">
+        <li className="border-b border-rule">
           <a href="/api/export?format=csv" download className={rowCls}>
             <RowIcon>
-              <FileSpreadsheet size={20} strokeWidth={1.75} />
+              <FileSpreadsheet size={18} strokeWidth={1.25} />
             </RowIcon>
             <RowText title="Xuất CSV" caption="Danh sách giao dịch, mở bằng Excel hoặc Google Sheets." />
           </a>
@@ -81,14 +81,14 @@ export default function DataSection() {
         <li>
           <button type="button" onClick={() => input.current?.click()} className={rowCls}>
             <RowIcon>
-              <Upload size={20} strokeWidth={1.75} />
+              <Upload size={18} strokeWidth={1.25} />
             </RowIcon>
             <RowText title="Khôi phục từ file JSON" caption="Chọn file JSON đã xuất trước đây." />
           </button>
           <input ref={input} type="file" accept="application/json,.json" onChange={pick} className="sr-only" tabIndex={-1} aria-hidden />
         </li>
       </ul>
-      <p role="status" className={`mx-4 mt-3 min-h-[1.375rem] text-body font-medium ${pickError || restore.error ? "text-ra-warn" : "text-vao"}`}>
+      <p role="status" className={`mx-6 mt-3 min-h-[1.375rem] text-body ${pickError || restore.error ? "text-accent-text" : "text-ink"}`}>
         {file ? null : (pickError ?? restore.error ?? notice)}
       </p>
 
@@ -96,9 +96,9 @@ export default function DataSection() {
         <Sheet title="Toàn bộ dữ liệu hiện tại sẽ bị thay thế" onClose={() => !restore.pending && setFile(null)} canDismiss={() => !restore.pending}>
           <p className="mt-2 text-body">
             Mọi giao dịch, khoản nợ, danh mục và khoản cố định đang có sẽ được thay bằng nội dung của file{" "}
-            <span className="font-semibold break-all">{file.name}</span>. Không hoàn tác được.
+            <span className="font-mono text-[0.875rem] break-all">{file.name}</span>. Không hoàn tác được.
           </p>
-          <p role="alert" className={`mt-3 min-h-[1.375rem] rounded-control text-body font-medium text-ra-warn ${restore.error ? "bg-card px-3" : ""}`}>
+          <p role="alert" className={`mt-3 min-h-[1.375rem] text-body text-accent-text ${restore.error ? "border-l-2 border-accent pl-3" : ""}`}>
             {restore.error}
           </p>
           <div className="mt-2 flex gap-3">

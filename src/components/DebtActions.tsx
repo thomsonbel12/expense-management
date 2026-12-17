@@ -26,16 +26,16 @@ type SheetKind = "pay" | "waive" | "edit" | null;
 const NETWORK_ERROR = "Chưa kết nối được, bạn kiểm tra mạng rồi thử lại nhé";
 
 const inputCls =
-  "min-h-11 w-full rounded-control border border-line bg-field px-3 text-body text-ink placeholder:text-muted field-focus tabular-nums";
+  "field min-h-12 w-full bg-transparent text-[1.0625rem] text-ink focus-visible:outline-none";
 
 function Field({ label, htmlFor, hint, children }: { label: string; htmlFor: string; hint?: string; children: React.ReactNode }) {
   return (
-    <div className="mt-4">
-      <label htmlFor={htmlFor} className="mb-1.5 block text-caption font-medium text-muted">
+    <div className="mt-5">
+      <label htmlFor={htmlFor} className="label block">
         {label}
       </label>
       {children}
-      {hint && <p className="mt-1 text-caption text-muted">{hint}</p>}
+      {hint && <p className="mt-1.5 text-caption italic text-muted">{hint}</p>}
     </div>
   );
 }
@@ -43,10 +43,10 @@ function Field({ label, htmlFor, hint, children }: { label: string; htmlFor: str
 function Footer({ error, pending, submit, onCancel }: { error: string | null; pending: boolean; submit: string; onCancel: () => void }) {
   return (
     <>
-      <p role="alert" className={`mt-3 min-h-[1.375rem] rounded-control text-body font-medium text-ra-warn ${error ? "bg-card px-3" : ""}`}>
+      <p role="alert" className="mt-3 min-h-6 text-body text-accent-text">
         {error}
       </p>
-      <div className="mt-2 flex gap-3">
+      <div className="mt-3 flex gap-3">
         <Button variant="secondary" onClick={onCancel} disabled={pending}>
           Huỷ
         </Button>
@@ -94,7 +94,7 @@ export default function DebtActions(p: DebtActionsProps) {
   
 
   return (
-    <div className="mx-4 mt-6 space-y-3">
+    <div className="mx-6 mt-6">
       {!closed && (
         <div className="space-y-3">
           <Button onClick={() => setSheet("pay")} fullWidth>
@@ -105,13 +105,13 @@ export default function DebtActions(p: DebtActionsProps) {
           </Button>
         </div>
       )}
-      <div className="glass-list flex flex-wrap gap-x-2 rounded-panel p-1">
+      <div className="-ml-2 mt-4 flex flex-wrap gap-x-4">
         {p.hasEvents ? (
           <button
             type="button"
             disabled={direct.pending}
             onClick={() => (armed === "latest" ? direct.run(() => deleteLatestEvent(p.debtId)) : setArmed("latest"))}
-            className="min-h-11 rounded-control px-3 text-body font-semibold text-ra-warn hover:bg-ra-warn/10 disabled:opacity-60"
+            className="label min-h-11 px-2 text-accent-text underline decoration-1 underline-offset-4 disabled:opacity-60"
           >
             {armed === "latest" ? "Bấm lần nữa để xoá lần ghi gần nhất" : "Xoá lần ghi gần nhất"}
           </button>
@@ -119,7 +119,7 @@ export default function DebtActions(p: DebtActionsProps) {
           <button
             type="button"
             onClick={() => setSheet("edit")}
-            className="min-h-11 rounded-control px-3 text-body font-semibold text-tim-text hover:bg-tim-soft"
+            className="label min-h-11 px-2 text-accent-text underline decoration-1 underline-offset-4"
           >
             Sửa khoản này
           </button>
@@ -128,13 +128,13 @@ export default function DebtActions(p: DebtActionsProps) {
           type="button"
           disabled={del.pending}
           onClick={() => (armed === "debt" ? del.run(() => deleteDebt(p.debtId)) : setArmed("debt"))}
-          className="min-h-11 rounded-control px-3 text-body font-semibold text-ra-warn hover:bg-ra-warn/10 disabled:opacity-60"
+          className="label min-h-11 px-2 text-accent-text underline decoration-1 underline-offset-4 disabled:opacity-60"
         >
           {armed === "debt" ? "Bấm lần nữa để xoá cả khoản" : "Xoá cả khoản nợ"}
         </button>
       </div>
       {(direct.error ?? del.error) && (
-        <p role="alert" className="rounded-control bg-card px-3 py-2 text-body font-medium text-ra-warn">
+        <p role="alert" className="mt-2 text-body text-accent-text">
           {direct.error ?? del.error}
         </p>
       )}
@@ -167,7 +167,7 @@ function PaySheet({ debtId, person, direction, today, minDate, totalOwed, onClos
       <form onSubmit={submit} noValidate>
         <Field label="Số tiền" htmlFor={`${id}-a`} hint={`Còn nợ ${formatVnd(totalOwed)} tính đến hôm nay. Lãi được trả trước, phần còn lại trừ vào gốc.`}>
           <div className="flex items-center gap-2">
-            <MoneyInput id={`${id}-a`} placeholder="0" value={amount} onValueChange={(v) => { setAmount(v); setError(null); }} className={`${inputCls} text-row font-semibold`} />
+            <MoneyInput id={`${id}-a`} placeholder="0" value={amount} onValueChange={(v) => { setAmount(v); setError(null); }} className={`${inputCls} num`} />
             <Button variant="ghost" onClick={() => setAmount(formatVnd(totalOwed).slice(0, -1))} className="shrink-0 px-3">
               Trả hết
             </Button>
@@ -214,7 +214,7 @@ function WaiveSheet({ debtId, today, minDate, principal, interest, onClose, onDo
   );
   return (
     <Sheet title="Điều chỉnh / bỏ qua" onClose={onClose} canDismiss={() => !pending}>
-      <p className="mt-2 text-body text-muted">Bỏ một phần lãi hoặc gốc mà không có tiền qua tay. Việc này không tạo khoản thu chi nào.</p>
+      <p className="mt-2 text-body italic text-muted">Bỏ một phần lãi hoặc gốc mà không có tiền qua tay. Việc này không tạo khoản thu chi nào.</p>
       <form onSubmit={submit} noValidate>
         <Field label="Bỏ lãi" htmlFor={`${id}-i`} hint={`Tối đa ${formatVnd(interest)}`}>
           {money(waiveInterest, setWaiveInterest, "i")}

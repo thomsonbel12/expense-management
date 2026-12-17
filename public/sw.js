@@ -5,7 +5,7 @@
 const VERSION = new URL(self.location.href).searchParams.get("v") || "dev";
 const CACHE = `vhy-${VERSION}`;
 const OFFLINE = "/offline.html";
-const STATIC = /^\/(_next\/static\/|icons\/|scenes\/)/;
+const STATIC = /^\/(_next\/static\/|icons\/)/;
 
 self.addEventListener("install", (e) => {
   e.waitUntil(

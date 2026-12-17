@@ -96,13 +96,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
         (dayRows.length > 0 ? (
           <TxnList rows={dayRows} categories={categories} today={today} />
         ) : (
-          <p className="glass-list mx-4 mt-4 rounded-panel px-4 py-3 text-body text-muted">Không có khoản nào ngày {selected.slice(8)}/{selected.slice(5, 7)}.</p>
+          <p className="px-6 pt-6 text-body italic text-muted">Không có khoản nào ngày {selected.slice(8)}/{selected.slice(5, 7)}.</p>
         ))}
 
       {debtLines.length > 0 && (
-        <section aria-label="Sổ nợ đang mở" className="glass-list mx-4 mt-4 space-y-1 rounded-panel px-4 py-3">
+        <section aria-label="Sổ nợ đang mở" className="mx-6 mt-6 space-y-1 border-l-2 border-rule-strong py-0.5 pl-3">
           {debtLines.map((l) => (
-            <p key={l} className="text-body text-ink">
+            <p key={l} className="text-caption text-muted">
               {l}
             </p>
           ))}
@@ -112,18 +112,18 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
   );
 }
 
-/** A calendar page with a pencil mark: 1.5px ink strokes, one tim accent, on a glass panel. */
+/** A calendar page with a vermilion tick: an ink engraving. */
 function EmptyMonth() {
   return (
     <EmptyState
-      className="mx-4 mt-4"
+      className="mt-2"
       title="Tháng này chưa có khoản nào"
       art={
         <svg aria-hidden viewBox="0 0 128 96" className="text-ink" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
-          <rect x="24" y="12" width="80" height="76" rx="8" />
+          <path d="M24 12h80v76H24z" />
           <path d="M24 32h80M46 6v12M82 6v12" />
           <path d="M40 46h8M60 46h8M80 46h8M40 60h8M60 60h8M40 74h8M60 74h8" />
-          <path className="text-tim-text" stroke="currentColor" d="M78 56l6 6 10-12" />
+          <path className="text-accent-text" stroke="currentColor" d="M78 56l6 6 10-12" />
         </svg>
       }
     >

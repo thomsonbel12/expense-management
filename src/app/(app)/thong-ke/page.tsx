@@ -68,83 +68,83 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
   return (
     <>
       <ScreenHeader title={`Tháng ${Number(month.slice(5, 7))}, ${month.slice(0, 4)}`}>
-        <div className="mb-3 px-2">
-          <ViewSwitch view="thang" month={month} year={Number(month.slice(0, 4))} />
+        <ViewSwitch view="thang" month={month} year={Number(month.slice(0, 4))} />
+        <div className="mt-4">
+          <MonthStrip path="/thong-ke" month={month} summary={summary} />
         </div>
-        <MonthStrip path="/thong-ke" month={month} summary={summary} />
       </ScreenHeader>
 
-      <div className="space-y-4 px-4 pt-1">
-        {/* bento: the month at a glance, one glass-list tile each */}
-        {(average || delta || top) && (
-          <div className="grid grid-cols-2 gap-3">
-            {average && (
-              <section aria-labelledby="avg" className="glass-list col-span-2 flex items-end justify-between gap-3 rounded-panel px-5 py-4">
+      {/* the month at a glance: ruled cells, figures in display serif */}
+      {average && (
+        <section aria-labelledby="avg" className="mx-6 flex items-end justify-between gap-3 border-b border-rule py-5">
+          <div className="min-w-0">
+            <h2 id="avg" className="label">
+              Trung bình mỗi ngày
+            </h2>
+            <p data-testid="avg-per-day" className="mt-1">
+              <Money amount={average.amount} kind="expense" size="stat" />
+            </p>
+          </div>
+          <p className="label shrink-0 pb-2">chia cho {average.days} ngày</p>
+        </section>
+      )}
+      {((delta && insight) || top) && (
+        <div className="mx-6 grid grid-cols-2 border-b border-rule [&>section+section]:border-l [&>section+section]:border-rule [&>section+section]:pl-5">
+          {delta && insight && (
+            <section aria-labelledby="vs" className="flex flex-col py-5 pr-3">
+              <h2 id="vs" className="label">
+                So với tháng trước
+              </h2>
+              <p className="mt-auto flex items-baseline gap-1.5 pt-2 text-ink">
+                <DeltaIcon direction={delta.direction} />
+                <span className="figure text-stat">{delta.percent}%</span>
+              </p>
+              <p className="text-caption italic text-muted">
+                <span className="sr-only">{insight}</span>
+                <span aria-hidden>{delta.direction === "less" ? "chi ít hơn" : delta.direction === "more" ? "chi nhiều hơn" : "chi bằng tháng trước"}</span>
+              </p>
+            </section>
+          )}
+          {top && (
+            <section aria-labelledby="top" className={`flex flex-col py-5 ${delta && insight ? "" : "col-span-2"}`}>
+              <h2 id="top" className="label">
+                Chi nhiều nhất
+              </h2>
+              <div className="mt-auto flex items-start gap-3 pt-3">
+                <span className="mt-1">
+                  <CategoryIcon systemKey={top.systemKey} name={top.name} />
+                </span>
                 <div className="min-w-0">
-                  <h2 id="avg" className="text-caption text-muted">
-                    Trung bình mỗi ngày
-                  </h2>
-                  <p data-testid="avg-per-day" className="mt-1">
-                    <Money amount={average.amount} kind="expense" size="stat" />
+                  <p className="truncate text-row text-ink">{top.name}</p>
+                  <p className="label">
+                    {formatVndShort(top.amount)}, {top.percent}%
                   </p>
                 </div>
-                <p className="shrink-0 pb-1.5 text-caption text-muted">chia cho {average.days} ngày</p>
-              </section>
-            )}
-            {delta && insight && (
-              <section aria-labelledby="vs" className="glass-list flex flex-col rounded-panel px-5 py-4">
-                <h2 id="vs" className="text-caption text-muted">
-                  So với tháng trước
-                </h2>
-                <p className={`mt-auto flex items-center gap-1.5 pt-2 ${delta.direction === "less" ? "text-vao" : "text-ink"}`}>
-                  <DeltaIcon direction={delta.direction} />
-                  <span className="num text-screen font-semibold">{delta.percent}%</span>
-                </p>
-                <p className="text-caption text-muted">
-                  <span className="sr-only">{insight}</span>
-                  <span aria-hidden>{delta.direction === "less" ? "chi ít hơn" : delta.direction === "more" ? "chi nhiều hơn" : "chi bằng tháng trước"}</span>
-                </p>
-              </section>
-            )}
-            {top && (
-              <section aria-labelledby="top" className={`glass-list flex flex-col rounded-panel px-5 py-4 ${delta && insight ? "" : "col-span-2"}`}>
-                <h2 id="top" className="text-caption text-muted">
-                  Chi nhiều nhất
-                </h2>
-                <div className="mt-auto flex items-center gap-3 pt-3">
-                  <CategoryIcon systemKey={top.systemKey} name={top.name} />
-                  <div className="min-w-0">
-                    <p className="truncate text-row font-medium text-ink">{top.name}</p>
-                    <p className="num text-caption text-muted">
-                      {formatVndShort(top.amount)}, {top.percent}%
-                    </p>
-                  </div>
-                </div>
-              </section>
-            )}
-          </div>
-        )}
-
-        {isEmpty ? (
-          <EmptyMonth />
-        ) : (
-          bars.length > 0 && (
-            <section aria-labelledby="by-cat" className="glass-list rounded-panel px-5 pb-1 pt-4">
-              <h2 id="by-cat" className="mb-1 text-section font-semibold">
-                Chi theo nhóm
-              </h2>
-              <CategoryChart rows={bars} />
+              </div>
             </section>
-          )
-        )}
+          )}
+        </div>
+      )}
 
-        <section aria-labelledby="six" className="glass-list rounded-panel px-5 py-4">
-          <h2 id="six" className="mb-3 text-section font-semibold">
-            6 tháng gần nhất
-          </h2>
-          <MonthsChart data={totals} />
-        </section>
-      </div>
+      {isEmpty ? (
+        <EmptyMonth />
+      ) : (
+        bars.length > 0 && (
+          <section aria-labelledby="by-cat" className="px-6 pt-8">
+            <h2 id="by-cat" className="text-section">
+              Chi theo nhóm
+            </h2>
+            <CategoryChart rows={bars} />
+          </section>
+        )
+      )}
+
+      <section aria-labelledby="six" className="px-6 pb-4 pt-8">
+        <h2 id="six" className="mb-4 text-section">
+          6 tháng gần nhất
+        </h2>
+        <MonthsChart data={totals} />
+      </section>
     </>
   );
 }
@@ -180,9 +180,7 @@ async function YearView({ y, supabase, month }: { y: string | undefined; supabas
   return (
     <>
       <ScreenHeader title="Thống kê">
-        <div className="px-2">
-          <ViewSwitch view="nam" month={month} year={year} />
-        </div>
+        <ViewSwitch view="nam" month={month} year={year} />
       </ScreenHeader>
       <YearOverview year={year} months={months} totals={totals} current={monthOf(today)} />
     </>
@@ -191,10 +189,10 @@ async function YearView({ y, supabase, month }: { y: string | undefined; supabas
 
 function DeltaIcon({ direction }: { direction: "less" | "more" | "same" }) {
   const Icon = direction === "less" ? TrendingDown : direction === "more" ? TrendingUp : Equal;
-  return <Icon aria-hidden size={18} strokeWidth={2} />;
+  return <Icon aria-hidden size={18} strokeWidth={1.25} className="self-center" />;
 }
 
-/** Three bars, one with a pencil-purple accent: 1.5px ink strokes, on a glass panel. */
+/** Three bars, the tallest in vermilion: an ink engraving. */
 function EmptyMonth() {
   return (
     <EmptyState
@@ -202,9 +200,8 @@ function EmptyMonth() {
       art={
         <svg aria-hidden viewBox="0 0 128 96" className="text-ink" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
           <path d="M14 84h100" />
-          <rect x="26" y="52" width="20" height="32" rx="3" />
-          <rect x="54" y="28" width="20" height="56" rx="3" className="text-tim-text" stroke="currentColor" />
-          <rect x="82" y="40" width="20" height="44" rx="3" />
+          <path d="M26 84V52h20v32M82 84V40h20v44" />
+          <path d="M54 84V28h20v56" className="text-accent-text" stroke="currentColor" />
         </svg>
       }
     >

@@ -47,7 +47,10 @@ export default function CountUp({ value, className = "" }: { value: number; clas
 
   return (
     <span className={className}>
-      <span aria-hidden>{signedVnd(shown)}</span>
+      <span aria-hidden>
+        {signedVnd(shown).slice(0, -1)}
+        <span className="cur">đ</span>
+      </span>
       <span className="sr-only">{signedVnd(value)}</span>
     </span>
   );

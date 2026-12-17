@@ -13,11 +13,11 @@ describe("Money", () => {
     expect(el.className).toContain("text-ink");
   });
 
-  it("shows income with a plus sign in vao green", () => {
+  it("shows income with a plus sign, in ink like every other amount", () => {
     const { container } = render(<Money amount={12000000} kind="income" />);
     const el = container.firstElementChild!;
     expect(el.textContent).toBe("+12.000.000đ");
-    expect(el.className).toContain("text-vao");
+    expect(el.className).toContain("text-ink");
   });
 
   it("shows neutral zero without a sign", () => {
@@ -25,11 +25,11 @@ describe("Money", () => {
     expect(container.firstElementChild!.textContent).toBe("0đ");
   });
 
-  it("shows debt in no blue without a sign", () => {
+  it("shows debt in ink without a sign", () => {
     const { container } = render(<Money amount={1540000} kind="debt" />);
     const el = container.firstElementChild!;
     expect(el.textContent).toBe("1.540.000đ");
-    expect(el.className).toContain("text-no");
+    expect(el.className).toContain("text-ink");
   });
 
   it("uses tabular numerals at every size", () => {

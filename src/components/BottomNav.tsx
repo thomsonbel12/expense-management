@@ -18,9 +18,9 @@ const isActive = (href: string, pathname: string) => (href === "/" ? pathname ==
 type VTDocument = Document & { startViewTransition?: (cb: () => Promise<void>) => unknown };
 
 /**
- * The floating nav pill. The active tab is the screen's accent: tim-text icon and label with a soft
- * tim-soft capsule behind the icon. Where the browser has View Transitions, a tab switch cross-fades
- * the screen (reduced motion: plain switch).
+ * The tab bar: flush to the bottom edge under one rule, serif labels, the current tab in ink with a
+ * vermilion tick on the rule. Where the browser has View Transitions, a tab switch cross-fades the
+ * screen (reduced motion: plain switch).
  */
 export default function BottomNav() {
   const pathname = usePathname();
@@ -55,7 +55,7 @@ export default function BottomNav() {
   return (
     <nav
       aria-label="Điều hướng chính"
-      className="glass-strong glass-refract fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-[456px] rounded-full px-1.5 py-1"
+      className="fixed inset-x-0 bottom-0 z-40 mx-auto max-w-[480px] border-t border-rule bg-paper px-1 pb-[env(safe-area-inset-bottom)]"
     >
       <ul className="flex">
         {ITEMS.map(({ href, label, icon: Icon }, i) => {
@@ -66,18 +66,14 @@ export default function BottomNav() {
                 href={href}
                 onClick={(e) => go(e, href)}
                 aria-current={active ? "page" : undefined}
-                className={`press flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-[1.25rem] py-1 text-[0.6875rem] leading-4 ${
-                  active ? "font-semibold text-tim-text" : "font-medium text-muted hover:text-ink"
+                className={`press relative flex min-h-14 flex-col items-center justify-center gap-1 text-[0.75rem] leading-4 tracking-[-0.015em] min-[380px]:text-[0.78125rem] focus-visible:-outline-offset-2 ${
+                  active ? "font-medium text-ink" : "text-muted hover:text-ink"
                 }`}
               >
-                {/* the active tab: a soft tim-soft capsule behind the icon, the label stays on the glass */}
-                <span
-                  aria-hidden
-                  className={`grid h-7 w-12 place-items-center rounded-full transition-colors duration-200 ${active ? "bg-tim-soft" : ""}`}
-                >
-                  <Icon size={20} strokeWidth={active ? 2 : 1.75} />
-                </span>
-                <span className="max-w-full truncate px-0.5">{label}</span>
+                {/* the current tab: a short vermilion tick on the top rule */}
+                {active && <span aria-hidden className="absolute -top-px left-1/2 h-0.5 w-6 -translate-x-1/2 bg-accent" />}
+                <Icon aria-hidden size={20} strokeWidth={active ? 1.5 : 1.25} />
+                <span className="max-w-full truncate">{label}</span>
               </Link>
             </li>
           );

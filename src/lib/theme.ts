@@ -33,7 +33,7 @@ export function applyTheme(doc: Document, theme: Theme): void {
   doc.documentElement.dataset.theme = theme;
   doc.documentElement.style.colorScheme = theme;
   // keep the status bar color in step, also when the person forced a theme against the system's
-  const color = TOKENS[theme]["sky-top"];
+  const color = TOKENS[theme].paper;
   const metas = doc.querySelectorAll('meta[name="theme-color"]');
   if (metas.length === 0) {
     const meta = doc.createElement("meta");

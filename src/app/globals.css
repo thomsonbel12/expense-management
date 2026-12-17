@@ -1,168 +1,122 @@
 @import "tailwindcss";
 
-/* Design tokens — see docs/design/DESIGN.md. Components use the Tailwind
-   names (bg-giay, text-tim, text-vao, …), never raw hex. */
+/* Ledger — docs/design/DESIGN.md. Components use the Tailwind names (bg-paper, text-muted, border-rule, …),
+   never raw hex. Values mirror src/lib/theme-tokens.ts (contrast.test.ts checks both). */
 :root {
-  --text: #1b2340;
-  --ink: var(--text);
-  --tim: #5b3fa0;
-  --tim-text: #5b3fa0;
-  --tim-soft: #eee9f8;
-  --giay: #f4f6f8;
-  --card: #ffffff;
-  --line: #e1e5ec;
-  --on-ra-warn: #ffffff;
-  --on-ink: #ffffff;
-  --on-tim: #ffffff;
-  /* input fill on sheets and panels */
-  --field: rgba(255,255,255,.85);
-  --vao: #1f6a47;
-  --ra-warn: #9a3a24;
-  --no: #155a76;
-  --muted: #4a5268;
-  --float-shadow: 0 -4px 16px rgba(27, 35, 64, 0.08);
-
-  /* scene sky color: the page behind/outside the 480px column */
-  --sky-top: #c9ddbc;
-  /* soft wash under the hero text only (Scene.tsx .scene-scrim) so the title and amount keep 4.5:1 on the art */
-  --hero-scrim: rgba(255,255,255,.5);
-
-  /* glass surfaces (see .glass / .glass-strong) */
-  --glass: rgba(255,255,255,.28);
-  --glass-strong: rgba(255,255,255,.38);
-  --glass-list-bg: rgba(255,255,255,.32);
-  --glass-edge: rgba(255,255,255,.8);
-  --glass-shadow: 0 8px 32px rgba(20, 40, 70, 0.14);
-  /* what the backdrop-filter does to the art behind a panel (tests model it: src/lib/contrast.test.ts) */
-  --glass-saturate: 1.5;
-  --glass-brightness: 1.08;
-  /* liquid look: faint diagonal sheen (top-left, bottom-right), inner bottom-right glow, rim light */
-  --glass-sheen-a: rgba(255,255,255,.22);
-  --glass-sheen-b: rgba(255,255,255,.1);
-  --glass-glow: rgba(255,255,255,.35);
-  --glass-rim-hi: rgba(255,255,255,.95);
-  --glass-rim-lo: rgba(255,255,255,.35);
-  /* soft halo around text inside a panel (text-shadow): keeps small text readable over the busiest art
-     while the panel itself stays see-through; tests count it as this color over the panel */
-  --glass-halo: rgba(255,255,255,.6);
-  /* soft backing behind small text that sits straight on the art (hero caption, back link) */
-  --hero-chip: rgba(255,255,255,.82);
-
-  /* category tints (banknote family), icons/bars/slices only — never text */
-  --t-tim: #5b3fa0;
-  --t-500k: #2a8fa8;
-  --t-50k: #a0457a;
-  --t-10k: #b07a2a;
-  --t-100k: #2e7d5b;
-  --t-20k: #1f6e8c;
-  --t-ink: #667085;
-
-  /* soft halo of a focused text field (with a 1px tim-text border): calm, not a heavy stroke */
-  --focus-soft: rgba(91,63,160,.16);
+  --paper: #f1f1ef;
+  --raised: #f8f8f6;
+  --ink: #121211;
+  --muted: #5c5a55;
+  --rule: #d5d3cd;
+  --rule-strong: #7d7a73;
+  --accent: #c2380f;
+  --on-accent: #ffffff;
+  --accent-text: #b3330c;
+  --accent-wash: #f2e1d9;
+  --grain-opacity: 0.045;
+  --sheet-shadow: 0 -24px 60px rgba(18, 18, 17, 0.18);
+  --scrim: rgb(18 18 17 / 0.4);
 }
 
 /* the dark theme: components switch with dark: utilities */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
-/* Night theme: set on <html> by the inline script in ThemeScript (before first paint). */
+/* Night (the identity): set on <html> by the inline script in ThemeScript, before first paint. */
 [data-theme="dark"] {
-  --text: #eef0ff;
-  --tim-text: #c8bbff;
-  --tim-soft: #2a2150;
-  --giay: #0b1124;
-  --card: #141c3a;
-  --line: #2b3558;
-  --on-ra-warn: #1b2340;
-  --on-ink: #0b1230;
-  --field: rgba(8,12,28,.5);
-  --vao: #7fd6a4;
-  --ra-warn: #ffab8e;
-  --no: #7cc4e0;
-  --muted: #bac1da;
-  --float-shadow: 0 -4px 16px rgba(0, 0, 0, 0.35);
-  --sky-top: #15172d;
-  --hero-scrim: rgba(10,14,36,.7);
-  --glass: rgba(20,30,60,.32);
-  --glass-strong: rgba(20,30,60,.42);
-  --glass-list-bg: rgba(20,30,60,.4);
-  --glass-edge: rgba(255,255,255,.16);
-  --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
-  /* dark theme dims the art behind a panel so light text keeps its contrast at low opacity */
-  --glass-saturate: 1.5;
-  --glass-brightness: .4;
-  --glass-sheen-a: rgba(255,255,255,.06);
-  --glass-sheen-b: rgba(255,255,255,.03);
-  --glass-glow: rgba(150,170,255,.08);
-  --glass-rim-hi: rgba(255,255,255,.4);
-  --glass-rim-lo: rgba(255,255,255,.1);
-  --glass-halo: rgba(8,12,28,.6);
-  --hero-chip: rgba(10,14,36,.85);
-  /* category tints, lighter so icons and bars read on dark glass */
-  --t-tim: #b9a6ff;
-  --t-500k: #5cc3dc;
-  --t-50k: #e48ac0;
-  --t-10k: #e0b05a;
-  --t-100k: #6fd0a0;
-  --t-20k: #6fbfe0;
-  --t-ink: #a9b1cc;
-  --focus-soft: rgba(200,187,255,.2);
+  --paper: #0c0c0b;
+  --raised: #161615;
+  --ink: #ece8df;
+  --muted: #9c988e;
+  --rule: #2b2a27;
+  --rule-strong: #6a675f;
+  --accent: #ff5b2e;
+  --on-accent: #0c0c0b;
+  --accent-text: #ff7a55;
+  --accent-wash: #2a1611;
+  --grain-opacity: 0.06;
+  --sheet-shadow: 0 -30px 80px rgba(0, 0, 0, 0.6);
+  --scrim: rgb(0 0 0 / 0.6);
 }
 
 @theme inline {
+  --color-paper: var(--paper);
+  --color-raised: var(--raised);
   --color-ink: var(--ink);
-  --color-tim: var(--tim);
-  --color-tim-text: var(--tim-text);
-  --color-sky: var(--sky-top);
-  --color-tim-soft: var(--tim-soft);
-  --color-giay: var(--giay);
-  --color-card: var(--card);
-  --color-line: var(--line);
-  --color-vao: var(--vao);
-  --color-ra-warn: var(--ra-warn);
-  --color-on-ra-warn: var(--on-ra-warn);
-  --color-on-ink: var(--on-ink);
-  --color-on-tim: var(--on-tim);
-  --color-field: var(--field);
-  --color-no: var(--no);
   --color-muted: var(--muted);
-  --color-t-tim: var(--t-tim);
-  --color-t-500k: var(--t-500k);
-  --color-t-50k: var(--t-50k);
-  --color-t-10k: var(--t-10k);
-  --color-t-100k: var(--t-100k);
-  --color-t-20k: var(--t-20k);
-  --color-t-ink: var(--t-ink);
+  --color-rule: var(--rule);
+  --color-rule-strong: var(--rule-strong);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-accent-text: var(--accent-text);
+  --color-accent-wash: var(--accent-wash);
 
-  --font-sans: var(--font-be-vietnam-pro), system-ui, sans-serif;
+  /* words and display figures in Newsreader; every other figure and every label in IBM Plex Mono */
+  --font-serif: var(--font-newsreader), Georgia, "Times New Roman", serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --font-sans: var(--font-serif);
 
-  /* type scale (px): 13 caption, 15 body, 17 row and panel titles, 28 screen titles and stat amounts, 44 hero amount */
-  --text-caption: 0.8125rem;
-  --text-caption--line-height: 1.125rem;
-  --text-body: 0.9375rem;
-  --text-body--line-height: 1.375rem;
-  --text-row: 1.0625rem;
-  --text-row--line-height: 1.5rem;
-  --text-section: 1.0625rem;
-  --text-section--line-height: 1.5rem;
-  --text-screen: 1.75rem;
-  --text-screen--line-height: 2.25rem;
-  --text-screen--letter-spacing: -0.02em;
-  --text-hero: 2.75rem;
-  --text-hero--line-height: 3.25rem;
-  --text-hero--letter-spacing: -0.03em;
+  /* type scale (px): 12 label (mono), 14 caption, 16 body, 15 figure (mono), 19 row, 22 section,
+     36 screen title, 44 stat, 68 hero. Line heights leave room for stacked Vietnamese marks (ặ ỡ ể). */
+  --text-label: 0.75rem;
+  --text-label--line-height: 1.125rem;
+  --text-caption: 0.875rem;
+  --text-caption--line-height: 1.3125rem;
+  --text-body: 1rem;
+  --text-body--line-height: 1.5rem;
+  --text-figure: 0.9375rem;
+  --text-figure--line-height: 1.375rem;
+  --text-row: 1.1875rem;
+  --text-row--line-height: 1.625rem;
+  --text-section: 1.375rem;
+  --text-section--line-height: 1.875rem;
+  --text-section--letter-spacing: -0.015em;
+  --text-screen: 2.25rem;
+  --text-screen--line-height: 2.75rem;
+  --text-screen--letter-spacing: -0.025em;
+  --text-stat: 2.75rem;
+  --text-stat--line-height: 3.25rem;
+  --text-stat--letter-spacing: -0.03em;
+  --text-hero: 4.25rem;
+  --text-hero--line-height: 5rem;
+  --text-hero--letter-spacing: -0.035em;
 
-  /* one radius scale: glass surfaces 24, buttons/inputs/segmented controls 14, icon tiles 12, pills full */
-  --radius-tile: 0.75rem;
-  --radius-control: 0.875rem;
-  --radius-panel: 1.5rem;
-
-  --shadow-float: var(--float-shadow);
+  /* corners: almost none. Tags and buttons 2px, the sheet's top edge 12px. */
+  --radius-tag: 0.125rem;
+  --radius-sheet: 0.75rem;
 }
 
 html {
-  background: var(--sky-top);
+  background: var(--paper);
   color: var(--ink);
   -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-optical-sizing: auto;
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Paper grain: one fixed, static noise tile over the whole page (sticky bars included, so no bands).
+   No filter runs per frame; the SVG is rasterised once. Off for people who ask for less. */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  opacity: var(--grain-opacity);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  body::after {
+    display: none;
+  }
 }
 
 /* iOS Safari draws date boxes its own way: shorter than other inputs, value centred.
@@ -181,150 +135,124 @@ html {
       margin: 0;
     }
     /* Safari zooms the page in when a box with text under 16px gets focus: form controls get 16px.
-       Bigger utilities (text-row, the amount's text-screen) still win over this base rule. */
+       Bigger utilities still win over this base rule. */
     input,
     select,
     textarea {
       font-size: 1rem;
     }
   }
-  /* the small size utilities are beaten here by a more specific selector in the same layer */
   @layer utilities {
-    :is(input, select, textarea):is(.text-body, .text-caption) {
+    :is(input, select, textarea):is(.text-caption, .text-label) {
       font-size: 1rem;
     }
   }
 }
 
-body {
-  /* transparent: <html> paints the sky color and the fixed Scene shows through */
-  background: transparent;
-  color: var(--ink);
-  font-family: var(--font-sans);
-  font-size: var(--text-body);
-  line-height: var(--text-body--line-height);
-}
-
-/* One visible focus treatment for every interactive element */
-/* (in the base layer so a component can move the ring to a wrapper with utilities) */
 @layer base {
+  /* one visible focus treatment for every interactive element: a vermilion ring */
   :focus-visible {
-    outline: 2px solid var(--tim-text);
+    outline: 2px solid var(--accent-text);
     outline-offset: 2px;
   }
+  ::selection {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  input::placeholder {
+    color: var(--muted);
+    font-style: italic;
+  }
 }
 
-/* Liquid glass, on every engine: the art behind is lightly blurred (more on floating surfaces), saturated and brightened/dimmed (--glass-brightness,
-   which is what keeps text readable at low opacity), then a translucent fill and a faint diagonal sheen sit on
-   top. The edge is lit with inset shadows: a bright rim top-left, a dim one bottom-right, and a soft inner
-   glow bottom-right. (A mask-based gradient border needs a pseudo-element, which breaks scrolling dialogs.)
-   .glass: reserved for open-sky panels without small text (currently unused).  .glass-strong: sheets, nav, entry bar, login. .glass-list: panels with
-   amounts and small status text. The shadows are tokens, so there is no raw color here. */
 @layer components {
-  .glass,
-  .glass-strong,
-  .glass-list {
-    --glass-fill: var(--glass);
-    /* light blur on panels so the animals, trees and flowers stay recognisable behind them */
-    --glass-blur: 8px;
-    background:
-      linear-gradient(135deg, var(--glass-sheen-a) 0%, transparent 38%, transparent 66%, var(--glass-sheen-b) 100%),
-      var(--glass-fill);
-    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate)) brightness(var(--glass-brightness));
-    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate)) brightness(var(--glass-brightness));
-    border: 1px solid var(--glass-edge);
-    text-shadow: 0 0 2px var(--glass-halo), 0 0 5px var(--glass-halo), 0 0 10px var(--glass-halo);
-    box-shadow:
-      var(--glass-shadow),
-      inset 1px 1px 0 var(--glass-rim-hi),
-      inset -1px -1px 0 var(--glass-rim-lo),
-      inset 10px 14px 18px -14px var(--glass-rim-lo),
-      inset -10px -14px 18px -12px var(--glass-glow);
+  /* Figures in rows and labels: mono, tabular, lining. Thousands dots and the đ line up in columns. */
+  .num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums lining-nums;
+    font-feature-settings: "tnum", "lnum";
+    letter-spacing: -0.01em;
   }
-  /* solid fills (buttons, chips, inputs) need no halo */
-  :is(.bg-tim, .bg-ink, .bg-ra-warn, .bg-tim-soft, .bg-field, .bg-card) {
-    text-shadow: none;
+  /* Display figures (hero, stats, the amount being typed): light serif at its display optical size. */
+  .figure {
+    font-family: var(--font-serif);
+    font-weight: 300;
+    font-variation-settings: "opsz" 72;
+    font-variant-numeric: lining-nums tabular-nums;
+    font-feature-settings: "lnum", "tnum";
   }
-  /* floating surfaces and sheets sit over list text: more blur so that text turns to haze */
-  .glass-strong {
-    --glass-fill: var(--glass-strong);
-    --glass-blur: 20px;
+  /* the đ of an amount (Money, CountUp): a step smaller and quieter than the digits */
+  .cur {
+    font-size: 0.8em;
+    margin-left: 0.05em;
+    color: var(--muted);
   }
-  .glass-list {
-    --glass-fill: var(--glass-list-bg);
+  .figure .cur {
+    font-size: 0.42em;
+    font-weight: 400;
+    vertical-align: 0.95em;
+    margin-left: 0.12em;
+    letter-spacing: 0;
   }
-
-  /* Solid card when the browser has no backdrop-filter, when the person asks for less transparency,
-     or under html.no-glass (test hook). The lit edge stays. */
-  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    .glass,
-    .glass-strong,
-    .glass-list {
-      background: var(--card);
-    }
-  }
-  @media (prefers-reduced-transparency: reduce) {
-    .glass,
-    .glass-strong,
-    .glass-list {
-      background: var(--card);
-      -webkit-backdrop-filter: none;
-      backdrop-filter: none;
-    }
-  }
-  :root.no-glass :is(.glass, .glass-strong, .glass-list) {
-    background: var(--card);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
+  /* mono label: field names, column heads, day lines, nav */
+  .label {
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    line-height: var(--text-label--line-height);
+    color: var(--muted);
   }
 
-  /* Refraction (Chromium only): the floating nav pill and entry bar bend the art at their edges through the
-     SVG filter in LiquidGlass.tsx. The class on <html> is set only where the browser is Chromium and accepts a
-     url() backdrop filter, so Safari and Firefox keep plain frosted glass. Never on panels with money. */
-  @media not (prefers-reduced-transparency: reduce) {
-    :root.has-refraction:not(.no-glass) .glass-refract {
-      -webkit-backdrop-filter: blur(20px) url(#liquid-glass) saturate(var(--glass-saturate)) brightness(var(--glass-brightness));
-      backdrop-filter: blur(20px) url(#liquid-glass) saturate(var(--glass-saturate)) brightness(var(--glass-brightness));
-    }
+  /* An underlined field: no box, a rule-strong line (3:1 against the paper) that turns vermilion on focus. */
+  .field {
+    border-bottom: 1px solid var(--rule-strong);
+    transition: border-color 160ms ease-out;
+  }
+  .field:focus-visible,
+  .field:has(:focus-visible) {
+    outline: none;
+    border-bottom-color: var(--accent);
+    box-shadow: inset 0 -1px 0 var(--accent);
+  }
+  .field[data-check] {
+    border-bottom-color: var(--accent);
+    box-shadow: inset 0 -1px 0 var(--accent);
   }
 
-  /* Small text straight on the art (hero caption, back link, login tagline): a soft chip behind it,
-     tested against the true extremes of the art (contrast.test.ts). */
-  .hero-chip {
-    background: var(--hero-chip);
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
+  /* press feedback: a small, quick squeeze */
+  .press {
+    transition: transform 160ms ease-out;
+  }
+  .press:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  .press-soft:active:not(:disabled) {
+    transform: scale(0.995);
+  }
+
+  /* skeleton blocks on the loading screens */
+  .skeleton {
+    background-color: var(--rule);
+    animation: skeleton-pulse 1.6s ease-in-out infinite;
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+@keyframes skeleton-pulse {
+  50% {
+    opacity: 0.5;
   }
 }
 
-/* Sheet body: the bottom padding strip (incl. safe area) melts into the card colour with a soft gradient,
-   not a hard band; the 20px blur plus the brightness filter keep list text behind it unreadable. */
+/* Sheets: a solid raised page sliding up with a rule on its top edge. The one big motion, 240ms. */
 .sheet-body {
-  padding-bottom: calc(1.25rem + env(safe-area-inset-bottom));
-  background: linear-gradient(
-    to top,
-    color-mix(in srgb, var(--card) 85%, transparent) 0,
-    transparent calc(3rem + env(safe-area-inset-bottom))
-  );
-}
-/* Sheets (confirm card and the rest) slide up: the one motion moment, 220ms. */
-.sheet[open] {
-  animation: sheet-up 220ms ease-out;
+  padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
 }
 .sheet {
   /* the page behind must not scroll or bounce while a sheet is dragged or scrolled to its end */
   overscroll-behavior: contain;
+  box-shadow: var(--sheet-shadow);
+}
+.sheet[open] {
+  animation: sheet-up 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 /* handle and title: the drag zone. The browser must not scroll from here, so the pointer drag gets every move. */
 .sheet-grip {
@@ -335,8 +263,11 @@ body {
 }
 /* --sheet-drag (0 to 1) is set on the dialog while it is dragged; the dim fades with it (opacity only, no layout) */
 .sheet::backdrop {
-  background: rgb(0 0 0 / 0.3);
+  background: var(--scrim);
   opacity: calc(1 - var(--sheet-drag, 0));
+}
+.sheet[open]::backdrop {
+  animation: sheet-fade 240ms ease-out;
 }
 /* Page scroll lock while a sheet is open (useSheetDrag): body is pinned at the scroll position, restored on close. */
 html.sheet-open {
@@ -348,18 +279,9 @@ html.sheet-open body {
   width: 100%;
   overflow: hidden;
 }
-[data-theme="dark"] .sheet::backdrop {
-  background: rgb(0 0 0 / 0.5);
-}
-.sheet[open]::backdrop {
-  animation: sheet-fade 220ms ease-out;
-}
 @keyframes sheet-up {
   from {
     transform: translateY(100%);
-  }
-  to {
-    transform: translateY(0);
   }
 }
 @keyframes sheet-fade {
@@ -368,114 +290,26 @@ html.sheet-open body {
   }
 }
 
-/* "Đã ghi" stamp on a freshly saved row: rotated −6°, fades out after ~900ms. */
+/* "Đã ghi" on a freshly saved row: a rubber stamp in vermilion, pressed at −4°, gone after ~900ms. */
 .stamp {
   animation: stamp 900ms ease-out forwards;
-  transform: rotate(-6deg);
+  transform: rotate(-4deg);
 }
 @keyframes stamp {
   0% {
     opacity: 0;
-    transform: rotate(-6deg) scale(1.25);
+    transform: rotate(-4deg) scale(1.2);
   }
   15% {
     opacity: 1;
-    transform: rotate(-6deg) scale(1);
+    transform: rotate(-4deg) scale(1);
   }
   70% {
     opacity: 1;
   }
   100% {
     opacity: 0;
-    transform: rotate(-6deg) scale(1);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .stamp {
-    display: none;
-  }
-}
-
-/* Scene (src/components/Scene.tsx): the illustrated webp stacks over the generated svg,
-   which shows until the webp has loaded. Day for light, night for dark, chosen by
-   <html data-theme> in CSS only (no JS, no flash); only the active theme's files download. */
-.scene-img {
-  background-repeat: no-repeat;
-  background-size: cover;
-  /* bottom-anchored: the flowers and trees stay in view, the side crop is symmetric */
-  background-position: center bottom;
-  background-image: url("/scenes/day.webp"), url("/scenes/day.svg");
-}
-[data-theme="dark"] .scene-img {
-  background-image: url("/scenes/night.webp"), url("/scenes/night.svg");
-}
-/* Hero band: opaque for the first 250px (title + amount sit at about y 40-230), fading out by 360px. */
-.scene-scrim {
-  height: 360px;
-  background: linear-gradient(to bottom, var(--hero-scrim) 0, var(--hero-scrim) 250px, transparent 100%);
-}
-
-/* ---------------------------------------------------------------------------------------------
-   Restraint layer (DESIGN.md "Restraint"): one accent per screen (flat tim), flat tints, hairlines,
-   a calm focus ring and a little quiet motion. Everything moving is off under reduced motion.
-   --------------------------------------------------------------------------------------------- */
-@layer components {
-  /* amounts: tabular, lining figures */
-  .num {
-    font-variant-numeric: tabular-nums lining-nums;
-    font-feature-settings: "tnum", "lnum";
-  }
-
-  /* category / person tile: a flat 12% wash of the tint (--tint, set inline) behind a full-colour glyph */
-  .tile {
-    background-color: color-mix(in srgb, var(--tint) 12%, transparent);
-    color: var(--tint);
-  }
-  [data-theme="dark"] .tile {
-    background-color: color-mix(in srgb, var(--tint) 22%, transparent);
-  }
-
-  /* text fields: a 1px tim-text border and a soft halo when focused, on the field or on the box around it */
-  .field-focus:focus-visible,
-  .field-focus:has(:focus-visible) {
-    outline: none;
-    border-color: var(--tim-text);
-    box-shadow: 0 0 0 3px var(--focus-soft);
-  }
-
-  /* press feedback: a small, quick squeeze */
-  .press {
-    transition: transform 160ms ease-out;
-  }
-  .press:active:not(:disabled) {
-    transform: scale(0.97);
-  }
-  .press-soft:active:not(:disabled) {
-    transform: scale(0.99);
-  }
-
-  /* skeleton blocks on the loading screens (on a glass-list panel) */
-  .skeleton {
-    border-radius: 0.5rem;
-    background-color: color-mix(in srgb, var(--line) 80%, transparent);
-    animation: skeleton-pulse 1.6s ease-in-out infinite;
-  }
-}
-
-@keyframes skeleton-pulse {
-  50% {
-    opacity: 0.55;
-  }
-}
-
-/* bars fill from the left once, when they first appear */
-.bar-grow {
-  transform-origin: left center;
-  animation: bar-grow 500ms ease-out backwards;
-}
-@keyframes bar-grow {
-  from {
-    transform: scaleX(0);
+    transform: rotate(-4deg) scale(1);
   }
 }
 
@@ -498,12 +332,22 @@ html.sheet-open body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
   .press:active:not(:disabled) {
     transform: none;
   }
-  .bar-grow,
   .skeleton {
     animation: none;
+  }
+  .stamp {
+    display: none;
   }
   ::view-transition-old(root),
   ::view-transition-new(root) {

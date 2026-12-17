@@ -120,21 +120,21 @@ export default function EntryBar({
 
   return (
     <>
-      <div className="fixed inset-x-3 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-30 mx-auto max-w-[456px]">
+      <div className="fixed inset-x-0 bottom-[calc(3.5rem+1px+env(safe-area-inset-bottom))] z-30 mx-auto max-w-[480px]">
         <p
           aria-live="polite"
-          className={`mx-2 mb-2 w-fit rounded-full bg-ink px-4 py-2 text-body font-medium text-on-ink transition-opacity duration-200 ${status ? "opacity-100" : "pointer-events-none opacity-0"}`}
+          className={`mx-6 mb-2 w-fit rounded-tag bg-ink px-3 py-2 font-mono text-[0.8125rem] leading-5 text-paper transition-opacity duration-200 ${status ? "opacity-100" : "pointer-events-none opacity-0"}`}
         >
           {status?.text}
         </p>
         <form
           onSubmit={submitText}
           aria-busy={busy}
-          className="glass-strong glass-refract flex items-center gap-1.5 rounded-full p-1.5"
+          className="flex items-center gap-2 border-t border-rule bg-paper py-2 pl-6 pr-4"
         >
-          {/* one field pill: the icon sits inside it, and focus is one soft ring around the whole pill */}
-          <label className="field-focus flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-full border border-line/60 bg-field pl-3.5 pr-3 transition-shadow">
-            <Sparkles aria-hidden size={16} strokeWidth={1.75} className="shrink-0 text-muted" />
+          {/* a bare line to write on: no box; focus draws a vermilion rule under it */}
+          <label className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 transition-shadow focus-within:shadow-[inset_0_-1px_0_var(--accent)]">
+            <Sparkles aria-hidden size={16} strokeWidth={1.25} className="shrink-0 text-muted" />
             <input
               ref={inputRef}
               value={text}
@@ -145,36 +145,36 @@ export default function EntryBar({
               enterKeyHint="send"
               autoComplete="off"
               maxLength={500}
-              className="min-h-11 min-w-0 flex-1 bg-transparent text-body text-ink placeholder:text-muted focus-visible:outline-none disabled:opacity-60"
+              className="min-h-11 min-w-0 flex-1 bg-transparent text-[1.0625rem] text-ink focus-visible:outline-none disabled:opacity-60"
             />
           </label>
           {busy ? (
-            <span className="flex size-11 shrink-0 items-center justify-center text-tim-text" role="status" aria-label="Đang đọc">
-              <LoaderCircle aria-hidden size={22} className="animate-spin motion-reduce:animate-none" />
+            <span className="flex size-11 shrink-0 items-center justify-center text-accent-text" role="status" aria-label="Đang đọc">
+              <LoaderCircle aria-hidden size={20} strokeWidth={1.25} className="animate-spin motion-reduce:animate-none" />
             </span>
           ) : hasText ? (
             <button
               type="submit"
               aria-label="Gửi"
-              className="press flex size-11 shrink-0 items-center justify-center rounded-full bg-tim text-on-tim hover:bg-tim/90"
+              className="press flex size-11 shrink-0 items-center justify-center rounded-tag bg-accent text-on-accent hover:bg-accent/90"
             >
-              <SendHorizontal aria-hidden size={20} />
+              <SendHorizontal aria-hidden size={18} strokeWidth={1.5} />
             </button>
           ) : (
             <button
               type="button"
               aria-label="Chụp hoá đơn"
               onClick={() => fileRef.current?.click()}
-              className="press flex size-11 shrink-0 items-center justify-center rounded-full bg-tim text-on-tim hover:bg-tim/90"
+              className="press flex size-11 shrink-0 items-center justify-center rounded-tag border border-rule-strong text-ink hover:border-ink"
             >
-              <Camera aria-hidden size={20} strokeWidth={1.75} />
+              <Camera aria-hidden size={18} strokeWidth={1.25} />
             </button>
           )}
           <button
             type="button"
             disabled={busy}
             onClick={() => open({ mode: "create", entry: null, typed: text.trim() || undefined, source: "manual" })}
-            className="press min-h-11 shrink-0 rounded-full px-3 text-body font-medium text-ink hover:bg-tim-soft disabled:opacity-60"
+            className="press min-h-11 shrink-0 px-2 font-mono text-[0.8125rem] font-medium text-ink underline decoration-rule-strong decoration-1 underline-offset-[5px] hover:decoration-ink disabled:opacity-60"
           >
             Nhập tay
           </button>

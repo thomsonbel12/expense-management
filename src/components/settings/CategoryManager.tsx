@@ -24,36 +24,36 @@ export default function CategoryManager({ categories }: { categories: SettingsCa
 
   return (
     <div>
-      <div role="group" className="mx-4 flex gap-2" aria-label="Loại danh mục">
+      <div role="group" className="mx-6 flex gap-6" aria-label="Loại danh mục">
         {TABS.map((t) => (
           <button
             key={t.kind}
             type="button"
             aria-pressed={kind === t.kind}
             onClick={() => setKind(t.kind)}
-            className={`press min-h-11 rounded-full px-4 text-body font-medium ${
-              kind === t.kind ? "bg-tim-soft text-tim-text" : "text-muted hover:bg-card"
+            className={`min-h-11 border-b-2 text-[1.0625rem] focus-visible:-outline-offset-2 ${
+              kind === t.kind ? "border-accent text-ink" : "border-transparent text-muted hover:text-ink"
             }`}
           >
             {t.label}
           </button>
         ))}
       </div>
-      <ul className="mt-3 border-t border-line">
+      <ul className="mx-6 mt-2 border-t border-rule">
         {list.map((c) => (
-          <li key={c.id} className="border-b border-line">
+          <li key={c.id} className="border-b border-rule">
             <button
               type="button"
               onClick={() => setEditing(c)}
               aria-label={c.systemKey ? `Đổi tên ${c.name}` : `Sửa ${c.name}`}
-              className="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left hover:bg-tim-soft"
+              className="flex min-h-14 w-full items-center gap-3.5 py-2 text-left hover:bg-accent-wash/50 focus-visible:-outline-offset-2"
             >
               <CategoryIcon systemKey={c.systemKey} name={c.name} />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-row font-medium">{c.name}</span>
-                {!c.systemKey && <span className="block text-caption text-muted">Bạn tự thêm</span>}
+                <span className="block truncate text-row">{c.name}</span>
+                {!c.systemKey && <span className="label block">bạn tự thêm</span>}
               </span>
-              <Pencil aria-hidden size={18} className="shrink-0 text-muted" />
+              <Pencil aria-hidden size={15} strokeWidth={1.25} className="shrink-0 text-muted" />
             </button>
           </li>
         ))}
@@ -61,12 +61,10 @@ export default function CategoryManager({ categories }: { categories: SettingsCa
           <button
             type="button"
             onClick={() => setEditing("new")}
-            className="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left font-semibold text-tim-text hover:bg-tim-soft"
+            className="flex min-h-14 w-full items-center gap-3.5 py-2 text-left font-mono text-[0.8125rem] font-medium text-accent-text hover:underline focus-visible:-outline-offset-2"
           >
-            <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full border border-dashed border-tim-text">
-              <Plus size={20} strokeWidth={1.75} />
-            </span>
-            <span className="text-row">Thêm danh mục {kind === "expense" ? "chi" : "thu"}</span>
+            <Plus aria-hidden size={18} strokeWidth={1.25} className="shrink-0" />
+            Thêm danh mục {kind === "expense" ? "chi" : "thu"}
           </button>
         </li>
       </ul>
@@ -166,7 +164,7 @@ function EditSheet({ category, onClose }: { category: SettingsCategory; onClose:
                 return res;
               });
             }}
-            className="mt-3 min-h-11 w-full rounded-control bg-card px-3 text-body font-semibold text-ra-warn hover:bg-ra-warn/10 disabled:opacity-60"
+            className="press mt-3 min-h-12 w-full rounded-tag border border-accent font-mono text-[0.875rem] font-medium text-accent-text hover:bg-accent-wash disabled:opacity-60"
           >
             {del.pending ? "Đang xoá…" : armed ? "Bấm lần nữa để xoá danh mục này" : "Xoá danh mục"}
           </button>

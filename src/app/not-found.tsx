@@ -1,19 +1,20 @@
 import Link from "next/link";
 
-/** 404: no Scene here either, so the text sits on one glass panel over the flat sky color. */
+/** 404: a plain ledger page, same paper and rules as the app, with one way back. */
 export default function NotFound() {
   return (
-    <main className="mx-auto min-h-dvh max-w-[480px] px-4 pt-[calc(3rem+env(safe-area-inset-top))]">
-      <div className="glass-list rounded-panel px-5 py-6">
-        <h1 className="text-section font-semibold text-ink">Không tìm thấy trang này</h1>
-        <p className="mt-2 max-w-[34ch] text-body text-muted">Đường dẫn có thể đã cũ hoặc gõ chưa đúng. Dữ liệu của bạn vẫn còn nguyên.</p>
-        <Link
-          href="/"
-          className="mt-6 inline-flex min-h-11 items-center justify-center rounded-control bg-tim px-5 text-body font-semibold text-on-tim hover:bg-tim/90"
-        >
-          Về trang chính
-        </Link>
-      </div>
+    <main className="mx-auto min-h-dvh max-w-[480px] px-6 pt-[calc(3rem+env(safe-area-inset-top))]">
+      <p className="label">Lỗi 404</p>
+      <h1 className="mt-3 border-b border-rule pb-4 text-screen text-balance">Không tìm thấy trang này</h1>
+      <p className="mt-4 max-w-[34ch] text-body italic text-muted">
+        Đường dẫn có thể đã cũ hoặc gõ chưa đúng. Dữ liệu của bạn vẫn còn nguyên.
+      </p>
+      <Link
+        href="/"
+        className="press mt-8 inline-flex min-h-12 items-center justify-center rounded-tag bg-accent px-5 font-mono text-[0.875rem] font-medium text-on-accent"
+      >
+        Về trang chính
+      </Link>
     </main>
   );
 }

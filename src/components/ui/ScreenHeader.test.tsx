@@ -6,7 +6,7 @@ import ScreenHeader from "./ScreenHeader";
 afterEach(cleanup);
 
 describe("ScreenHeader", () => {
-  it("renders on the sky: no ô ly element", () => {
+  it("renders on the paper: no ô ly element", () => {
     const { container } = render(<ScreenHeader title="Tháng 12" amount={0} />);
     expect(container.querySelector(".oly")).toBeNull();
     expect(container.querySelector('[class*="oly"]')).toBeNull();

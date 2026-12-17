@@ -280,22 +280,22 @@ export default function ConfirmCard({
     });
   }
 
-  const fieldBox = (field: Field) =>
-    `field-focus rounded-control border bg-field ${uncertain.has(field) ? "border-2 border-t-10k" : "border-line"}`;
+  // an underlined line per field; one the AI was unsure of is underlined in vermilion (data-check)
+  const check = (field: Field) => (uncertain.has(field) ? { "data-check": "" } : {});
   const label = (field: Field, text: string, htmlFor?: string) => (
-    <div className="mb-1.5 flex items-center justify-between gap-2">
-      <label htmlFor={htmlFor} className="text-caption font-medium text-muted">
+    <div className="flex items-center justify-between gap-2">
+      <label htmlFor={htmlFor} className="label">
         {text}
       </label>
       {uncertain.has(field) && (
-        <span className="inline-flex items-center gap-1 text-caption font-medium text-ink">
-          <CircleAlert aria-hidden size={14} className="text-t-10k" />
+        <span className="label inline-flex items-center gap-1 text-accent-text">
+          <CircleAlert aria-hidden size={13} strokeWidth={1.5} />
           Kiểm tra lại
         </span>
       )}
     </div>
   );
-  const input = "min-h-11 w-full rounded-control bg-transparent px-3 text-body text-ink placeholder:text-muted focus-visible:outline-none";
+  const input = "min-h-12 w-full bg-transparent text-[1.0625rem] text-ink focus-visible:outline-none";
 
   return (
     <dialog
@@ -309,34 +309,34 @@ export default function ConfirmCard({
         // tap on the dimmed backdrop closes, like Huỷ
         if (e.target === dialogRef.current && !pending) close({ saved: false });
       }}
-      className="sheet glass-strong fixed inset-x-0 bottom-0 top-auto m-0 mx-auto max-h-[92dvh] w-full max-w-[480px] overflow-y-auto rounded-t-panel p-0 text-ink"
+      className="sheet fixed inset-x-0 bottom-0 top-auto m-0 mx-auto max-h-[92dvh] w-full max-w-[480px] overflow-y-auto rounded-t-sheet border-t border-rule bg-raised p-0 text-ink"
     >
-      <form onSubmit={save} noValidate className="sheet-body px-5 pt-3">
+      <form onSubmit={save} noValidate className="sheet-body px-6 pt-3">
         <div data-sheet-grip className="sheet-grip">
-          <div aria-hidden className="mx-auto mb-4 h-1 w-10 rounded-full bg-muted/40" />
-          <h2 id={`${id}-title`} className="text-section font-semibold">
+          <div aria-hidden className="mx-auto mb-5 h-0.5 w-8 bg-rule-strong" />
+          <h2 id={`${id}-title`} className="text-[1.625rem] leading-8 tracking-[-0.02em]">
             {editing ? "Sửa khoản này" : "Xem lại rồi lưu"}
           </h2>
         </div>
 
         {(notice || question) && (
-          <p className="mt-3 flex gap-2 rounded-control bg-tim-soft px-3 py-2.5 text-body text-ink">
-            <Info aria-hidden size={18} className="mt-0.5 shrink-0 text-tim-text" />
+          <p className="mt-4 flex gap-2.5 border-l-2 border-accent py-0.5 pl-3 text-body text-ink">
+            <Info aria-hidden size={16} strokeWidth={1.5} className="mt-1 shrink-0 text-accent-text" />
             <span>{notice ?? question}</span>
           </p>
         )}
 
-        <fieldset className="mt-4">
-          <legend className="mb-1.5 flex w-full items-center justify-between text-caption font-medium text-muted">
+        <fieldset className="mt-5">
+          <legend className="label mb-2 flex w-full items-center justify-between">
             Loại
             {uncertain.has("type") && (
-              <span className="inline-flex items-center gap-1 font-medium text-ink">
-                <CircleAlert aria-hidden size={14} className="text-t-10k" />
+              <span className="inline-flex items-center gap-1 text-accent-text">
+                <CircleAlert aria-hidden size={13} strokeWidth={1.5} />
                 Kiểm tra lại
               </span>
             )}
           </legend>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-1.5">
             {(editing ? MODES.slice(0, 2) : MODES).map((m) => (
               <label key={m.value} className="cursor-pointer">
                 <input
@@ -347,7 +347,7 @@ export default function ConfirmCard({
                   onChange={() => set("mode", m.value)}
                   className="peer sr-only"
                 />
-                <span className="inline-flex min-h-11 items-center rounded-full border border-line bg-field px-4 text-body font-medium text-ink peer-checked:border-transparent peer-checked:bg-tim-soft peer-checked:text-tim-text peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-tim-text">
+                <span className="inline-flex min-h-11 items-center rounded-tag border border-rule-strong px-3.5 font-mono text-[0.8125rem] text-muted hover:text-ink peer-checked:border-ink peer-checked:bg-ink peer-checked:text-paper peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent-text">
                   {m.label}
                 </span>
               </label>
@@ -355,9 +355,9 @@ export default function ConfirmCard({
           </div>
         </fieldset>
 
-        <div className="mt-4">
+        <div className="mt-5">
           {label("amount", isDebtOpen ? "Số tiền gốc" : "Số tiền", `${id}-amount`)}
-          <div className={`flex items-baseline pr-3 ${fieldBox("amount")}`}>
+          <div {...check("amount")} className={`flex items-baseline field`}>
             <MoneyInput
               id={`${id}-amount`}
               placeholder="0"
@@ -367,28 +367,28 @@ export default function ConfirmCard({
                 const n = parseVndAmount(form.amount);
                 if (n !== null) set("amount", amountText(n));
               }}
-              className={`${input} min-h-14 text-screen font-semibold tabular-nums`}
+              className={`${input} figure min-h-[4.5rem] text-[3rem] leading-[4.5rem] tracking-[-0.03em]`}
             />
-            <span aria-hidden className="text-section font-semibold text-muted">
+            <span aria-hidden className="figure text-[1.5rem] text-muted">
               đ
             </span>
           </div>
         </div>
 
         {isTxn && (
-          <div className="mt-4">
+          <div className="mt-5">
             {label("category", "Danh mục", `${id}-cat`)}
-            <div className={`flex items-center gap-2 pl-2 ${fieldBox("category")}`}>
+            <div {...check("category")} className={`flex items-center gap-3 field`}>
               {selectedCat ? (
                 <CategoryIcon systemKey={selectedCat.systemKey} name={selectedCat.name} />
               ) : (
-                <span aria-hidden className="size-10 shrink-0 rounded-tile bg-line/60" />
+                <span aria-hidden className="size-5 shrink-0" />
               )}
               <select
                 id={`${id}-cat`}
                 value={form.categoryId}
                 onChange={(e) => set("categoryId", e.target.value)}
-                className={`${input} min-h-12 font-medium`}
+                className={`${input} min-h-12`}
               >
                 <option value="" disabled>
                   Chọn danh mục
@@ -407,7 +407,7 @@ export default function ConfirmCard({
           <div className="mt-4 flex gap-3">
             <div className="min-w-0 flex-1">
               {label("person", "Người", `${id}-person`)}
-              <div className={fieldBox("person")}>
+              <div {...check("person")} className="field">
                 <input
                   id={`${id}-person`}
                   autoComplete="off"
@@ -421,14 +421,14 @@ export default function ConfirmCard({
             {isDebtOpen && (
               <div className="w-32 shrink-0">
                 {label("rate", "Lãi %/tháng", `${id}-rate`)}
-                <div className={fieldBox("rate")}>
+                <div {...check("rate")} className="field">
                   <input
                     id={`${id}-rate`}
                     inputMode="decimal"
                     autoComplete="off"
                     value={form.rate}
                     onChange={(e) => set("rate", e.target.value)}
-                    className={`${input} tabular-nums`}
+                    className={`${input} num`}
                   />
                 </div>
               </div>
@@ -437,22 +437,22 @@ export default function ConfirmCard({
         )}
 
         {/* stacked: a phone's date text ("ngày 16 thg 12, 2026") does not fit beside the note */}
-        <div className="mt-4 flex flex-col gap-4">
+        <div className="mt-5 flex flex-col gap-5">
           <div>
             {label("date", "Ngày", `${id}-date`)}
-            <div className={fieldBox("date")}>
+            <div {...check("date")} className="field">
               <input
                 id={`${id}-date`}
                 type="date"
                 value={form.date}
                 onChange={(e) => set("date", e.target.value)}
-                className={`${input} tabular-nums`}
+                className={`${input} num`}
               />
             </div>
           </div>
           <div className="min-w-0 flex-1">
             {label("note", "Ghi chú", `${id}-note`)}
-            <div className={fieldBox("note")}>
+            <div {...check("note")} className="field">
               <input
                 id={`${id}-note`}
                 autoComplete="off"
@@ -466,11 +466,11 @@ export default function ConfirmCard({
         </div>
 
         {surplus && surplusMonth && totals && (
-          <div className="mt-4 text-caption text-muted" data-testid="month-surplus">
+          <div className="label mt-3 border-b border-rule pb-3 pt-1" data-testid="month-surplus">
             <p>
-              {totals.past ? `Tháng ${Number(surplusMonth.slice(5))}` : `Cuối tháng ${Number(surplusMonth.slice(5))} dự kiến`}{" "}
-              {surplus.after < 0 ? "âm" : "còn dư"}{" "}
-              <Money amount={surplus.after} kind={surplus.after < 0 ? "expense" : "neutral"} size="caption" className="text-ink" />
+              <span className="text-ink">{totals.past ? `Tháng ${Number(surplusMonth.slice(5))}` : `Cuối tháng ${Number(surplusMonth.slice(5))} dự kiến`}{" "}
+              {surplus.after < 0 ? "âm" : "còn dư"}</span>{" "}
+              <Money amount={surplus.after} kind={surplus.after < 0 ? "loss" : "neutral"} size="caption" className="font-medium" />
             </p>
             {surplus.pending > 0 && (
               <p>
@@ -487,20 +487,15 @@ export default function ConfirmCard({
 
         {request.mode === "edit" && request.txn.hasReceipt && <ReceiptPreview txnId={request.txn.id} />}
 
-        <p role="alert" className={`mt-3 min-h-[1.375rem] rounded-control text-body font-medium text-ra-warn ${error ? "bg-card px-3" : ""}`}>
+        <p role="alert" className="mt-3 min-h-6 text-body text-accent-text">
           {error}
         </p>
 
-        <div className="mt-2 flex items-center gap-3">
+        <div className="mt-3 flex items-center gap-3">
           {editing && (
-            <button
-              type="button"
-              onClick={remove}
-              disabled={pending}
-              className="inline-flex min-h-11 items-center rounded-control bg-card px-3 text-body font-semibold text-ra-warn hover:bg-ra-warn/10 disabled:opacity-60"
-            >
+            <Button variant={confirmDelete ? "danger" : "ghost"} onClick={remove} disabled={pending} className="px-2">
               {confirmDelete ? "Bấm lần nữa để xoá" : "Xoá"}
-            </button>
+            </Button>
           )}
           <Button variant="secondary" onClick={() => close({ saved: false })} disabled={pending} className={editing ? "ml-auto" : ""}>
             Huỷ
@@ -557,7 +552,7 @@ function ReceiptPreview({ txnId }: { txnId: string }) {
     <div className="mt-4">
       {state === "loading" ? (
         <div className="flex items-center gap-3">
-          <span aria-hidden className="size-16 shrink-0 animate-pulse rounded-control bg-giay motion-reduce:animate-none" />
+          <span aria-hidden className="skeleton size-16 shrink-0" />
           <span className="text-body text-muted">Đang tải ảnh hoá đơn…</span>
         </div>
       ) : (
@@ -565,12 +560,12 @@ function ReceiptPreview({ txnId }: { txnId: string }) {
           href={state.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-3 rounded-control pr-3 text-body font-semibold text-tim-text hover:bg-tim-soft"
+          className="label inline-flex items-center gap-3 pr-3 text-accent-text hover:underline"
         >
           {/* a signed, expiring storage URL: next/image would cache it under its own key */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={state.url} alt="" className="size-16 shrink-0 rounded-control border border-line object-cover object-top" />
-          <ReceiptText aria-hidden size={18} />
+          <img src={state.url} alt="" className="size-16 shrink-0 border border-rule object-cover object-top" />
+          <ReceiptText aria-hidden size={16} strokeWidth={1.25} />
           Xem hoá đơn
         </a>
       )}

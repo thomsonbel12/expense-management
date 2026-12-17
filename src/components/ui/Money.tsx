@@ -11,19 +11,21 @@ const SIGN: Record<MoneyKind, string> = {
   loss: "−",
 };
 
+// Ledger is monochrome: the sign says in or out; only a loss (a month that ends below zero) takes the accent.
 const COLOR: Record<MoneyKind, string> = {
   expense: "text-ink",
-  income: "text-vao",
-  debt: "text-no",
+  income: "text-ink",
+  debt: "text-ink",
   neutral: "text-ink",
-  loss: "text-ra-warn",
+  loss: "text-accent-text",
 };
 
+// hero and stat are display figures (light serif); row and caption are mono figures that line up in columns
 const SIZE: Record<MoneySize, string> = {
-  hero: "text-hero font-semibold",
-  stat: "text-screen font-semibold",
-  row: "text-row font-medium",
-  caption: "text-caption font-medium",
+  hero: "figure text-hero",
+  stat: "figure text-stat",
+  row: "num text-figure",
+  caption: "num text-label",
 };
 
 /** A VND amount. The sign comes from `kind`, so pass the absolute value. */
@@ -44,9 +46,16 @@ export default function Money({
   const value = (short ? formatVndShort : formatVnd)(Math.abs(amount));
   const sign = amount === 0 ? "" : SIGN[kind];
   return (
-    <span className={`num tabular-nums whitespace-nowrap ${COLOR[kind]} ${SIZE[size]} ${className}`.trim()}>
+    <span className={`tabular-nums whitespace-nowrap ${COLOR[kind]} ${SIZE[size]} ${className}`.trim()}>
       {sign}
-      {value}
+      {value.endsWith("đ") ? (
+        <>
+          {value.slice(0, -1)}
+          <span className="cur">đ</span>
+        </>
+      ) : (
+        value
+      )}
     </span>
   );
 }

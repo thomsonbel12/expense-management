@@ -29,9 +29,9 @@ export default function RecurringManager({ items, categories }: { items: Setting
 
   return (
     <div>
-      <ul className="border-t border-line">
+      <ul className="mx-6 border-t border-rule">
         {items.length === 0 && (
-          <li className="border-b border-line px-4 py-4 text-body text-muted">
+          <li className="border-b border-rule py-4 text-body italic text-muted">
             Chưa có khoản nào. Thêm tiền nhà, lương hay tiền điện để được nhắc ghi mỗi tháng.
           </li>
         )}
@@ -39,16 +39,16 @@ export default function RecurringManager({ items, categories }: { items: Setting
           const cat = byId.get(i.categoryId);
           const catName = cat?.name ?? "Khác";
           return (
-            <li key={i.id} className="flex items-center border-b border-line pr-3">
+            <li key={i.id} className="flex items-center border-b border-rule">
               <button
                 type="button"
                 onClick={() => setEditing(i)}
-                className={`flex min-h-16 min-w-0 flex-1 items-center gap-3 py-2 pl-4 pr-2 text-left hover:bg-tim-soft ${i.active ? "" : "opacity-55"}`}
+                className={`flex min-h-16 min-w-0 flex-1 items-center gap-3.5 py-2 pr-2 text-left hover:bg-accent-wash/50 focus-visible:-outline-offset-2 ${i.active ? "" : "opacity-55"}`}
               >
                 <CategoryIcon systemKey={cat?.systemKey ?? null} name={catName} />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-row font-medium">{i.note || catName}</span>
-                  <span className="block text-caption text-muted">
+                  <span className="block truncate text-row">{i.note || catName}</span>
+                  <span className="label block">
                     {i.active ? `Ngày ${i.dayOfMonth} hằng tháng` : "Đang tạm dừng"}
                   </span>
                 </span>
@@ -62,12 +62,10 @@ export default function RecurringManager({ items, categories }: { items: Setting
           <button
             type="button"
             onClick={() => setEditing("new")}
-            className="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left font-semibold text-tim-text hover:bg-tim-soft"
+            className="flex min-h-14 w-full items-center gap-3.5 py-2 text-left font-mono text-[0.8125rem] font-medium text-accent-text hover:underline focus-visible:-outline-offset-2"
           >
-            <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full border border-dashed border-tim-text">
-              <Plus size={20} strokeWidth={1.75} />
-            </span>
-            <span className="text-row">Thêm khoản cố định</span>
+            <Plus aria-hidden size={18} strokeWidth={1.25} className="shrink-0" />
+            Thêm khoản cố định
           </button>
         </li>
       </ul>
@@ -99,14 +97,14 @@ function ActiveSwitch({ item, label }: { item: SettingsRecurring; label: string 
             return res;
           });
         }}
-        className="flex min-h-11 min-w-11 items-center justify-center rounded-full disabled:opacity-60"
+        className="flex min-h-11 min-w-11 items-center justify-end disabled:opacity-60"
       >
-        <span aria-hidden className={`flex h-6 w-10 items-center rounded-full p-0.5 transition-colors ${on ? "bg-tim" : "border border-muted bg-line"}`}>
-          <span className={`size-5 rounded-full bg-card shadow-sm transition-transform ${on ? "translate-x-4" : ""}`} />
+        <span aria-hidden className={`flex h-5 w-9 items-center rounded-tag border p-0.5 transition-colors ${on ? "border-accent bg-accent" : "border-rule-strong"}`}>
+          <span className={`size-3.5 rounded-[1px] transition-transform ${on ? "translate-x-4 bg-on-accent" : "bg-rule-strong"}`} />
         </span>
       </button>
       {error && (
-        <span role="alert" className="absolute right-0 top-full z-10 w-44 rounded-control bg-card p-2 text-caption font-medium text-ra-warn shadow-float">
+        <span role="alert" className="absolute right-0 top-full z-10 w-44 border border-accent bg-raised p-2 text-caption text-accent-text">
           {error}
         </span>
       )}
@@ -159,7 +157,7 @@ function RecurringSheet({
   return (
     <Sheet title={item ? "Sửa khoản cố định" : "Thêm khoản cố định"} onClose={onClose} canDismiss={() => !pending}>
       <form onSubmit={submit} noValidate>
-        <div role="group" aria-label="Loại" className="mt-4 grid grid-cols-2 gap-2">
+        <div role="group" aria-label="Loại" className="mt-4 grid grid-cols-2">
           {(["expense", "income"] as const).map((k) => (
             <button
               key={k}
@@ -170,8 +168,8 @@ function RecurringSheet({
                 setCategoryId(firstOf(k));
                 clear();
               }}
-              className={`min-h-11 rounded-control border text-body font-semibold ${
-                kind === k ? "border-tim-text bg-tim-soft text-tim-text" : "border-line text-muted"
+              className={`min-h-11 border border-rule-strong font-mono text-[0.8125rem] font-medium first:rounded-l-tag last:rounded-r-tag [&+&]:border-l-0 ${
+                kind === k ? "bg-ink text-paper" : "text-muted"
               }`}
             >
               {k === "expense" ? "Khoản chi" : "Khoản thu"}
@@ -190,15 +188,15 @@ function RecurringSheet({
             ))}
           </select>
         </Field>
-        <div className="grid grid-cols-[1fr_7rem] gap-3">
+        <div className="grid grid-cols-[1fr_8.5rem] gap-4">
           <Field label="Số tiền" htmlFor={`${id}-a`}>
-            <MoneyInput id={`${id}-a`} placeholder="Ví dụ 3tr5" value={amount} onValueChange={(v) => { setAmount(v); clear(); }} className={`${inputCls} font-semibold tabular-nums`} />
+            <MoneyInput id={`${id}-a`} placeholder="Ví dụ 3tr5" value={amount} onValueChange={(v) => { setAmount(v); clear(); }} className={`${inputCls} num`} />
           </Field>
           <Field label="Ngày trong tháng" htmlFor={`${id}-d`}>
-            <input id={`${id}-d`} inputMode="numeric" autoComplete="off" placeholder="1–31" value={day} onChange={(e) => { setDay(e.target.value.replace(/\D/g, "").slice(0, 2)); clear(); }} className={`${inputCls} tabular-nums`} />
+            <input id={`${id}-d`} inputMode="numeric" autoComplete="off" placeholder="1–31" value={day} onChange={(e) => { setDay(e.target.value.replace(/\D/g, "").slice(0, 2)); clear(); }} className={`${inputCls} num`} />
           </Field>
         </div>
-        <p className="mt-1 text-caption text-muted">Tháng nào ít ngày hơn thì nhắc vào ngày cuối tháng.</p>
+        <p className="mt-1 text-caption italic text-muted">Tháng nào ít ngày hơn thì nhắc vào ngày cuối tháng.</p>
         <ErrorLine error={save.error ?? del.error} />
         <div className="mt-2 flex gap-3">
           <Button variant="secondary" onClick={onClose} disabled={pending}>
@@ -221,7 +219,7 @@ function RecurringSheet({
                 return res;
               });
             }}
-            className="mt-3 min-h-11 w-full rounded-control bg-card px-3 text-body font-semibold text-ra-warn hover:bg-ra-warn/10 disabled:opacity-60"
+            className="press mt-3 min-h-12 w-full rounded-tag border border-accent font-mono text-[0.875rem] font-medium text-accent-text hover:bg-accent-wash disabled:opacity-60"
           >
             {del.pending ? "Đang xoá…" : armed ? "Bấm lần nữa để xoá khoản này" : "Xoá khoản cố định"}
           </button>

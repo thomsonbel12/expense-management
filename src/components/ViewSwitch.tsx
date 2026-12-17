@@ -1,23 +1,19 @@
 import Link from "next/link";
 
-const base = "flex min-h-11 flex-1 items-center justify-center rounded-[0.625rem] text-body font-medium focus-visible:outline-2";
+const base = "flex min-h-11 items-center border-b-2 -mb-px font-mono text-[0.8125rem] focus-visible:-outline-offset-2";
 
-/** "Tháng | Năm" switch of Thống kê. Plain links, so the view is in the URL; `month` and `year` keep the other view's place. */
+/**
+ * "Tháng | Năm" of Thống kê: two underlined tabs on a rule. Plain links, so the view is in the URL;
+ * `month` and `year` keep the other view's place.
+ */
 export default function ViewSwitch({ view, month, year }: { view: "thang" | "nam"; month: string; year: number }) {
+  const tab = (on: boolean) => `${base} ${on ? "border-accent text-ink" : "border-transparent text-muted hover:text-ink"}`;
   return (
-    <nav aria-label="Kiểu xem" className="glass-list flex gap-1 rounded-control p-1">
-      <Link
-        href={`/thong-ke?m=${month}`}
-        aria-current={view === "thang" ? "page" : undefined}
-        className={`${base} ${view === "thang" ? "bg-tim-soft text-tim-text" : "text-muted"}`}
-      >
+    <nav aria-label="Kiểu xem" className="flex gap-6 border-b border-rule">
+      <Link href={`/thong-ke?m=${month}`} aria-current={view === "thang" ? "page" : undefined} className={tab(view === "thang")}>
         Tháng
       </Link>
-      <Link
-        href={`/thong-ke?v=nam&y=${year}`}
-        aria-current={view === "nam" ? "page" : undefined}
-        className={`${base} ${view === "nam" ? "bg-tim-soft text-tim-text" : "text-muted"}`}
-      >
+      <Link href={`/thong-ke?v=nam&y=${year}`} aria-current={view === "nam" ? "page" : undefined} className={tab(view === "nam")}>
         Năm
       </Link>
     </nav>

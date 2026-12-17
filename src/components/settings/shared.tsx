@@ -6,7 +6,7 @@ import type { SettingsResult } from "@/app/(app)/cai-dat/actions";
 export const NETWORK_ERROR = "Chưa kết nối được, bạn kiểm tra mạng rồi thử lại nhé";
 
 export const inputCls =
-  "min-h-11 w-full rounded-control border border-line bg-field px-3 text-body text-ink placeholder:text-muted field-focus";
+  "field min-h-12 w-full bg-transparent text-[1.0625rem] text-ink focus-visible:outline-none";
 
 /** Runs a server action; a thrown error (network, server crash) becomes an inline message. */
 export function useSettingsAction(onDone?: () => void) {
@@ -29,19 +29,19 @@ export function useSettingsAction(onDone?: () => void) {
 
 export function Field({ label, htmlFor, hint, children }: { label: string; htmlFor: string; hint?: string; children: React.ReactNode }) {
   return (
-    <div className="mt-4">
-      <label htmlFor={htmlFor} className="mb-1.5 block text-caption font-medium text-muted">
+    <div className="mt-5">
+      <label htmlFor={htmlFor} className="label block">
         {label}
       </label>
       {children}
-      {hint && <p className="mt-1 text-caption text-muted">{hint}</p>}
+      {hint && <p className="mt-1.5 text-caption italic text-muted">{hint}</p>}
     </div>
   );
 }
 
 export function ErrorLine({ error }: { error: string | null }) {
   return (
-    <p role="alert" className={`mt-3 min-h-[1.375rem] rounded-control text-body font-medium text-ra-warn ${error ? "bg-card px-3" : ""}`}>
+    <p role="alert" className="mt-3 min-h-6 text-body text-accent-text">
       {error}
     </p>
   );

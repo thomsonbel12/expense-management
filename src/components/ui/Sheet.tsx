@@ -39,12 +39,12 @@ export default function Sheet({
       onClick={(e) => {
         if (e.target === ref.current) onClose();
       }}
-      className="sheet glass-strong fixed inset-x-0 bottom-0 top-auto m-0 mx-auto max-h-[92dvh] w-full max-w-[480px] overflow-y-auto rounded-t-panel p-0 text-ink"
+      className="sheet fixed inset-x-0 bottom-0 top-auto m-0 mx-auto max-h-[92dvh] w-full max-w-[480px] overflow-y-auto rounded-t-sheet border-t border-rule bg-raised p-0 text-ink"
     >
-      <div className="sheet-body px-5 pt-3">
+      <div className="sheet-body px-6 pt-3">
         <div data-sheet-grip className="sheet-grip">
-          <div aria-hidden className="mx-auto mb-4 h-1 w-10 rounded-full bg-muted/40" />
-          <h2 id={`${id}-t`} className="text-section font-semibold">
+          <div aria-hidden className="mx-auto mb-5 h-0.5 w-8 bg-rule-strong" />
+          <h2 id={`${id}-t`} className="text-[1.625rem] leading-8 tracking-[-0.02em]">
             {title}
           </h2>
         </div>

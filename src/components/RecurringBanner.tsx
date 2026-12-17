@@ -17,7 +17,7 @@ export default function RecurringBanner({ items, today }: { items: DueItem[]; to
   const visible = items.filter((i) => !hidden.has(i.id));
   if (visible.length === 0) return null;
   return (
-    <ul className="glass-list mx-4 mt-4 divide-y divide-line overflow-hidden rounded-panel">
+    <ul aria-label="Khoản cố định đến hạn" className="mx-6 mt-5 divide-y divide-rule border-y border-rule">
       {visible.map((item) => (
         <DueRow key={item.id} item={item} today={today} onDone={() => setHidden((h) => new Set(h).add(item.id))} />
       ))}
@@ -54,16 +54,17 @@ function DueRow({ item, today, onDone }: { item: DueItem; today: string; onDone:
   }
 
   return (
-    <li className="px-4 py-3">
-      <p className="text-body text-ink">
-        {item.dueDate === today ? "Hôm nay" : `Ngày ${Number(item.dueDate.slice(8))}`} đóng {item.note} {formatVndShort(item.amount)}, ghi luôn?
+    <li className="border-l-2 border-accent py-3.5 pl-4">
+      <p className="label">Khoản cố định</p>
+      <p className="mt-1 text-body text-ink">
+        {item.dueDate === today ? "Hôm nay" : `Ngày ${Number(item.dueDate.slice(8))}`} đóng {item.note} <span className="num text-figure">{formatVndShort(item.amount)}</span>, ghi luôn?
       </p>
       {error && (
-        <p role="alert" className="mt-1 text-caption font-medium text-ra-warn">
+        <p role="alert" className="mt-1 text-caption text-accent-text">
           {error}
         </p>
       )}
-      <div className="mt-2 flex gap-2">
+      <div className="mt-3 flex items-center gap-4">
         <Button onClick={log} disabled={pending}>
           {pending ? "Đang ghi…" : "Ghi"}
         </Button>

@@ -1,12 +1,12 @@
-/** Section of the settings page: one glass panel with a 17px title, an optional one-line explanation, then its content. */
+/** Section of the settings page: a serif title over a rule, an optional italic line of explanation, then its content. */
 export function Section({ id, title, intro, children }: { id: string; title: string; intro?: string; children: React.ReactNode }) {
   return (
-    <section id={id} aria-labelledby={`${id}-h`} className="glass-list mx-4 mt-4 scroll-mt-4 rounded-panel py-5">
-      <div className="px-4">
-        <h2 id={`${id}-h`} className="text-section font-semibold">
+    <section id={id} aria-labelledby={`${id}-h`} className="mt-9 scroll-mt-4">
+      <div className="px-6">
+        <h2 id={`${id}-h`} className="border-b border-rule pb-2 text-section">
           {title}
         </h2>
-        {intro && <p className="mt-1 text-body text-muted">{intro}</p>}
+        {intro && <p className="mt-2 text-caption italic text-muted">{intro}</p>}
       </div>
       <div className="mt-4">{children}</div>
     </section>

@@ -38,57 +38,23 @@ const ICONS: Record<string, LucideIcon> = {
   khac_thu: Plus,
 };
 
-// Tint per category (DESIGN.md "Richness" 1): a rounded tile with a flat 12% wash of the tint behind a
-// full-colour icon (.tile in globals.css reads --tint). The tints are graphics only, never text.
-const TINTS: Record<string, string> = {
-  an_uong: "var(--t-tim)",
-  luong: "var(--t-tim)",
-  di_lai: "var(--t-500k)",
-  lai_tiet_kiem: "var(--t-500k)",
-  mua_sam: "var(--t-50k)",
-  thuong: "var(--t-50k)",
-  nha_o: "var(--t-10k)",
-  dien_nuoc: "var(--t-10k)",
-  gia_dinh: "var(--t-100k)",
-  lai_cho_muon: "var(--t-100k)",
-  suc_khoe: "var(--t-20k)",
-  hoc_tap: "var(--t-20k)",
-  lai_di_vay: "var(--t-20k)",
-  giai_tri: "var(--t-ink)",
-  khac_chi: "var(--t-ink)",
-  khac_thu: "var(--t-ink)",
-};
-
-/** Category glyph on a tinted tile; custom categories (no system key) get their first letter in ink. */
-export default function CategoryIcon({
-  systemKey,
-  name,
-  size = "md",
-}: {
-  systemKey: string | null;
-  name: string;
-  /** md: 40px list rows; lg: 44px feature tiles */
-  size?: "md" | "lg";
-}) {
+/**
+ * Category mark in the ledger's left gutter: a bare 18px glyph in muted ink, 1.25px strokes, no tile.
+ * Custom categories (no system key) get their first letter in serif italic.
+ */
+export default function CategoryIcon({ systemKey, name }: { systemKey: string | null; name: string }) {
   const Icon = systemKey ? ICONS[systemKey] : undefined;
-  const box = size === "lg" ? "size-11 rounded-tile" : "size-10 rounded-tile";
-  const style = { "--tint": categoryTintVar(systemKey) } as React.CSSProperties;
   if (Icon) {
     return (
-      <span aria-hidden style={style} className={`tile flex shrink-0 items-center justify-center ${box}`}>
-        <Icon size={size === "lg" ? 20 : 18} strokeWidth={1.75} />
+      <span aria-hidden className="flex size-5 shrink-0 items-center justify-center text-muted">
+        <Icon size={18} strokeWidth={1.25} />
       </span>
     );
   }
   const letter = name.trim().charAt(0).toLocaleUpperCase("vi") || "?";
   return (
-    <span aria-hidden style={style} className={`tile flex shrink-0 items-center justify-center text-body font-medium ${box}`}>
-      <span className="text-ink">{letter}</span>
+    <span aria-hidden className="flex size-5 shrink-0 items-center justify-center text-row italic leading-none text-muted">
+      {letter}
     </span>
   );
-}
-
-/** CSS color of a category's banknote tint, for tiles and chart bars. Custom categories use the ink-grey tint. */
-export function categoryTintVar(systemKey: string | null): string {
-  return (systemKey && TINTS[systemKey]) || "var(--t-ink)";
 }

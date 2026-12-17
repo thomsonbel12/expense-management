@@ -17,7 +17,7 @@ export type HeroData = {
   budget: number | null;
 };
 
-const BUDGET_FILL = { ok: "bg-tim-text", warn: "bg-t-10k", over: "bg-ra-warn" } as const;
+const BUDGET_FILL = { ok: "bg-ink", warn: "bg-accent", over: "bg-accent" } as const;
 
 function deltaLine(delta: NonNullable<HeroData["delta"]>): string {
   if (delta.direction === "same") return "Chi bằng cùng kỳ tháng trước";
@@ -25,9 +25,9 @@ function deltaLine(delta: NonNullable<HeroData["delta"]>): string {
 }
 
 /**
- * The Trang chính hero, quiet: the month's balance, one line comparing spending with the same days of last
- * month, a thin running-spend line, then a hairline and a light row of Vào, Ra and the budget. One
- * glass-list panel, so every line of text keeps the proven contrast. All values come from monthSummary.
+ * The Trang chính hero, set like a broadsheet figure: the month's balance in light display serif, one
+ * italic line comparing spending with the same days of last month, the running-spend line, then a ruled
+ * three-column table of Vào, Ra and the budget closed by a double rule. All values come from monthSummary.
  */
 export default function HomeHero({ data }: { data: HeroData }) {
   const { monthNumber, income, expense, net, delta, spark, budget } = data;
@@ -35,49 +35,50 @@ export default function HomeHero({ data }: { data: HeroData }) {
   const percent = budget && budget > 0 ? Math.round((expense / budget) * 100) : 0;
 
   return (
-    <section aria-labelledby="hero-label" className="glass-list mx-4 rounded-panel px-5 pb-4 pt-5">
-      <h2 id="hero-label" className="text-body text-muted">
+    <section aria-labelledby="hero-label" className="mx-6 border-b-[3px] border-double border-rule pt-6">
+      <h2 id="hero-label" className="label">
         Số dư tháng {monthNumber}
       </h2>
-      <p className="num mt-1 text-hero font-semibold text-ink">
+      <p className="figure mt-1 text-hero text-ink">
         <CountUp value={net} />
       </p>
-      {delta && (
-        <p className={`mt-1 text-caption ${delta.direction === "less" ? "text-vao" : "text-muted"}`}>{deltaLine(delta)}</p>
-      )}
+      {delta && <p className="mt-1 text-body italic text-muted">{deltaLine(delta)}</p>}
 
       {spark.values.some((v) => v > 0) && (
-        <div className="mt-5">
+        <div className="mt-6">
           <Sparkline values={spark.values} daysInMonth={spark.daysInMonth} label={`Chi cộng dồn tháng này ${formatVndShort(expense)}`} />
         </div>
       )}
 
-      <dl className="mt-4 grid grid-cols-3 gap-4 border-t border-line pt-3">
+      <dl className="mt-5 grid grid-cols-3 border-t border-rule [&>div+div]:border-l [&>div+div]:border-rule [&>div+div]:pl-3.5 [&>div]:pb-4 [&>div]:pt-3">
         <div>
-          <dt className="text-caption text-muted">Vào</dt>
-          <dd className="num text-body font-medium text-vao">
+          <dt className="label">Vào</dt>
+          <dd className="num mt-0.5 text-[1.0625rem] text-ink">
             {income > 0 ? "+" : ""}
             {formatVndShort(income)}
           </dd>
         </div>
         <div>
-          <dt className="text-caption text-muted">Ra</dt>
-          <dd className="num text-body font-medium text-ink">
+          <dt className="label">Ra</dt>
+          <dd className="num mt-0.5 text-[1.0625rem] text-ink">
             {expense > 0 ? "−" : ""}
             {formatVndShort(expense)}
           </dd>
         </div>
         <div>
-          <dt className="text-caption text-muted">Ngân sách</dt>
+          <dt className="label">Ngân sách</dt>
           {status === "none" || budget === null ? (
             <dd>
-              <Link href="/cai-dat#ngan-sach" className="-my-3 inline-flex min-h-11 items-center text-body font-medium text-tim-text">
+              <Link
+                href="/cai-dat#ngan-sach"
+                className="num -my-2.5 inline-flex min-h-11 items-center text-[1.0625rem] text-accent-text underline decoration-1 underline-offset-4"
+              >
                 Đặt
               </Link>
             </dd>
           ) : (
             <dd>
-              <span className={`num text-body font-medium ${status === "over" ? "text-ra-warn" : "text-ink"}`}>
+              <span className={`num mt-0.5 block text-[1.0625rem] ${status === "over" ? "text-accent-text" : "text-ink"}`}>
                 {status === "over" ? "Đã vượt" : `${percent}%`}
               </span>
               <span
@@ -87,9 +88,9 @@ export default function HomeHero({ data }: { data: HeroData }) {
                 aria-valuemax={budget}
                 aria-valuenow={Math.min(expense, budget)}
                 aria-valuetext={`${percent}% ngân sách ${formatVndShort(budget)}, ${budget - expense >= 0 ? `còn ${formatVndShort(budget - expense)}` : `vượt ${formatVndShort(expense - budget)}`}`}
-                className="mt-1.5 block h-1 overflow-hidden rounded-full bg-line"
+                className="mr-1 mt-2 block h-0.5 overflow-hidden bg-rule"
               >
-                <span className={`bar-grow block h-full rounded-full ${BUDGET_FILL[status]}`} style={{ width: `${Math.min(percent, 100)}%` }} />
+                <span className={`block h-full ${BUDGET_FILL[status]}`} style={{ width: `${Math.min(percent, 100)}%` }} />
               </span>
             </dd>
           )}

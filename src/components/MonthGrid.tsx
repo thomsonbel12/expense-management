@@ -5,13 +5,14 @@ import { formatVndShort } from "@/lib/money";
 
 const WEEKDAYS = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
 
-// DESIGN.md "Calendar heat": a short bar at the foot of the cell, 0 / 8 / 16 / 24 / 36px by the day's expense
-// quantile, in tim-text (mực tím; lighter violet at night). A background tint was tried and dropped: even a
-// 10% tint of any token pulls light text on the darkest/brightest art pixels under 4.65:1 (see contrast.test.ts
-// for the numbers), so the text stays on the plain glass-list panel and only the bar carries the level.
-const HEAT = ["", "w-2", "w-4", "w-6", "w-9"] as const;
+// DESIGN.md "Calendar": the day's spending level is a 2px ink rule at the foot of the cell,
+// 0 / 25 / 50 / 75 / 100% of the cell's width by the day's expense quantile.
+const HEAT = ["", "w-1/4", "w-1/2", "w-3/4", "w-full"] as const;
 
-/** Month as a Monday-first grid. Each day links to `?m=…&d=…`; heavy spending days get a longer mực tím bar. */
+/**
+ * The month as a Monday-first ruled table: serif day numbers, mono figures, a heat rule at the foot.
+ * Today carries the vermilion tick; the selected day is washed. Each day links to `?m=…&d=…`.
+ */
 export default function MonthGrid({
   month,
   weeks,
@@ -25,51 +26,48 @@ export default function MonthGrid({
 }) {
   const expenses = weeks.flat().map((c) => c.expense);
   return (
-    <div role="grid" aria-label={`Lịch tháng ${Number(month.slice(5, 7))}`} className="glass-list mx-4 mt-1 rounded-panel px-1 pb-1 pt-3">
-      <div role="row" className="mb-1 grid grid-cols-7">
+    <div role="grid" aria-label={`Lịch tháng ${Number(month.slice(5, 7))}`} className="mx-6 mt-4">
+      <div role="row" className="grid grid-cols-7">
         {WEEKDAYS.map((d) => (
-          <div key={d} role="columnheader" className="pb-1 text-center text-caption font-medium text-muted">
+          <div key={d} role="columnheader" className="label pb-1.5 pl-1">
             {d}
           </div>
         ))}
       </div>
       {weeks.map((week, i) => (
-        <div key={i} role="row" className="grid grid-cols-7 border-t border-line">
+        <div key={i} role="row" className="grid grid-cols-7 border-t border-rule [&>*+*]:border-l [&>*+*]:border-rule">
           {week.map((c, j) => {
-            if (!c.date) return <div key={j} role="gridcell" aria-hidden className="min-h-[4.5rem]" />;
+            if (!c.date) return <div key={j} role="gridcell" aria-hidden className="min-h-[4.75rem]" />;
             const level = heatLevel(c.expense, expenses);
             const isSelected = c.date === selected;
+            const isToday = c.date === today;
             const day = Number(c.date.slice(8));
             return (
-              <div key={j} role="gridcell" aria-selected={isSelected} className="p-px">
+              <div key={j} role="gridcell" aria-selected={isSelected}>
                 <Link
                   href={`/lich?m=${month}&d=${c.date}`}
                   scroll={false}
-                  aria-current={c.date === today ? "date" : undefined}
+                  aria-current={isToday ? "date" : undefined}
                   aria-label={`Ngày ${day}${c.expense ? `, chi ${formatVndShort(c.expense)}` : ""}${c.income ? `, thu ${formatVndShort(c.income)}` : ""}`}
-                  className={`press flex min-h-[4.5rem] flex-col items-center rounded-control px-0.5 pb-1.5 pt-1 text-caption tabular-nums focus-visible:-outline-offset-2 ${
-                    isSelected ? "bg-tim-soft" : ""
+                  className={`press-soft relative flex min-h-[4.75rem] flex-col px-1 pb-1 pt-1 focus-visible:-outline-offset-2 ${
+                    isSelected ? "bg-accent-wash" : "hover:bg-accent-wash/50"
                   }`}
                 >
-                  <span
-                    className={`grid size-6 place-items-center rounded-full font-medium ${
-                      c.date === today ? "bg-tim text-on-tim" : "text-ink"
-                    }`}
-                  >
+                  {isToday && <span aria-hidden className="absolute -top-px left-0 h-0.5 w-full bg-accent" />}
+                  <span className={`flex items-center justify-between text-[1.0625rem] leading-6 ${isToday ? "text-accent-text" : "text-ink"}`}>
                     {day}
+                    {c.dueIcons.length > 0 && <Repeat aria-hidden size={11} strokeWidth={1.5} className="text-muted" />}
                   </span>
-                  {c.expense > 0 && <span className="leading-4 text-ink">−{formatVndShort(c.expense)}</span>}
-                  {c.income > 0 && <span className="leading-4 font-medium text-vao">+{formatVndShort(c.income)}</span>}
-                  {c.dueIcons.length > 0 && (
-                    <Repeat aria-hidden size={12} strokeWidth={2} className="mt-0.5 text-tim-text" />
-                  )}
-                  {level > 0 && <span aria-hidden className={`mt-auto h-1 rounded-full bg-tim-text ${HEAT[level]}`} />}
+                  {c.expense > 0 && <span className="num text-[0.625rem] leading-4 tracking-[-0.03em] min-[380px]:text-[0.65625rem] min-[380px]:tracking-normal text-ink">−{formatVndShort(c.expense)}</span>}
+                  {c.income > 0 && <span className="num text-[0.625rem] leading-4 tracking-[-0.03em] min-[380px]:text-[0.65625rem] min-[380px]:tracking-normal text-muted">+{formatVndShort(c.income)}</span>}
+                  {level > 0 && <span aria-hidden className={`mt-auto h-0.5 bg-ink ${HEAT[level]}`} />}
                 </Link>
               </div>
             );
           })}
         </div>
       ))}
+      <div className="border-t border-rule" />
     </div>
   );
 }

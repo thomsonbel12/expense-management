@@ -130,8 +130,8 @@ export default async function Page() {
         today={today}
       />
       <TxnList rows={rows} categories={categories} today={today} />
-      {/* room for the entry bar, which floats above the bottom nav */}
-      <div aria-hidden className="h-20" />
+      {/* room for the entry line, which sits on top of the tab bar */}
+      <div aria-hidden className="h-16" />
       <EntryBar userId={user.id} categories={categories} today={today} />
     </>
   );

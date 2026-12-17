@@ -1,6 +1,6 @@
 /**
- * Empty state on one glass-list panel: the screen's line drawing (1.5px ink strokes, one mực tím accent),
- * a short title, then one sentence that invites the next step. Left-aligned, no decoration around the art.
+ * Empty state: no panel, just the screen's small line engraving (ink strokes, one vermilion stroke),
+ * a serif title and one sentence that invites the next step. Left-aligned on the page gutter.
  */
 export default function EmptyState({
   art,
@@ -14,12 +14,12 @@ export default function EmptyState({
   className?: string;
 }) {
   return (
-    <section className={`glass-list rounded-panel px-5 py-6 ${className}`}>
-      <div aria-hidden className="[&>svg]:h-20 [&>svg]:w-auto">
+    <section className={`px-6 py-8 ${className}`}>
+      <div aria-hidden className="[&>svg]:h-16 [&>svg]:w-auto [&>svg]:[stroke-width:1.25]">
         {art}
       </div>
-      <h2 className="mt-4 text-row font-semibold text-ink">{title}</h2>
-      <p className="mt-1 max-w-[34ch] text-body text-muted">{children}</p>
+      <h2 className="mt-5 text-section">{title}</h2>
+      <p className="mt-1.5 max-w-[34ch] text-body text-muted">{children}</p>
     </section>
   );
 }
