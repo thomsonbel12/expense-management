@@ -382,7 +382,7 @@ export default function ConfirmCard({
               {selectedCat ? (
                 <CategoryIcon systemKey={selectedCat.systemKey} name={selectedCat.name} />
               ) : (
-                <span aria-hidden className="size-5 shrink-0" />
+                <span aria-hidden className="size-8 shrink-0" />
               )}
               <select
                 id={`${id}-cat`}

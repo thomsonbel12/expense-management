@@ -25,6 +25,7 @@ const PAIRS: Pair[] = [
     ["accent-text", bg, 4.5, "links, errors, over-budget, loss amounts"],
     ["rule-strong", bg, 3, "field underlines and outlined buttons (non-text UI, 1.4.11)"],
     ["accent", bg, 3, "focus ring, active tab tick, today marker (non-text UI)"],
+    ["gain", bg, 4.5, "income amounts"],
   ]),
   ["on-accent", "accent", 4.5, "label of the primary button"],
   ["paper", "ink", 4.5, "toast and selected tag (paper text on an ink fill)"],
@@ -33,6 +34,32 @@ const PAIRS: Pair[] = [
 describe.each(["light", "dark"] as Theme[])("%s theme pairs meet WCAG AA", (theme) => {
   const t = TOKENS[theme];
   it.each(PAIRS)("%s on %s ≥ %s (%s)", (fg, bg, min) => {
+    expect(contrastRatio(t[fg], t[bg])).toBeGreaterThanOrEqual(min);
+  });
+});
+
+// The navy band on Trang chính (.band swaps these in for paper, ink, …): the same rules, on the band.
+const BAND_SURFACES = ["band-paper", "band-raised", "band-accent-wash"] as const;
+const BAND_PAIRS: Pair[] = BAND_SURFACES.flatMap((bg): Pair[] => [
+  ["band-ink", bg, 4.5, "hero figure, title, Ra"],
+  ["band-muted", bg, 4.5, "labels and the comparison line"],
+  ["band-accent-text", bg, 4.5, "over budget, Đặt"],
+  ["band-gain", bg, 4.5, "Vào"],
+  ["band-rule-strong", bg, 3, "budget rule on the sparkline (non-text UI)"],
+  ["band-accent", bg, 3, "today dot, spend line (non-text UI)"],
+  ["band-meter", bg, 3, "budget meter fill (non-text UI)"],
+]);
+
+// Category marks: the glyph on its own wash tile, and the pigment as a bar on the page (non-text UI).
+const PIGMENTS = ["red", "blue", "plum", "brown", "amber", "rose", "indigo", "teal", "green"];
+const CAT_PAIRS: Pair[] = PIGMENTS.flatMap((p): Pair[] => [
+  [`cat-${p}`, `cat-${p}-wash`, 3, "category glyph on its tile"],
+  [`cat-${p}`, "paper", 3, "category bar in Thống kê"],
+]);
+
+describe.each(["light", "dark"] as Theme[])("%s band and category pairs meet WCAG AA", (theme) => {
+  const t = TOKENS[theme];
+  it.each([...BAND_PAIRS, ...CAT_PAIRS])("%s on %s ≥ %s (%s)", (fg, bg, min) => {
     expect(contrastRatio(t[fg], t[bg])).toBeGreaterThanOrEqual(min);
   });
 });

@@ -4,11 +4,11 @@ Binding for every UI task. When this file and a plan task disagree on looks, thi
 
 ## Idea
 
-A Vietnamese money diary, *sổ thu chi*, set as **a printed ledger**: warm paper (or a near-black night page), ink, hairline rules and one vermilion accent. The figures are the decoration. Everything sits on one surface; structure comes from rules and whitespace, not from cards, panels, shadows or tints.
+A Vietnamese money diary, *sổ thu chi*, set as **a printed ledger**: ivory paper (or a near-black night page), ink, hairline rules and one vermilion accent, under a navy band that carries the month's balance on Trang chính. The figures are the decoration, with a little colour to help the eye: income in green, each category in its own pigment. Structure comes from rules and whitespace, not from cards, panels or shadows.
 
 **The one bold thing:** the numbers. The balance is a big light serif figure with a small raised đ; every other amount is set in a mono face, tabular, so columns of money line up like a ledger's.
 
-Dark is the identity (the theme the app is shown in first); light is the same page on warm paper. Both follow Cài đặt → Giao diện (Sáng / Tối / Theo máy).
+Dark is the identity (the theme the app is shown in first); light is the same page on ivory ledger paper. Both follow Cài đặt → Giao diện (Sáng / Tối / Theo máy).
 
 ## Tokens
 
@@ -16,18 +16,24 @@ All colours are CSS variables in `src/app/globals.css` (`:root` light, `[data-th
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `paper` | `#F1F1EF` | `#0C0C0B` | the page; html background, theme-color, manifest |
-| `raised` | `#F8F8F6` | `#161615` | sheets and the chart tooltip, the only lifted surfaces |
-| `ink` | `#121211` | `#ECE8DF` | text, every amount (income and expense alike), bars, selected segments |
-| `muted` | `#5C5A55` | `#9C988E` | secondary text, labels, the đ of an amount, glyphs |
-| `rule` | `#D5D3CD` | `#2B2A27` | hairlines between rows and sections; skeleton bars |
-| `rule-strong` | `#7D7A73` | `#6A675F` | lines that carry meaning: field underlines, outlined buttons, switch off |
-| `accent` | `#C2380F` | `#FF5B2E` | vermilion fills: primary button, send/camera, active-tab tick, today tick, first category bar |
+| `paper` | `#F3ECDC` | `#0C0C0B` | the page; html background, theme-color, manifest |
+| `raised` | `#F8F3E8` | `#161615` | sheets and the chart tooltip, the only lifted surfaces |
+| `ink` | `#231D15` | `#ECE8DF` | text, expense and debt amounts, bars, selected segments |
+| `muted` | `#5F5445` | `#9C988E` | secondary text, labels, the đ of an amount, glyphs |
+| `rule` | `#DCCFB4` | `#2B2A27` | hairlines between rows and sections; skeleton bars |
+| `rule-strong` | `#85765C` | `#6A675F` | lines that carry meaning: field underlines, outlined buttons, switch off |
+| `accent` | `#C2380F` | `#FF5B2E` | vermilion fills: primary button, send/camera, active-tab tick, today tick |
 | `on-accent` | `#FFFFFF` | `#0C0C0B` | text on an `accent` fill |
-| `accent-text` | `#B3330C` | `#FF7A55` | vermilion as text: links, losses, errors, focus ring, "Kiểm tra lại" |
-| `accent-wash` | `#F2E1D9` | `#2A1611` | the selected day in Lịch, row hover |
+| `accent-text` | `#A9300B` | `#FF7A55` | vermilion as text: links, losses, errors, focus ring, "Kiểm tra lại" |
+| `accent-wash` | `#EFDCCB` | `#2A1611` | the selected day in Lịch, row hover |
+| `gain` | `#17663F` | `#5CC48A` | income amounts (`text-gain`) |
+| `meter` | `#231D15` | `#ECE8DF` | the budget meter fill while under 80% |
 
-**Money is monochrome.** Income, expense and debt are all `ink`; the sign (`+`, a true `−`) says which. Only a loss (negative surplus, over budget) turns `accent-text`.
+**The navy band.** On Trang chính the screen header and the hero sit in `.band`, which swaps in the `band-*` tokens for `paper`, `raised`, `ink`, `muted`, `rule`, `rule-strong`, `accent`, `accent-text`, `accent-wash`, `gain` and `meter`, so the components inside need no band-specific classes. Light: `band-paper` `#1E2B45` (xanh than), `band-ink` `#F3EFE6`, `band-muted` `#B4BFD2`, `band-gain` `#F5C07A` (Vào in gold), `band-meter` `#E9B949`. Dark: `band-paper` `#141D31`, the rest in `theme-tokens.ts`.
+
+**Category colours.** Each system category has a pigment (`CategoryIcon.tsx`: an_uong red, di_lai and hoc_tap blue, mua_sam plum, nha_o and khac_chi brown, dien_nuoc and thuong amber, gia_dinh rose, giai_tri indigo, suc_khoe and lai_cho_muon teal, lai_di_vay red, luong, lai_tiet_kiem and khac_thu green). Its glyph is drawn in `cat-<pigment>` on a 32px tile of `cat-<pigment>-wash` (6px corners), and its bar in Thống kê takes the same pigment. Custom categories keep their serif initial, muted, on a `rule` tile, and an ink bar.
+
+**Money is nearly monochrome.** Expense and debt are `ink`, income is `gain`; the sign (`+`, a true `−`) still says which, so colour is never the only cue. A loss (negative surplus, over budget) turns `accent-text`.
 
 **Grain.** A fixed `body::after` with one static SVG noise tile (opacity `.045` light, `.06` dark), rasterised once, no per-frame filter, so it is cheap on mobile GPUs. Hidden under `prefers-reduced-transparency` and `prefers-contrast: more`.
 
@@ -35,7 +41,8 @@ All colours are CSS variables in `src/app/globals.css` (`:root` light, `[data-th
 
 `src/lib/contrast.test.ts` checks every token pair exactly (every surface is a solid token, nothing sits on art or glass), in both themes:
 
-- `ink`, `muted`, `accent-text` on `paper`, `raised` and `accent-wash`: ≥ 4.5:1 (AA body text).
+- `ink`, `muted`, `accent-text`, `gain` on `paper`, `raised` and `accent-wash`, and their `band-*` twins on the band's surfaces: ≥ 4.5:1 (AA body text).
+- each `cat-*` pigment on its wash and on `paper`: ≥ 3:1 (glyphs and bars).
 - `rule-strong` and `accent` on the same surfaces: ≥ 3:1 (field lines, outlined controls, the large vermilion figures and ticks).
 - `on-accent` on `accent` and `paper` on `ink` (selected segments, toast): ≥ 4.5:1.
 - `rule` is decorative only (dividers next to text that already carries the meaning) and is not held to 3:1.
@@ -59,10 +66,10 @@ All colours are CSS variables in `src/app/globals.css` (`:root` light, `[data-th
 │ ___╱‾‾‾‾•                     │  ← ink sparkline, vermilion dot at today
 │ Vào     │ Ra      │ Ngân sách  │  ← three ruled columns, mono figures
 │ +12tr   │ −6,5tr  │ 82% ▁▁▁    │
-│═══════════════════════════════│  ← double rule closes the statement
+│███████████████████████████████│  ← the navy band (header + hero) ends here
 │ Hôm nay                −85k   │  ← sticky mono day line with the day's spend
 │───────────────────────────────│
-│ ⌂ Trà sữa         −35.000đ    │  ← row: bare glyph, serif title, mono amount
+│ ⌂ Trà sữa         −35.000đ    │  ← row: pigment glyph on its tile, serif title, mono amount
 │   Ăn uống                     │     italic category
 │───────────────────────────────│
 │ gõ: "trà sữa 35k"…  [📷]      │  ← entry bar: underlined line on the paper
@@ -78,7 +85,7 @@ All colours are CSS variables in `src/app/globals.css` (`:root` light, `[data-th
 - Screens:
   - **Trang chính:** the statement above, an optional due-recurring note (`RecurringBanner`, a vermilion left rule), then the day-grouped list.
   - **Lịch:** month strip (three ruled columns: Vào, Ra, Còn), the month as a ruled 7-column table (serif day numbers, mono figures, a `Repeat` glyph for due fixed items, an ink heat rule at the foot of each cell: ¼ to full width by expense quantile; today has a vermilion tick and number; the selected day an `accent-wash` fill), then the day's list.
-  - **Thống kê:** underlined "Tháng | Năm" tabs. Tháng: month strip, the average per day as a stat figure, a ruled pair (change against last month, top category), "Chi theo nhóm" as ruled rows with 2px bars (the largest in vermilion, the rest ink), "6 tháng gần nhất" (Vào vermilion, Ra ink, rule gridlines, mono ticks, square bars). Năm: a ruled statement (Tổng thu, Tổng chi, double rule, Dư cả năm as a stat figure) and the 12 months as a two-column ruled table linking to each month; the current month carries a vermilion tick.
+  - **Thống kê:** underlined "Tháng | Năm" tabs. Tháng: month strip, the average per day as a stat figure, a ruled pair (change against last month, top category), "Chi theo nhóm" as ruled rows with 2px bars in each category's pigment (custom categories in ink), "6 tháng gần nhất" (Vào vermilion, Ra ink, rule gridlines, mono ticks, square bars). Năm: a ruled statement (Tổng thu, Tổng chi, double rule, Dư cả năm as a stat figure) and the 12 months as a two-column ruled table linking to each month; the current month carries a vermilion tick.
   - **Sổ nợ:** the two totals as a ruled pair, underlined tabs, person rows with an italic initial in a hairline circle; the detail screen has a ruled terms list, a note with a left rule and a ruled history.
   - **Ví** (`/vi`, not a tab; reached from the ruled row under the Trang chính hero, "Tài khoản 12,4tr  Tiết kiệm 30tr", or "Thêm ví tiết kiệm" before any wallet exists, and from Cài đặt → Ví): a back link, then each wallet as a ruled block (mono label, `stat` balance, italic "Bắt đầu … từ …"), the account carrying one quiet line that loans are not counted; a primary "Gửi vào tiết kiệm" and a secondary "Rút từ tiết kiệm" (sheet: Gửi vào | Rút ra segmented control, wallet, amount, date, note, Lưu); a ruled month table (Tháng, Gửi vào, Rút ra, Tiết kiệm ròng; a negative net in `accent-text`, empty months a muted dash, year totals under a double rule, year steps as in Năm); a recent-moves list of ruled rows that open an edit/delete sheet. Balances are computed, never stored (`src/lib/wallets.ts`).
   - **Cài đặt:** serif section titles over a rule with an italic intro; rows are ruled lists; the theme picker and kind choices are outlined segmented controls (selected = `ink` fill, `paper` text); the switch is a small square toggle (vermilion when on).
@@ -90,7 +97,7 @@ All colours are CSS variables in `src/app/globals.css` (`:root` light, `[data-th
 - **Fields** (`.field`): no box. A `rule-strong` underline that turns vermilion (2px) on focus. Uncertain parsed fields in the confirm card carry `data-check`, which draws the vermilion line before focus, next to a "Kiểm tra lại" label. Labels above fields are `.label`.
 - **Tabs**: mono or serif labels on a rule; the active one gets a 2px vermilion underline.
 - **Sheets** (`Sheet`, `ConfirmCard`): a `raised` page with a rule on its top edge, a 2px grabber, a 26px serif title, 24px gutters. The confirm card shows the amount as a big light figure, the parsed note in italic, and the month's surplus after the entry as a ruled mono line (vermilion if it turns negative).
-- **Icons**: `lucide-react`, bare (no tile), 18–20px, stroke 1.25 (1.5 for the active nav icon), `muted`. Category map from `system_key`: an_uong→Utensils, di_lai→Fuel, mua_sam→ShoppingCart, nha_o→Home, dien_nuoc→Lightbulb, gia_dinh→Users, giai_tri→Gamepad2, suc_khoe→Pill, hoc_tap→BookOpen, lai_di_vay→Percent, khac_chi→Package, luong→Wallet, lai_tiet_kiem→PiggyBank, lai_cho_muon→HandCoins, thuong→Gift, khac_thu→Plus. Custom categories: their first letter in serif italic. Nav: Trang chính→House, Lịch→CalendarDays, Thống kê→ChartPie, Sổ nợ→NotebookPen, Cài đặt→Settings.
+- **Icons**: `lucide-react`, 18–20px, stroke 1.25 (1.5 for the active nav icon and category glyphs), `muted`; category glyphs sit on their pigment tile (see Category colours). Category map from `system_key`: an_uong→Utensils, di_lai→Fuel, mua_sam→ShoppingCart, nha_o→Home, dien_nuoc→Lightbulb, gia_dinh→Users, giai_tri→Gamepad2, suc_khoe→Pill, hoc_tap→BookOpen, lai_di_vay→Percent, khac_chi→Package, luong→Wallet, lai_tiet_kiem→PiggyBank, lai_cho_muon→HandCoins, thuong→Gift, khac_thu→Plus. Custom categories: their first letter in serif italic. Nav: Trang chính→House, Lịch→CalendarDays, Thống kê→ChartPie, Sổ nợ→NotebookPen, Cài đặt→Settings.
 - **Empty states** (`ui/EmptyState`): a 64px line drawing in 1.25 ink strokes with one vermilion stroke, a serif title, one italic sentence. No panel behind.
 - **Skeletons** (`ui/Skeleton`, every `loading.tsx`): the screen's ruled layout with thin `rule`-coloured bars that pulse softly.
 - **"Đã ghi" stamp**: a freshly saved row shows an outlined vermilion mono stamp at −4° for ~900ms.

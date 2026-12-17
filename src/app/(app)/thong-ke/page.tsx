@@ -111,7 +111,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
                 Chi nhiều nhất
               </h2>
               <div className="mt-auto flex items-start gap-3 pt-3">
-                <span className="mt-1">
+                <span>
                   <CategoryIcon systemKey={top.systemKey} name={top.name} />
                 </span>
                 <div className="min-w-0">

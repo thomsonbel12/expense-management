@@ -13,11 +13,11 @@ describe("Money", () => {
     expect(el.className).toContain("text-ink");
   });
 
-  it("shows income with a plus sign, in ink like every other amount", () => {
+  it("shows income with a plus sign, in the gain ink", () => {
     const { container } = render(<Money amount={12000000} kind="income" />);
     const el = container.firstElementChild!;
     expect(el.textContent).toBe("+12.000.000đ");
-    expect(el.className).toContain("text-ink");
+    expect(el.className).toContain("text-gain");
   });
 
   it("shows neutral zero without a sign", () => {

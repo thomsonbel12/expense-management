@@ -17,7 +17,7 @@ export type HeroData = {
   budget: number | null;
 };
 
-const BUDGET_FILL = { ok: "bg-ink", warn: "bg-accent", over: "bg-accent" } as const;
+const BUDGET_FILL = { ok: "bg-meter", warn: "bg-accent", over: "bg-accent" } as const;
 
 function deltaLine(delta: NonNullable<HeroData["delta"]>): string {
   if (delta.direction === "same") return "Chi bằng cùng kỳ tháng trước";
@@ -27,7 +27,8 @@ function deltaLine(delta: NonNullable<HeroData["delta"]>): string {
 /**
  * The Trang chính hero, set like a broadsheet figure: the month's balance in light display serif, one
  * italic line comparing spending with the same days of last month, the running-spend line, then a ruled
- * three-column table of Vào, Ra and the budget closed by a double rule. All values come from monthSummary.
+ * three-column table of Vào, Ra and the budget. It sits inside the navy .band (with the screen header), so
+ * every token here is the band's: ink is ivory, Vào is gold, the budget meter amber. All values come from monthSummary.
  */
 export default function HomeHero({ data }: { data: HeroData }) {
   const { monthNumber, income, expense, net, delta, spark, budget } = data;
@@ -35,7 +36,7 @@ export default function HomeHero({ data }: { data: HeroData }) {
   const percent = budget && budget > 0 ? Math.round((expense / budget) * 100) : 0;
 
   return (
-    <section aria-labelledby="hero-label" className="mx-6 border-b-[3px] border-double border-rule pt-6">
+    <section aria-labelledby="hero-label" className="mx-6 pb-2 pt-6">
       <h2 id="hero-label" className="label">
         Số dư tháng {monthNumber}
       </h2>
@@ -58,7 +59,7 @@ export default function HomeHero({ data }: { data: HeroData }) {
       <dl className="mt-5 grid grid-cols-3 border-t border-rule [&>div+div]:border-l [&>div+div]:border-rule [&>div+div]:pl-3.5 [&>div]:pb-4 [&>div]:pt-3">
         <div>
           <dt className="label">Vào</dt>
-          <dd className="num mt-0.5 text-[1.0625rem] text-ink">
+          <dd className={`num mt-0.5 text-[1.0625rem] ${income > 0 ? "text-gain" : "text-ink"}`}>
             {income > 0 ? "+" : ""}
             {formatVndShort(income)}
           </dd>

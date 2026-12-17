@@ -11,10 +11,11 @@ const SIGN: Record<MoneyKind, string> = {
   loss: "−",
 };
 
-// Ledger is monochrome: the sign says in or out; only a loss (a month that ends below zero) takes the accent.
+// The sign says in or out; income is also set in the gain ink (green on the page, gold on the navy band),
+// and a loss (a month that ends below zero) takes the accent.
 const COLOR: Record<MoneyKind, string> = {
   expense: "text-ink",
-  income: "text-ink",
+  income: "text-gain",
   debt: "text-ink",
   neutral: "text-ink",
   loss: "text-accent-text",

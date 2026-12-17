@@ -3,16 +3,47 @@
 /* Ledger — docs/design/DESIGN.md. Components use the Tailwind names (bg-paper, text-muted, border-rule, …),
    never raw hex. Values mirror src/lib/theme-tokens.ts (contrast.test.ts checks both). */
 :root {
-  --paper: #f1f1ef;
-  --raised: #f8f8f6;
-  --ink: #121211;
-  --muted: #5c5a55;
-  --rule: #d5d3cd;
-  --rule-strong: #7d7a73;
+  --paper: #f3ecdc;
+  --raised: #f8f3e8;
+  --ink: #231d15;
+  --muted: #5f5445;
+  --rule: #dccfb4;
+  --rule-strong: #85765c;
   --accent: #c2380f;
   --on-accent: #ffffff;
-  --accent-text: #b3330c;
-  --accent-wash: #f2e1d9;
+  --accent-text: #a9300b;
+  --accent-wash: #efdccb;
+  --gain: #17663f;
+  --meter: #231d15;
+  --band-paper: #1e2b45;
+  --band-raised: #26344f;
+  --band-ink: #f3efe6;
+  --band-muted: #b4bfd2;
+  --band-rule: #3a4862;
+  --band-rule-strong: #7d8aa3;
+  --band-accent: #ff6a3d;
+  --band-accent-text: #ffa080;
+  --band-accent-wash: #2d3a56;
+  --band-gain: #f5c07a;
+  --band-meter: #e9b949;
+  --cat-red: #b5371a;
+  --cat-red-wash: #f6dfd4;
+  --cat-blue: #2a5d8f;
+  --cat-blue-wash: #dde7f1;
+  --cat-plum: #7a3f8f;
+  --cat-plum-wash: #ecdff1;
+  --cat-brown: #8a5a2b;
+  --cat-brown-wash: #f0e2cf;
+  --cat-amber: #8f6200;
+  --cat-amber-wash: #f5e7c6;
+  --cat-rose: #a8365e;
+  --cat-rose-wash: #f6dce5;
+  --cat-indigo: #474c9c;
+  --cat-indigo-wash: #e1e2f3;
+  --cat-teal: #16716f;
+  --cat-teal-wash: #d8eeec;
+  --cat-green: #17663f;
+  --cat-green-wash: #d9ede0;
   --grain-opacity: 0.045;
   --sheet-shadow: 0 -24px 60px rgba(18, 18, 17, 0.18);
   --scrim: rgb(18 18 17 / 0.4);
@@ -33,6 +64,37 @@
   --on-accent: #0c0c0b;
   --accent-text: #ff7a55;
   --accent-wash: #2a1611;
+  --gain: #5cc48a;
+  --meter: #ece8df;
+  --band-paper: #141d31;
+  --band-raised: #1b2540;
+  --band-ink: #ece8df;
+  --band-muted: #a3adc2;
+  --band-rule: #2c3852;
+  --band-rule-strong: #707c97;
+  --band-accent: #ff5b2e;
+  --band-accent-text: #ff8a66;
+  --band-accent-wash: #24304a;
+  --band-gain: #f0b866;
+  --band-meter: #e0ad45;
+  --cat-red: #ff8a66;
+  --cat-red-wash: #3a1a12;
+  --cat-blue: #7fb0e0;
+  --cat-blue-wash: #14243a;
+  --cat-plum: #c79ad8;
+  --cat-plum-wash: #2a1833;
+  --cat-brown: #d6a877;
+  --cat-brown-wash: #2e2014;
+  --cat-amber: #e8b84a;
+  --cat-amber-wash: #2f2410;
+  --cat-rose: #f08fb2;
+  --cat-rose-wash: #361725;
+  --cat-indigo: #a3a8f0;
+  --cat-indigo-wash: #1c1d3a;
+  --cat-teal: #6cc9c4;
+  --cat-teal-wash: #0f2b2a;
+  --cat-green: #6fcf97;
+  --cat-green-wash: #11291b;
   --grain-opacity: 0.06;
   --sheet-shadow: 0 -30px 80px rgba(0, 0, 0, 0.6);
   --scrim: rgb(0 0 0 / 0.6);
@@ -49,6 +111,8 @@
   --color-on-accent: var(--on-accent);
   --color-accent-text: var(--accent-text);
   --color-accent-wash: var(--accent-wash);
+  --color-gain: var(--gain);
+  --color-meter: var(--meter);
 
   /* words and display figures in Newsreader; every other figure and every label in IBM Plex Mono */
   --font-serif: var(--font-newsreader), Georgia, "Times New Roman", serif;
@@ -83,6 +147,24 @@
   /* corners: almost none. Tags and buttons 2px, the sheet's top edge 12px. */
   --radius-tag: 0.125rem;
   --radius-sheet: 0.75rem;
+}
+
+/* The navy band at the top of Trang chính: the same tokens, repainted. Everything inside it (header,
+   hero figure, sparkline, the Vào | Ra | Ngân sách table) keeps using paper/ink/rule and picks these up. */
+.band {
+  --paper: var(--band-paper);
+  --raised: var(--band-raised);
+  --ink: var(--band-ink);
+  --muted: var(--band-muted);
+  --rule: var(--band-rule);
+  --rule-strong: var(--band-rule-strong);
+  --accent: var(--band-accent);
+  --accent-text: var(--band-accent-text);
+  --accent-wash: var(--band-accent-wash);
+  --gain: var(--band-gain);
+  --meter: var(--band-meter);
+  background: var(--paper);
+  color: var(--ink);
 }
 
 html {

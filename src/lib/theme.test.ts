@@ -70,11 +70,11 @@ describe("applyTheme theme-color", () => {
     expect(inserted).toHaveLength(1);
     expect(inserted[0].getAttribute("content")).toBe("#0c0c0b");
     document.head.innerHTML =
-      '<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f1f1ef"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0c0c0b">';
+      '<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f3ecdc"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0c0c0b">';
     applyTheme(document, "light");
     const all = [...document.querySelectorAll('meta[name="theme-color"]')];
     expect(all).toHaveLength(2);
-    all.forEach((m) => expect(m.getAttribute("content")).toBe("#f1f1ef"));
+    all.forEach((m) => expect(m.getAttribute("content")).toBe("#f3ecdc"));
   });
 });
 

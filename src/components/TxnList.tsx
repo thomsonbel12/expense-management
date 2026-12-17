@@ -100,7 +100,7 @@ export default function TxnList({
               const showCat = Boolean(r.note) && r.note.toLocaleLowerCase("vi") !== catName.toLocaleLowerCase("vi");
               const body = (
                 <>
-                  <span className="mt-[0.1875rem]">
+                  <span className="-mt-0.5">
                     <CategoryIcon systemKey={cat?.systemKey ?? null} name={catName} />
                   </span>
                   <span className="min-w-0 flex-1">
