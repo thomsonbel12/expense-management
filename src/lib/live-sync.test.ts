@@ -1,0 +1,144 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createSyncController, isBusy, shouldRefreshNow, shouldRefreshOnVisible } from "./live-sync";
+
+afterEach(() => {
+  document.body.innerHTML = "";
+});
+
+describe("isBusy / shouldRefreshNow", () => {
+  it("is free on an idle page", () => {
+    document.body.innerHTML = `<main><button>x</button></main>`;
+    expect(isBusy(document)).toBe(false);
+    expect(shouldRefreshNow(document)).toBe(true);
+  });
+
+  it("is busy while a modal dialog is open, free once it is closed", () => {
+    document.body.innerHTML = `<dialog open></dialog>`;
+    expect(isBusy(document)).toBe(true);
+    document.querySelector("dialog")!.removeAttribute("open");
+    expect(isBusy(document)).toBe(false);
+  });
+
+  it.each(["input", "textarea", "select"])("is busy while a %s has focus", (tag) => {
+    document.body.innerHTML = `<${tag} id="f"></${tag}>`;
+    document.getElementById("f")!.focus();
+    expect(isBusy(document)).toBe(true);
+  });
+
+  it("is busy while a contenteditable has focus", () => {
+    document.body.innerHTML = `<div id="f" contenteditable="true" tabindex="0"></div>`;
+    const el = document.getElementById("f")!;
+    Object.defineProperty(el, "isContentEditable", { value: true }); // jsdom lacks it
+    el.focus();
+    expect(isBusy(document)).toBe(true);
+  });
+
+  it("is busy when the entry bar has text, even unfocused", () => {
+    document.body.innerHTML = `<input aria-label="Ghi một khoản" value="phở 50k" />`;
+    expect(isBusy(document)).toBe(true);
+  });
+
+  it("an empty or blank entry bar is not busy", () => {
+    document.body.innerHTML = `<input aria-label="Ghi một khoản" value="  " />`;
+    expect(isBusy(document)).toBe(false);
+  });
+});
+
+describe("shouldRefreshOnVisible", () => {
+  it("only after more than 10s hidden", () => {
+    expect(shouldRefreshOnVisible(null, 100_000)).toBe(false);
+    expect(shouldRefreshOnVisible(95_000, 100_000)).toBe(false);
+    expect(shouldRefreshOnVisible(80_000, 100_000)).toBe(true);
+  });
+});
+
+describe("createSyncController", () => {
+  let busy = false;
+  const refresh = vi.fn();
+  const make = () => createSyncController({ refresh, isBusy: () => busy });
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(1_000_000);
+    busy = false;
+    refresh.mockReset();
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("debounces a burst of events into one refresh", () => {
+    const c = make();
+    c.notify();
+    vi.advanceTimersByTime(200);
+    c.notify();
+    vi.advanceTimersByTime(200);
+    expect(refresh).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(100);
+    expect(refresh).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(10_000);
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("holds the refresh while busy and runs it once when free", () => {
+    const c = make();
+    busy = true;
+    c.notify();
+    vi.advanceTimersByTime(5000);
+    expect(refresh).not.toHaveBeenCalled();
+    busy = false;
+    vi.advanceTimersByTime(1000);
+    expect(refresh).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(10_000);
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not poll when nothing is dirty", () => {
+    make();
+    busy = true;
+    vi.advanceTimersByTime(10_000);
+    expect(refresh).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("throttles to one refresh per 3s and keeps the trailing change", () => {
+    const c = make();
+    c.notify();
+    vi.advanceTimersByTime(300);
+    expect(refresh).toHaveBeenCalledTimes(1);
+    c.notify();
+    vi.advanceTimersByTime(300);
+    expect(refresh).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(2700);
+    expect(refresh).toHaveBeenCalledTimes(2);
+  });
+
+  it("request() refreshes immediately when free, but honours busy and throttle", () => {
+    const c = make();
+    c.request();
+    expect(refresh).toHaveBeenCalledTimes(1);
+    c.request();
+    expect(refresh).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(3000);
+    expect(refresh).toHaveBeenCalledTimes(2);
+    busy = true;
+    vi.advanceTimersByTime(3000);
+    c.request();
+    vi.advanceTimersByTime(2000);
+    expect(refresh).toHaveBeenCalledTimes(2);
+    busy = false;
+    vi.advanceTimersByTime(1000);
+    expect(refresh).toHaveBeenCalledTimes(3);
+  });
+
+  it("dispose cancels everything", () => {
+    const c = make();
+    c.notify();
+    c.dispose();
+    vi.advanceTimersByTime(10_000);
+    expect(refresh).not.toHaveBeenCalled();
+    c.notify();
+    c.request();
+    expect(refresh).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+});
