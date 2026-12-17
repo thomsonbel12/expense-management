@@ -34,7 +34,7 @@ export default async function globalSetup() {
   }
 
   // children before parents; every delete is filtered by the test user's id
-  for (const table of ["transactions", "debt_events", "debts", "recurring_items", "ai_usage"] as const) {
+  for (const table of ["savings_moves", "wallets", "transactions", "debt_events", "debts", "recurring_items", "ai_usage"] as const) {
     const { error } = await admin.from(table).delete().eq("user_id", userId);
     if (error) throw new Error(`wipe ${table}: ${error.message}`);
   }

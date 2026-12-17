@@ -6,7 +6,7 @@ import { createBrowserSupabase } from "@/lib/supabase/client";
 import { createSyncController, createVisibilityGate, isBusy } from "@/lib/live-sync";
 
 // every user table the app shows; each has a user_id column (profiles: user_id is its key)
-const TABLES = ["transactions", "debts", "debt_events", "categories", "recurring_items", "profiles"] as const;
+const TABLES = ["transactions", "debts", "debt_events", "categories", "recurring_items", "profiles", "wallets", "savings_moves"] as const;
 
 let mountSeq = 0;
 

@@ -1,4 +1,4 @@
-import { formatVnd } from "./money";
+import { formatVnd, formatVndShort } from "./money";
 
 /**
  * Wallets: one account balance and any number of savings wallets. Balances are never stored; they
@@ -187,4 +187,26 @@ export function savingsCheckMessage(check: Exclude<SavingsCheck, { ok: true }>, 
   return check.code === "BEFORE_OPENED"
     ? `Ngày phải từ ${viDate(openedOn)}, lúc ví này bắt đầu`
     : `Không làm được vì ngày ${viDate(check.date)} ví tiết kiệm sẽ âm ${formatVnd(-check.balance)}`;
+}
+
+/**
+ * Why a new or edited move is refused (Vietnamese message), or null when it is fine. `others` is the
+ * wallet's moves without this one. Dates after `today` are refused; a withdrawal may not exceed what
+ * the wallet holds on that day or on any later day that already has moves.
+ */
+export function moveProblem(wallet: Wallet, others: SavingsMove[], move: Omit<SavingsMove, "id" | "walletId">, today: string): string | null {
+  if (!isMoveAmount(move.amount)) return "Nhập số tiền là số nguyên lớn hơn 0";
+  if (move.occurredOn > today) return "Ngày chưa tới";
+  if (move.occurredOn < wallet.openedOn) return `Ngày phải từ ${viDate(wallet.openedOn)}, lúc ví này bắt đầu`;
+  if (move.direction === "withdraw") {
+    const max = maxWithdrawable(wallet, others, move.occurredOn);
+    if (move.amount > max) return overdrawMessage(max, move.occurredOn);
+  }
+  const check = checkSavingsMoves(wallet, [...others, { id: "new", walletId: wallet.id, ...move }]);
+  return check.ok ? null : savingsCheckMessage(check, wallet.openedOn);
+}
+
+/** Compact figure for tight spots: `12,4tr`, with a true minus when negative (`−1,5tr`). */
+export function shortDong(n: number): string {
+  return n < 0 ? `−${formatVndShort(-n)}` : formatVndShort(n);
 }

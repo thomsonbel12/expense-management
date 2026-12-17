@@ -1,4 +1,5 @@
-import { Info, LogOut } from "lucide-react";
+import Link from "next/link";
+import { ChevronRight, Info, LogOut } from "lucide-react";
 import BudgetForm from "@/components/settings/BudgetForm";
 import CategoryManager, { type SettingsCategory } from "@/components/settings/CategoryManager";
 import DataSection from "@/components/settings/DataSection";
@@ -63,6 +64,16 @@ export default async function Page() {
 
       <Section id="danh-muc" title="Danh mục" intro="Danh mục có sẵn đổi tên được. Danh mục bạn thêm có thể xoá khi chưa có giao dịch nào.">
         <CategoryManager categories={categories} />
+      </Section>
+
+      <Section id="vi" title="Ví" intro="Số dư tài khoản, ví tiết kiệm, và mỗi tháng gửi vào hay rút ra bao nhiêu.">
+        <Link
+          href="/vi"
+          className="press-soft mx-6 flex min-h-14 items-center justify-between gap-3 border-y border-rule text-row text-ink hover:bg-accent-wash/60 focus-visible:-outline-offset-2"
+        >
+          Mở Ví
+          <ChevronRight aria-hidden size={18} strokeWidth={1.25} className="shrink-0 text-muted" />
+        </Link>
       </Section>
 
       <Section id="khoan-co-dinh" title="Khoản cố định" intro="Tiền nhà, lương, điện nước… Đến ngày, trang chính nhắc bạn ghi.">

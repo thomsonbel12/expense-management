@@ -133,6 +133,62 @@ describe("validateBundle", () => {
   });
 });
 
+describe("wallets in a bundle", () => {
+  const W_ACCOUNT = "0b6f1c1e-6666-4666-8666-666666666666";
+  const W_SAVINGS = "0b6f1c1e-7777-4777-8777-777777777777";
+  const withWallets: ExportBundle = {
+    ...sample,
+    wallets: [
+      { id: W_ACCOUNT, user_id: USER, kind: "account", name: "Tài khoản", opening_balance: -250000, opened_on: "2026-12-01", created_at: "2026-12-01T00:00:00Z" },
+      { id: W_SAVINGS, user_id: USER, kind: "savings", name: "Tiết kiệm", opening_balance: 30000000, opened_on: "2026-12-01", created_at: "2026-12-01T00:00:00Z" },
+    ],
+    savingsMoves: [
+      { id: "0b6f1c1e-8888-4888-8888-888888888888", user_id: USER, wallet_id: W_SAVINGS, direction: "withdraw", amount: 3000000, occurred_on: "2026-12-10", note: "Rút ruột", created_at: "2026-12-10T00:00:00Z" },
+    ],
+  };
+
+  it("round-trips, and an older bundle without them stays valid (version 1)", () => {
+    expect(validateBundle(JSON.parse(JSON.stringify(withWallets)))).toEqual(withWallets);
+    expect(validateBundle(sample).wallets).toBeUndefined();
+    expect(validateBundle(sample).savingsMoves).toBeUndefined();
+  });
+
+  it("rejects bad wallets and moves", () => {
+    const w = withWallets.wallets!;
+    const m = withWallets.savingsMoves!;
+    expect(() => validateBundle({ ...withWallets, wallets: [{ ...w[0], kind: "cash" }] })).toThrow();
+    expect(() => validateBundle({ ...withWallets, wallets: [{ ...w[0], opening_balance: 1.5 }] })).toThrow();
+    expect(() => validateBundle({ ...withWallets, wallets: [{ ...w[0], name: " " }] })).toThrow();
+    expect(() => validateBundle({ ...withWallets, wallets: [{ ...w[0], name: "x".repeat(41) }] })).toThrow();
+    expect(() => validateBundle({ ...withWallets, wallets: [{ ...w[0], opened_on: "01/12/2026" }] })).toThrow();
+    expect(() => validateBundle({ ...withWallets, savingsMoves: [{ ...m[0], amount: 0 }] })).toThrow();
+    expect(() => validateBundle({ ...withWallets, savingsMoves: [{ ...m[0], amount: 2.5 }] })).toThrow();
+    expect(() => validateBundle({ ...withWallets, savingsMoves: [{ ...m[0], direction: "transfer" }] })).toThrow();
+    expect(() => validateBundle({ ...withWallets, savingsMoves: [{ ...m[0], note: "n".repeat(301) }] })).toThrow();
+  });
+
+  it("is sent to the RPC as is", async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: null, error: null });
+    await restoreBundle({ rpc } as never, USER, withWallets);
+    expect(rpc).toHaveBeenCalledWith("restore_bundle", { p_bundle: withWallets });
+  });
+
+  it("an export taken before the wallet tables exist has no wallets key instead of failing", async () => {
+    const q = (rows: unknown[], error: { message: string } | null = null) => {
+      const r: Record<string, unknown> = {};
+      for (const k of ["select", "order", "eq"]) r[k] = () => r;
+      r.range = () => Promise.resolve({ data: error ? null : rows, error });
+      r.maybeSingle = () => Promise.resolve({ data: { monthly_budget: null }, error: null });
+      return r;
+    };
+    const missing = { message: "Could not find the table 'public.wallets' in the schema cache" };
+    const client = { from: (t: string) => q([], t === "wallets" || t === "savings_moves" ? missing : null) } as never;
+    const bundle = await buildExport(client, USER);
+    expect("wallets" in bundle).toBe(false);
+    expect("savingsMoves" in bundle).toBe(false);
+  });
+});
+
 describe("restoreBundle", () => {
   it("validates, then sends the bundle to the restore_bundle RPC", async () => {
     const rpc = vi.fn().mockResolvedValue({ data: null, error: null });
@@ -163,6 +219,8 @@ describe("buildExport", () => {
     debts: [row(B, 5), row(A, 3)],
     debt_events: [row(A, 4), row(B, 6)],
     recurring_items: [row(B, 7), row(A, 5)],
+    wallets: [row(A, 6), row(B, 8)],
+    savings_moves: [row(B, 9), row(A, 7), row(A, 8)],
   };
 
   /** Like the service-role client: no RLS, a query returns every account's rows unless it filters. */
@@ -188,8 +246,16 @@ describe("buildExport", () => {
   it("filters every table by user_id itself, so a bundle for A holds no row of B even without RLS", async () => {
     const bundle = await buildExport(noRlsClient(), A);
     expect(bundle.profile.monthly_budget).toBe(111);
-    const rows = [...bundle.categories, ...bundle.transactions, ...bundle.debts, ...bundle.debtEvents, ...bundle.recurringItems];
-    expect(rows).toHaveLength(5);
+    const rows = [
+      ...bundle.categories,
+      ...bundle.transactions,
+      ...bundle.debts,
+      ...bundle.debtEvents,
+      ...bundle.recurringItems,
+      ...(bundle.wallets ?? []),
+      ...(bundle.savingsMoves ?? []),
+    ];
+    expect(rows).toHaveLength(8);
     expect(rows.every((r) => r.user_id === A)).toBe(true);
     expect(JSON.stringify(bundle)).not.toContain(B);
   });

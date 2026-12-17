@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/lib/db/types";
 import { readAll } from "@/lib/db/read-all";
 import type { Txn } from "@/lib/summary";
+import { MAX_DONG } from "@/lib/wallets";
 
 type Db = SupabaseClient<Database>;
 
@@ -82,6 +83,27 @@ const RecurringItemSchema = z.object({
   created_at: timestamp,
 });
 
+const WalletSchema = z.object({
+  id: uuid,
+  ...owner,
+  kind: z.enum(["account", "savings"]),
+  name: z.string().trim().min(1).max(40),
+  opening_balance: dong.min(-MAX_DONG).max(MAX_DONG),
+  opened_on: isoDate,
+  created_at: timestamp,
+});
+
+const SavingsMoveSchema = z.object({
+  id: uuid,
+  ...owner,
+  wallet_id: uuid,
+  direction: z.enum(["deposit", "withdraw"]),
+  amount: positiveDong.max(MAX_DONG),
+  occurred_on: isoDate,
+  note: text(300),
+  created_at: timestamp,
+});
+
 const BundleSchema = z.object({
   version: z.literal(1),
   exportedAt: timestamp,
@@ -91,6 +113,10 @@ const BundleSchema = z.object({
   debts: z.array(DebtSchema),
   debtEvents: z.array(DebtEventSchema),
   recurringItems: z.array(RecurringItemSchema).max(1000),
+  // Added with wallets; still version 1. A backup made before wallets has neither key and restoring
+  // it leaves the wallets as they are.
+  wallets: z.array(WalletSchema).max(100).optional(),
+  savingsMoves: z.array(SavingsMoveSchema).optional(),
 });
 
 export type ExportBundle = z.infer<typeof BundleSchema>;
@@ -140,7 +166,7 @@ export function toCsv(
 // ---------------------------------------------------------------- export / restore
 
 export async function buildExport(supabase: Db, userId: string): Promise<ExportBundle> {
-  const [profile, categories, transactions, debts, debtEvents, recurringItems] = await Promise.all([
+  const [profile, categories, transactions, debts, debtEvents, recurringItems, walletRows] = await Promise.all([
     supabase.from("profiles").select("monthly_budget").eq("user_id", userId).maybeSingle(),
     readAll((a, b) => supabase.from("categories").select("*").eq("user_id", userId).order("created_at").order("id").range(a, b)),
     readAll((a, b) =>
@@ -149,6 +175,7 @@ export async function buildExport(supabase: Db, userId: string): Promise<ExportB
     readAll((a, b) => supabase.from("debts").select("*").eq("user_id", userId).order("created_at").order("id").range(a, b)),
     readAll((a, b) => supabase.from("debt_events").select("*").eq("user_id", userId).order("on_date").order("created_at").order("id").range(a, b)),
     readAll((a, b) => supabase.from("recurring_items").select("*").eq("user_id", userId).order("created_at").order("id").range(a, b)),
+    readWallets(supabase, userId),
   ]);
   if (profile.error) throw new Error(`export: ${profile.error.message}`);
   // not re-validated here: an export must never fail because of an odd old row
@@ -161,7 +188,28 @@ export async function buildExport(supabase: Db, userId: string): Promise<ExportB
     debts,
     debtEvents,
     recurringItems,
+    ...walletRows,
   } as ExportBundle;
+}
+
+/**
+ * Wallets and savings moves for the bundle. Before migration 0007 is applied the tables do not exist;
+ * the export then simply has no wallets (and a restore of it leaves them alone) instead of failing.
+ */
+async function readWallets(
+  supabase: Db,
+  userId: string,
+): Promise<{ wallets: Database["public"]["Tables"]["wallets"]["Row"][]; savingsMoves: Database["public"]["Tables"]["savings_moves"]["Row"][] } | Record<string, never>> {
+  try {
+    const [wallets, savingsMoves] = await Promise.all([
+      readAll((a, b) => supabase.from("wallets").select("*").eq("user_id", userId).order("created_at").order("id").range(a, b)),
+      readAll((a, b) => supabase.from("savings_moves").select("*").eq("user_id", userId).order("occurred_on").order("created_at").order("id").range(a, b)),
+    ]);
+    return { wallets, savingsMoves };
+  } catch (e) {
+    if (e instanceof Error && /schema cache|does not exist/i.test(e.message)) return {};
+    throw e;
+  }
 }
 
 /**

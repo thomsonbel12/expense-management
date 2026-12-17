@@ -6,11 +6,13 @@ import {
   isMoveAmount,
   maxWithdrawable,
   monthlySavings,
+  moveProblem,
   overdrawMessage,
   savingsBalance,
   savingsCheckMessage,
   savingsTotal,
   savingsYear,
+  shortDong,
   viDate,
   type Flow,
   type SavingsMove,
@@ -241,5 +243,44 @@ describe("amounts and messages", () => {
       "Không làm được vì ngày 20/12/2026 ví tiết kiệm sẽ âm 1.000đ",
     );
     expect(savingsCheckMessage({ ok: false, code: "BEFORE_OPENED", date: "2026-11-30" }, "2026-12-01")).toBe("Ngày phải từ 01/12/2026, lúc ví này bắt đầu");
+  });
+});
+
+describe("moveProblem", () => {
+  const w = savings({ openingBalance: 10_000_000 });
+  const today = "2026-12-17";
+  const m = (direction: SavingsMove["direction"], amount: number, occurredOn: string) => ({ direction, amount, occurredOn });
+
+  it("accepts a deposit and a withdrawal within the balance", () => {
+    expect(moveProblem(w, [], m("deposit", 1, today), today)).toBeNull();
+    expect(moveProblem(w, [], m("withdraw", 10_000_000, today), today)).toBeNull();
+  });
+
+  it("refuses a withdrawal above the balance with the maximum in the message", () => {
+    expect(moveProblem(w, [], m("withdraw", 10_000_001, "2026-12-10"), today)).toBe("Chỉ rút được tối đa 10.000.000đ từ ví này vào ngày 10/12/2026");
+  });
+
+  it("refuses a date before the wallet opened and a date in the future", () => {
+    expect(moveProblem(w, [], m("deposit", 5, "2026-11-30"), today)).toBe("Ngày phải từ 01/12/2026, lúc ví này bắt đầu");
+    expect(moveProblem(w, [], m("deposit", 5, "2026-12-18"), today)).toBe("Ngày chưa tới");
+  });
+
+  it("refuses amounts that are not whole đồng above 0", () => {
+    for (const amount of [0, -1, 2.5, NaN]) expect(moveProblem(w, [], m("deposit", amount, today), today)).not.toBeNull();
+  });
+
+  it("refuses a withdrawal that a later withdrawal could no longer cover", () => {
+    const later = [wd(9_000_000, "2026-12-15")];
+    expect(moveProblem(w, later, m("withdraw", 1_000_001, "2026-12-10"), today)).toContain("tối đa 1.000.000đ");
+    expect(moveProblem(w, later, m("withdraw", 1_000_000, "2026-12-10"), today)).toBeNull();
+  });
+});
+
+describe("shortDong", () => {
+  it("writes compact figures with a true minus", () => {
+    expect(shortDong(12_400_000)).toBe("12,4tr");
+    expect(shortDong(0)).toBe("0đ");
+    expect(shortDong(-1_500_000)).toBe("−1,5tr");
+    expect(shortDong(-500)).toBe("−500đ");
   });
 });

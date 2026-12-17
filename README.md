@@ -132,19 +132,33 @@ lớn hơn: chạy app trên máy, trỏ `.env.local` vào project thật, nâng
 
 Mở app ở hai tab (hoặc điện thoại + máy tính) cùng một tài khoản: lưu ở tab này, tab kia tự cập nhật, không cần tải lại.
 
-**Cách hoạt động.** `src/components/LiveSync.tsx` (gắn một lần trong layout của app) mở một kênh Supabase Realtime (`postgres_changes`) cho các bảng `transactions`, `debts`, `debt_events`, `categories`, `recurring_items`, `profiles`, lọc theo `user_id` của người đang đăng nhập và dùng JWT của họ. Sự kiện chỉ là tín hiệu "có thay đổi": nội dung bị bỏ qua, app gọi `router.refresh()` để lấy lại dữ liệu qua đường server/RLS bình thường (gộp trong 300 ms, tối đa một lần mỗi 3 giây). Quy tắc "bận" (`src/lib/live-sync.ts`): nếu đang mở sheet/hộp thoại, đang gõ vào ô nhập, hoặc ô ghi nhanh còn chữ thì **không** làm mới, đợi xong mới làm mới. Khi tab hiện lại sau hơn 10 giây ẩn, khi có mạng lại, hoặc khi kết nối lại kênh, app cũng làm mới một lần (cùng quy tắc bận). Tài khoản dùng thử (một tài khoản chung) không bật tính năng này. Vì DELETE không lọc được theo người, mọi lần xoá (kể cả lần đặt lại hằng ngày của tài khoản dùng thử) đều đánh thức các tab của bạn để làm mới một lần (đã gộp và giới hạn 3 giây).
+**Cách hoạt động.** `src/components/LiveSync.tsx` (gắn một lần trong layout của app) mở một kênh Supabase Realtime (`postgres_changes`) cho các bảng `transactions`, `debts`, `debt_events`, `categories`, `recurring_items`, `profiles`, `wallets`, `savings_moves`, lọc theo `user_id` của người đang đăng nhập và dùng JWT của họ. Sự kiện chỉ là tín hiệu "có thay đổi": nội dung bị bỏ qua, app gọi `router.refresh()` để lấy lại dữ liệu qua đường server/RLS bình thường (gộp trong 300 ms, tối đa một lần mỗi 3 giây). Quy tắc "bận" (`src/lib/live-sync.ts`): nếu đang mở sheet/hộp thoại, đang gõ vào ô nhập, hoặc ô ghi nhanh còn chữ thì **không** làm mới, đợi xong mới làm mới. Khi tab hiện lại sau hơn 10 giây ẩn, khi có mạng lại, hoặc khi kết nối lại kênh, app cũng làm mới một lần (cùng quy tắc bận). Tài khoản dùng thử (một tài khoản chung) không bật tính năng này. Vì DELETE không lọc được theo người, mọi lần xoá (kể cả lần đặt lại hằng ngày của tài khoản dùng thử) đều đánh thức các tab của bạn để làm mới một lần (đã gộp và giới hạn 3 giây).
 
 Về quyền riêng tư: INSERT/UPDATE được RLS lọc theo từng người. DELETE thì Realtime không lọc được theo người và chỉ mang khoá chính (một uuid ngẫu nhiên; riêng bảng `profiles` là uuid tài khoản, chỉ phát ra khi xoá tài khoản), nên app **không** đặt `replica identity full` (sẽ làm lộ nội dung dòng bị xoá cho người khác); xem chú thích trong `supabase/migrations/0006_realtime.sql`.
 
 **Bật trên project Supabase thật (chủ app tự chạy).** Realtime mặc định đã bật trên project hosted; chỉ cần đưa các bảng vào publication:
 
 1. Từ máy của bạn, đã `npx supabase link --project-ref <ref>`: chạy `npx supabase db push` (áp dụng `0006_realtime.sql`). Hoặc dán nội dung file `supabase/migrations/0006_realtime.sql` vào **SQL Editor** của dashboard và chạy (chạy lại nhiều lần vẫn an toàn).
-2. Kiểm tra: Dashboard → Database → Publications → `supabase_realtime` có đủ 6 bảng trên (hoặc **Realtime** → Inspector; trong **Table Editor**, mỗi bảng có nút "Enable Realtime" tương đương).
+2. Kiểm tra: Dashboard → Database → Publications → `supabase_realtime` có đủ 6 bảng trên (sau migration 0007 là 8, thêm `wallets` và `savings_moves`) (hoặc **Realtime** → Inspector; trong **Table Editor**, mỗi bảng có nút "Enable Realtime" tương đương).
 3. Không cần biến môi trường mới, không cần deploy thêm ngoài bản app này.
 
 Giới hạn gói Free: 200 kết nối đồng thời và 2 triệu tin nhắn mỗi tháng (mỗi tab mở = 1 kết nối). Hai con số này lấy từ tài liệu Supabase, hãy xem lại trên trang giá của họ. Dùng một mình thì thường đủ; nếu vượt, app vẫn chạy bình thường, chỉ là không tự cập nhật (vẫn làm mới khi tab hiện lại).
 
-## 7. Cài lên điện thoại
+## 7. Ví: tài khoản và ví tiết kiệm (migration 0007)
+
+Màn **Ví** (`/vi`, mở từ dòng dưới số dư ở Trang chính hoặc từ Cài đặt → Ví) ghi số dư tài khoản và các ví tiết kiệm, mỗi cái với số dư lúc tạo ví. Gửi vào tiết kiệm trừ tài khoản, rút từ tiết kiệm ("rút ruột công trình") cộng lại vào tài khoản; bảng theo tháng cho biết mỗi tháng gửi vào, rút ra và tiết kiệm ròng bao nhiêu. Số dư không được lưu mà tính lại từ số dư ban đầu + các khoản gửi/rút + thu chi trong sổ (khoản cho vay, đi vay ở Sổ nợ chưa tính vào số dư tài khoản). Mọi thứ cũ (tổng tháng, sổ nợ, thống kê, ngân sách) giữ nguyên.
+
+**Chủ app tự chạy migration `0007_wallets.sql` trên Supabase thật, TRƯỚC khi đưa bản app mới lên Vercel:**
+
+1. Từ máy của bạn: `npx supabase link --project-ref <ref>` (nếu chưa), rồi `npx supabase db push`. Hoặc mở Dashboard → **SQL Editor**, dán toàn bộ nội dung `supabase/migrations/0007_wallets.sql` và bấm Run (chạy một lần là đủ, đừng chạy lại).
+2. Kiểm tra: Dashboard → Table Editor có hai bảng `wallets` và `savings_moves`; Database → Publications → `supabase_realtime` có thêm hai bảng này (để hai tab tự cập nhật).
+3. Deploy bản app mới. Không cần biến môi trường mới.
+
+Nếu lỡ deploy trước: Trang chính vẫn chạy bình thường (chỉ không có dòng Ví) và xuất dữ liệu vẫn được; màn Ví báo lỗi cho tới khi chạy migration.
+
+Migration cũng cập nhật hai hàm: khôi phục từ file sao lưu giữ cả ví và khoản gửi/rút (file sao lưu cũ không có ví thì ví hiện tại được giữ nguyên), và tài khoản dùng thử được xoá ví mỗi ngày cùng dữ liệu mẫu. Realtime: mục 6 nay có 8 bảng.
+
+## 8. Cài lên điện thoại
 
 - iPhone (Safari): mở trang web → nút Chia sẻ → "Thêm vào MH chính".
 - Android (Chrome): mở trang web → menu ⋮ → "Cài đặt ứng dụng" (hoặc "Thêm vào màn hình chính").

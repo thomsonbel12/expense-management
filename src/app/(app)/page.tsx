@@ -3,6 +3,7 @@ import EntryBar from "@/components/EntryBar";
 import HomeHero from "@/components/home/HomeHero";
 import RecurringBanner from "@/components/RecurringBanner";
 import TxnList, { type TxnRow } from "@/components/TxnList";
+import WalletRow from "@/components/wallets/WalletRow";
 import ScreenHeader from "@/components/ui/ScreenHeader";
 import { requireUser } from "@/lib/auth/session";
 import { lastDayOfMonth, monthOf, todayVN } from "@/lib/dates";
@@ -12,6 +13,27 @@ import { cumulativeExpense, sameDayIn, shiftMonth, spendDelta } from "@/lib/stat
 import { monthSummary, type Txn } from "@/lib/summary";
 import { readAll } from "@/lib/db/read-all";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { accountBalance, savingsTotal } from "@/lib/wallets";
+import { loadAccountFlows, loadWallets } from "@/lib/wallets-data";
+
+/**
+ * The Ví row's figures. Never allowed to break Trang chính: if wallets cannot be read (for example the
+ * database has not had migration 0007 yet) the row is simply left out.
+ */
+async function walletSummary(supabase: Awaited<ReturnType<typeof createServerSupabase>>): Promise<{ account: number | null; savings: number | null } | null> {
+  try {
+    const { wallets, moves } = await loadWallets(supabase);
+    const account = wallets.find((w) => w.kind === "account");
+    const savings = wallets.filter((w) => w.kind === "savings");
+    return {
+      account: account ? accountBalance(account, await loadAccountFlows(supabase, account.openedOn), moves) : null,
+      savings: savings.length > 0 ? savingsTotal(savings, moves) : null,
+    };
+  } catch (e) {
+    console.error("home wallets", e);
+    return null;
+  }
+}
 
 export default async function Page() {
   const user = await requireUser();
@@ -23,7 +45,7 @@ export default async function Page() {
   const prevMonth = shiftMonth(month, -1);
   const monthEnd = `${month}-${String(lastDayOfMonth(month)).padStart(2, "0")}`;
 
-  const [cats, profile, monthTxns, recent, recurring] = await Promise.all([
+  const [cats, profile, monthTxns, recent, recurring, wallets] = await Promise.all([
     supabase.from("categories").select("id, name, kind, system_key").order("created_at"),
     supabase.from("profiles").select("monthly_budget").eq("user_id", user.id).maybeSingle(),
     // two months can pass the 1000-row cap of one select: read them page by page
@@ -49,6 +71,7 @@ export default async function Page() {
       .from("recurring_items")
       .select("id, kind, category_id, amount, day_of_month, note, active")
       .eq("active", true),
+    walletSummary(supabase),
   ]);
   for (const r of [cats, profile, recent, recurring]) {
     if (r.error) throw new Error(`home: ${r.error.message}`);
@@ -123,6 +146,7 @@ export default async function Page() {
           budget: profile.data?.monthly_budget ?? null,
         }}
       />
+      {wallets && <WalletRow account={wallets.account} savings={wallets.savings} />}
       <RecurringBanner
         items={due.map((i) => ({
           id: i.id,
