@@ -74,6 +74,7 @@ describe("planWaiver", () => {
         interest_part: 20_000,
         principal_part: 100_000,
         note: "bỏ",
+        cash: false,
         interest_transaction: null,
       },
     ]);

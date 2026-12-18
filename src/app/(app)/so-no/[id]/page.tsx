@@ -29,7 +29,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const rate = debt.terms.rateBp > 0 ? `lãi ${String(debt.terms.rateBp / 100).replace(".", ",")}%/tháng` : "không lãi";
   const history = historyGroups([debt], false)
     .reverse()
-    .map((g) => ({ id: g.ids[0], kind: g.kind, date: g.date, amount: g.amount, interest: g.interest, principal: g.principal, note: g.note }));
+    .map((g) => ({ id: g.ids[0], kind: g.kind, date: g.date, amount: g.amount, interest: g.interest, principal: g.principal, note: g.note, cash: g.cash }));
 
   return (
     <>
@@ -76,7 +76,8 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         interest={snap.runningInterest}
         totalOwed={snap.totalOwed}
         hasEvents={debt.events.length > 0}
-        terms={{ principal: debt.terms.principal, ratePercent: debt.terms.rateBp / 100, startDate: debt.terms.startDate, note: debt.note }}
+        terms={{ principal: debt.terms.principal, ratePercent: debt.terms.rateBp / 100, startDate: debt.terms.startDate, note: debt.note, cash: debt.cash }}
+        isCard={debt.cardId !== null}
       />
 
       <section aria-labelledby="history" className="mt-10">

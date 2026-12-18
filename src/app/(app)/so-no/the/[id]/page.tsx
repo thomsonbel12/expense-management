@@ -40,7 +40,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const history = historyGroups(own, true)
     .filter((g) => g.kind === "payment")
     .reverse()
-    .map((g) => ({ id: g.ids[0], kind: g.kind, date: g.date, amount: g.amount, interest: g.interest, principal: g.principal, note: g.note }));
+    .map((g) => ({ id: g.ids[0], kind: g.kind, date: g.date, amount: g.amount, interest: g.interest, principal: g.principal, note: g.note, cash: g.cash }));
   const categories: CategoryOption[] = (cats.data ?? []).map((c) => ({ id: c.id, name: c.name, kind: c.kind as TxnKind, systemKey: c.system_key }));
   const feeCategory = categories.find((c) => c.systemKey === "lai_di_vay");
 

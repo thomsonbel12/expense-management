@@ -7,6 +7,7 @@ import CategoryIcon from "@/components/ui/CategoryIcon";
 import Money from "@/components/ui/Money";
 import MoneyInput from "@/components/ui/MoneyInput";
 import { useSheetDrag } from "@/components/ui/useSheetDrag";
+import CashToggle from "@/components/ui/CashToggle";
 import { commitEntry, deleteTransaction, monthTotals, receiptUrl, updateTransaction } from "@/app/(app)/entry-actions";
 import type { ParsedEntry } from "@/lib/ai/schema";
 import { normalizePerson, type EntryDraft, type TxnDraft, type TxnKind, type TxnSource } from "@/lib/entries/commit";
@@ -82,7 +83,12 @@ type Form = {
   note: string;
   /** "" = Tài khoản */
   cardId: string;
+  /** Tiền đi qua tài khoản (debt modes only) */
+  cash: boolean;
 };
+
+/** "tuan trả bằng đồ 50k", "Lan mua dùm cơm": settled in kind, so no money moves through the account. */
+const IN_KIND = /bằng đồ|mua (dùm|giùm|hộ|lại)/iu;
 
 const amountText = (n: number | null | undefined) => (n ? formatVnd(n).slice(0, -1) : "");
 
@@ -98,10 +104,11 @@ function initialForm(req: SheetRequest, categories: CategoryOption[], today: str
       date: t.date,
       note: t.note,
       cardId: t.card?.id ?? "",
+      cash: false,
     };
   }
   const e = req.entry;
-  const empty: Form = { mode: "expense", amount: "", categoryId: "", person: "", rate: "0", date: today, note: "", cardId: req.cardId ?? "" };
+  const empty: Form = { mode: "expense", amount: "", categoryId: "", person: "", rate: "0", date: today, note: "", cardId: req.cardId ?? "", cash: !IN_KIND.test(req.typed ?? "") };
   if (!e || e.type === "unclear") return empty;
   const base = { ...empty, amount: amountText(e.amount), date: e.date ?? today, note: e.note ?? e.merchant ?? "", person: e.person ?? "" };
   if (e.type === "transaction") {
@@ -246,10 +253,10 @@ export default function ConfirmCard({
       const ratePercent = parseRate(form.rate);
       if (ratePercent === null) return { error: "Lãi suất là số %/tháng, ví dụ 2 hoặc 1,5" };
       const direction = form.mode === "lend" ? "lent" : "borrowed";
-      return { draft: { type: "debt_open", direction, person, principal: amount, ratePercent, date: form.date, note } };
+      return { draft: { type: "debt_open", direction, person, principal: amount, ratePercent, date: form.date, note, cash: form.cash } };
     }
     const direction = form.mode === "repaid" ? "lent" : "borrowed";
-    return { draft: { type: "debt_payment", direction, person, amount, date: form.date, note } };
+    return { draft: { type: "debt_payment", direction, person, amount, date: form.date, note, cash: form.cash } };
   }
 
   function save(e: React.FormEvent) {
@@ -507,6 +514,7 @@ export default function ConfirmCard({
             )}
           </div>
         )}
+        {!isTxn && <CashToggle id={`${id}-cash`} checked={form.cash} onChange={(v) => set("cash", v)} />}
 
         {/* stacked: a phone's date text ("ngày 16 thg 12, 2026") does not fit beside the note */}
         <div className="mt-5 flex flex-col gap-5">

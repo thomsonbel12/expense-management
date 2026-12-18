@@ -7,6 +7,7 @@ import Sheet from "@/components/ui/Sheet";
 import { deleteDebt, editDebt, recordPayment, waive } from "@/app/(app)/so-no/actions";
 import { formatVnd, parseVndAmount } from "@/lib/money";
 import MoneyInput from "@/components/ui/MoneyInput";
+import CashToggle from "@/components/ui/CashToggle";
 
 export type DebtActionsProps = {
   debtId: string;
@@ -19,7 +20,9 @@ export type DebtActionsProps = {
   interest: number;
   totalOwed: number;
   hasEvents: boolean;
-  terms: { principal: number; ratePercent: number; startDate: string; note: string };
+  terms: { principal: number; ratePercent: number; startDate: string; note: string; cash: boolean };
+  /** a card debt: the account follows the card's payments, so no "Tiền đi qua tài khoản" box */
+  isCard: boolean;
 };
 
 type SheetKind = "pay" | "waive" | "edit" | null;
@@ -136,11 +139,12 @@ export default function DebtActions(p: DebtActionsProps) {
 
 type SheetProps = DebtActionsProps & { onClose: () => void; onDone: () => void };
 
-function PaySheet({ debtId, person, direction, today, minDate, totalOwed, onClose, onDone }: SheetProps) {
+function PaySheet({ debtId, person, direction, today, minDate, totalOwed, isCard, onClose, onDone }: SheetProps) {
   const id = useId();
   const [amount, setAmount] = useState("");
   const [date, setDate] = useState(today);
   const [note, setNote] = useState("");
+  const [cash, setCash] = useState(false);
   const { error, setError, pending, run } = useAction(onDone);
 
   function submit(e: React.FormEvent) {
@@ -148,7 +152,7 @@ function PaySheet({ debtId, person, direction, today, minDate, totalOwed, onClos
     const n = parseVndAmount(amount);
     if (n === null) return setError("Nhập số tiền, ví dụ 500k hoặc 1tr2");
     if (!date) return setError("Chọn ngày");
-    run(() => recordPayment(debtId, n, date, note.trim()));
+    run(() => recordPayment(debtId, n, date, note.trim(), cash));
   }
   return (
     <Sheet title={direction === "lent" ? `${person} trả` : `Trả ${person}`} onClose={onClose} canDismiss={() => !pending}>
@@ -173,6 +177,7 @@ function PaySheet({ debtId, person, direction, today, minDate, totalOwed, onClos
             </Field>
           </div>
         </div>
+        {!isCard && <CashToggle id={`${id}-c`} checked={cash} onChange={setCash} />}
         <Footer error={error} pending={pending} submit="Lưu" onCancel={onClose} />
       </form>
     </Sheet>
@@ -228,13 +233,14 @@ function WaiveSheet({ debtId, today, minDate, principal, interest, onClose, onDo
   );
 }
 
-function EditSheet({ debtId, person, terms, onClose, onDone }: SheetProps) {
+function EditSheet({ debtId, person, terms, isCard, onClose, onDone }: SheetProps) {
   const id = useId();
   const [name, setName] = useState(person);
   const [principal, setPrincipal] = useState(formatVnd(terms.principal).slice(0, -1));
   const [rate, setRate] = useState(String(terms.ratePercent).replace(".", ","));
   const [date, setDate] = useState(terms.startDate);
   const [note, setNote] = useState(terms.note);
+  const [cash, setCash] = useState(terms.cash);
   const { error, setError, pending, run } = useAction(onDone);
 
   function submit(e: React.FormEvent) {
@@ -245,7 +251,7 @@ function EditSheet({ debtId, person, terms, onClose, onDone }: SheetProps) {
     if (n === null) return setError("Nhập số tiền gốc, ví dụ 2tr");
     if (!Number.isFinite(r) || r < 0 || r > 100) return setError("Lãi suất là số %/tháng, ví dụ 2 hoặc 1,5");
     if (!date) return setError("Chọn ngày");
-    run(() => editDebt(debtId, { person: name.trim(), principal: n, ratePercent: r, startDate: date, note: note.trim() }));
+    run(() => editDebt(debtId, { person: name.trim(), principal: n, ratePercent: r, startDate: date, note: note.trim(), cash }));
   }
   return (
     <Sheet title="Sửa khoản này" onClose={onClose} canDismiss={() => !pending}>
@@ -277,6 +283,7 @@ function EditSheet({ debtId, person, terms, onClose, onDone }: SheetProps) {
             </Field>
           </div>
         </div>
+        {!isCard && <CashToggle id={`${id}-c`} checked={cash} onChange={setCash} />}
         <Footer error={error} pending={pending} submit="Lưu" onCancel={onClose} />
       </form>
     </Sheet>

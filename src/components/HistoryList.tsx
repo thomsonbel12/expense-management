@@ -6,13 +6,14 @@ import Button from "@/components/ui/Button";
 import Money from "@/components/ui/Money";
 import MoneyInput from "@/components/ui/MoneyInput";
 import Sheet from "@/components/ui/Sheet";
+import CashToggle from "@/components/ui/CashToggle";
 import { Field, inputCls, useAction } from "@/components/DebtActions";
 import { editEvent } from "@/app/(app)/so-no/actions";
 import { editCardPayment } from "@/app/(app)/so-no/the/actions";
 import { formatVnd, parseVndAmount } from "@/lib/money";
 
 /** One history row; `id` is any of its events (a Trả thẻ can span several debts). */
-export type HistoryRow = { id: string; kind: "payment" | "adjustment"; date: string; amount: number; interest: number; principal: number; note: string };
+export type HistoryRow = { id: string; kind: "payment" | "adjustment"; date: string; amount: number; interest: number; principal: number; note: string; cash: boolean };
 
 const dmy = (d: string) => d.split("-").reverse().join("/");
 const amountText = (n: number) => formatVnd(n).slice(0, -1);
@@ -49,7 +50,7 @@ export default function HistoryList({
                   {e.kind === "payment" ? payLabel : "Bỏ qua"} {dmy(e.date)}
                 </span>
                 <span className="label block">
-                  {[showSplit ? `lãi ${formatVnd(e.interest)}, gốc ${formatVnd(e.principal)}` : null, e.note || null].filter(Boolean).join(", ")}
+                  {[showSplit ? `lãi ${formatVnd(e.interest)}, gốc ${formatVnd(e.principal)}` : null, e.cash ? "qua tài khoản" : null, e.note || null].filter(Boolean).join(", ")}
                 </span>
               </span>
               <Money amount={e.amount} kind="debt" className="pt-[0.1875rem]" />
@@ -81,12 +82,13 @@ function EventSheet({
   const [amount, setAmount] = useState(amountText(row.amount));
   const [date, setDate] = useState(row.date);
   const [note, setNote] = useState(row.note);
+  const [cash, setCash] = useState(row.cash);
   const [armed, setArmed] = useState(false);
   const { error, setError, pending, run } = useAction(() => {
     onClose();
     router.refresh();
   });
-  const send = (patch: { amount: number; date: string; note: string } | null) =>
+  const send = (patch: { amount: number; date: string; note: string; cash: boolean } | null) =>
     run(() => ("cardId" in owner ? editCardPayment(owner.cardId, row.id, patch) : editEvent(owner.debtId, row.id, patch)));
 
   function submit(e: React.FormEvent) {
@@ -94,7 +96,7 @@ function EventSheet({
     const n = payment ? parseVndAmount(amount) : row.amount;
     if (n === null) return setError("Nhập số tiền, ví dụ 500k hoặc 1tr2");
     if (!date) return setError("Chọn ngày");
-    send({ amount: n, date, note: note.trim() });
+    send({ amount: n, date, note: note.trim(), cash });
   }
 
   return (
@@ -115,6 +117,7 @@ function EventSheet({
         <Field label="Ghi chú" htmlFor={`${id}-n`}>
           <input id={`${id}-n`} maxLength={300} autoComplete="off" value={note} onChange={(e) => setNote(e.target.value)} className={inputCls} />
         </Field>
+        {payment && "debtId" in owner && <CashToggle id={`${id}-c`} checked={cash} onChange={setCash} />}
         <p role="alert" className="mt-3 min-h-6 text-body text-accent-text">
           {error}
         </p>

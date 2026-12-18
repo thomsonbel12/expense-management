@@ -255,4 +255,35 @@ describe("ConfirmCard repayment person", () => {
     fireEvent.click(screen.getByLabelText("Cho mượn"));
     expect((screen.getByLabelText("Người") as HTMLElement).tagName).toBe("INPUT");
   });
+
+  it("Tiền đi qua tài khoản is on by default and saved with the entry", async () => {
+    actions.commitEntry.mockResolvedValue({ ok: true, savedIds: [] });
+    render(<ConfirmCard request={{ mode: "create", entry: repayEntry, source: "text" }} categories={categories} debtPeople={people} today="2026-12-16" onClose={() => {}} />);
+    expect((screen.getByLabelText("Tiền đi qua tài khoản") as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Lưu" }));
+    await waitFor(() => expect(actions.commitEntry).toHaveBeenCalled());
+    expect(actions.commitEntry.mock.calls[0][0]).toMatchObject({ type: "debt_payment", cash: true });
+  });
+
+  it("a repayment in kind (trả bằng đồ) starts with the box off", async () => {
+    actions.commitEntry.mockResolvedValue({ ok: true, savedIds: [] });
+    render(
+      <ConfirmCard
+        request={{ mode: "create", entry: repayEntry, source: "text", typed: "tuan trả bằng đồ 50k" }}
+        categories={categories}
+        debtPeople={people}
+        today="2026-12-16"
+        onClose={() => {}}
+      />,
+    );
+    expect((screen.getByLabelText("Tiền đi qua tài khoản") as HTMLInputElement).checked).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Lưu" }));
+    await waitFor(() => expect(actions.commitEntry).toHaveBeenCalled());
+    expect(actions.commitEntry.mock.calls[0][0]).toMatchObject({ cash: false });
+  });
+
+  it("an expense has no such box", () => {
+    render(<ConfirmCard request={{ mode: "create", entry, source: "text" }} categories={categories} today="2026-12-16" onClose={() => {}} />);
+    expect(screen.queryByLabelText("Tiền đi qua tài khoản")).toBeNull();
+  });
 });
