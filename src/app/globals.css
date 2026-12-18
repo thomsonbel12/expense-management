@@ -192,6 +192,13 @@
 [data-theme="dark"] .shore {
   background-image: url("/sky/shore-dark.svg");
 }
+/* Between the band and the shore lies the lake itself: faint ripples and reflected star glints. */
+main {
+  background: url("/sky/water.svg") repeat 0 0 / 320px 260px;
+}
+[data-theme="dark"] main {
+  background-image: url("/sky/water-dark.svg");
+}
 /* Trang chính's entry line sits on top of the tab bar: keep the page (and the shore) above both */
 main:has([data-entry-bar]) {
   padding-bottom: calc(8.5rem + env(safe-area-inset-bottom));
