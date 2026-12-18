@@ -67,14 +67,14 @@ export type Database = {
                   ]
                 },"debt_events": {
                   Row: {
-                    "amount": number,"created_at": string,"debt_id": string,"id": string,"interest_part": number,"kind": string,"note": string,"on_date": string,"principal_part": number,"user_id": string
+                    "amount": number,"cash": boolean,"created_at": string,"debt_id": string,"id": string,"interest_part": number,"kind": string,"note": string,"on_date": string,"principal_part": number,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount": number,"created_at"?: string,"debt_id": string,"id"?: string,"interest_part": number,"kind": string,"note"?: string,"on_date": string,"principal_part": number,"user_id"?: string
+                    "amount": number,"cash"?: boolean,"created_at"?: string,"debt_id": string,"id"?: string,"interest_part": number,"kind": string,"note"?: string,"on_date": string,"principal_part": number,"user_id"?: string
                   }
                   Update: {
-                    "amount"?: number,"created_at"?: string,"debt_id"?: string,"id"?: string,"interest_part"?: number,"kind"?: string,"note"?: string,"on_date"?: string,"principal_part"?: number,"user_id"?: string
+                    "amount"?: number,"cash"?: boolean,"created_at"?: string,"debt_id"?: string,"id"?: string,"interest_part"?: number,"kind"?: string,"note"?: string,"on_date"?: string,"principal_part"?: number,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -87,14 +87,14 @@ isOneToOne: false
                   ]
                 },"debts": {
                   Row: {
-                    "card_id": string | null,"created_at": string,"direction": string,"id": string,"note": string,"person": string,"principal": number,"purchase_transaction_id": string | null,"rate_bp": number,"start_date": string,"user_id": string
+                    "card_id": string | null,"cash": boolean,"created_at": string,"direction": string,"id": string,"note": string,"person": string,"principal": number,"purchase_transaction_id": string | null,"rate_bp": number,"start_date": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "card_id"?: string | null,"created_at"?: string,"direction": string,"id"?: string,"note"?: string,"person": string,"principal": number,"purchase_transaction_id"?: string | null,"rate_bp"?: number,"start_date": string,"user_id"?: string
+                    "card_id"?: string | null,"cash"?: boolean,"created_at"?: string,"direction": string,"id"?: string,"note"?: string,"person": string,"principal": number,"purchase_transaction_id"?: string | null,"rate_bp"?: number,"start_date": string,"user_id"?: string
                   }
                   Update: {
-                    "card_id"?: string | null,"created_at"?: string,"direction"?: string,"id"?: string,"note"?: string,"person"?: string,"principal"?: number,"purchase_transaction_id"?: string | null,"rate_bp"?: number,"start_date"?: string,"user_id"?: string
+                    "card_id"?: string | null,"cash"?: boolean,"created_at"?: string,"direction"?: string,"id"?: string,"note"?: string,"person"?: string,"principal"?: number,"purchase_transaction_id"?: string | null,"rate_bp"?: number,"start_date"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -167,14 +167,14 @@ isOneToOne: false
                   ]
                 },"transactions": {
                   Row: {
-                    "amount": number,"category_id": string,"created_at": string,"debt_event_id": string | null,"id": string,"kind": string,"note": string,"occurred_on": string,"receipt_path": string | null,"recurring_item_id": string | null,"source": string,"user_id": string
+                    "amount": number,"category_id": string,"created_at": string,"debt_event_id": string | null,"id": string,"kind": string,"note": string,"occurred_on": string,"off_balance": boolean,"receipt_path": string | null,"recurring_item_id": string | null,"source": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount": number,"category_id": string,"created_at"?: string,"debt_event_id"?: string | null,"id"?: string,"kind": string,"note"?: string,"occurred_on": string,"receipt_path"?: string | null,"recurring_item_id"?: string | null,"source": string,"user_id"?: string
+                    "amount": number,"category_id": string,"created_at"?: string,"debt_event_id"?: string | null,"id"?: string,"kind": string,"note"?: string,"occurred_on": string,"off_balance"?: boolean,"receipt_path"?: string | null,"recurring_item_id"?: string | null,"source": string,"user_id"?: string
                   }
                   Update: {
-                    "amount"?: number,"category_id"?: string,"created_at"?: string,"debt_event_id"?: string | null,"id"?: string,"kind"?: string,"note"?: string,"occurred_on"?: string,"receipt_path"?: string | null,"recurring_item_id"?: string | null,"source"?: string,"user_id"?: string
+                    "amount"?: number,"category_id"?: string,"created_at"?: string,"debt_event_id"?: string | null,"id"?: string,"kind"?: string,"note"?: string,"occurred_on"?: string,"off_balance"?: boolean,"receipt_path"?: string | null,"recurring_item_id"?: string | null,"source"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
