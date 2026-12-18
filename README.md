@@ -168,6 +168,14 @@ Migration chạy tự động khi deploy (mục 8). Nó thêm bảng `cards` (v�
 
 Mỗi khoản cho mượn / đi mượn và mỗi lần trả nợ có ô **Tiền đi qua tài khoản**. Bật thì phần gốc cộng trừ vào số dư Tài khoản đúng ngày đó (cho mượn trừ, nhận trả cộng; đi mượn cộng, trả nợ trừ); tắt thì chỉ ghi sổ. Gõ ở ô nhập thì ô bật sẵn, trừ khi câu có "bằng đồ" hoặc "mua dùm/giùm/hộ/lại"; ghi trả trên trang Sổ nợ thì tắt sẵn. Lãi của một lần trả không qua tài khoản vẫn vào thu chi tháng nhưng không đụng số dư. Bỏ lãi / bỏ gốc và nợ thẻ không có ô này (thẻ trừ khi trả thẻ). Khoản cũ trước bản này đều tắt, nên số dư không đổi khi cập nhật; muốn tính thì sửa khoản hoặc lần trả và bật ô. Trang chính và Ví có dòng **Sắp trừ** = tổng các thẻ đang nợ, kèm hạn gần nhất.
 
+### 7.3 Ngân sách theo nhóm, mục tiêu tiết kiệm, nhận xét tháng (migration 0011)
+
+- **Ngân sách theo nhóm**: Cài đặt → bấm một danh mục chi → ô *Ngân sách/tháng* (để trống là bỏ). Thống kê có mục *Ngân sách theo nhóm*; Trang chính nhắc tối đa 3 nhóm đã dùng từ 80% hoặc vượt.
+- **Mục tiêu tiết kiệm**: khi tạo/sửa ví tiết kiệm, nhập *Mục tiêu* và *Hạn* (tuỳ chọn). Trang Ví hiện phần trăm, số còn thiếu và cần để dành bao nhiêu mỗi tháng tới hạn.
+- **Nhận xét tháng**: Thống kê → *Viết nhận xét*. Claude viết 3–4 câu từ tổng thu chi, chi theo nhóm và ngân sách của tháng (không gửi ghi chú hay tên người trong Sổ nợ). Lưu theo tháng; *Viết lại* tốn thêm một lượt AI trong giới hạn hằng ngày.
+
+Migration thêm cột `categories.monthly_budget`, `wallets.goal_amount`, `wallets.goal_date`, bảng `month_notes`, và cập nhật khôi phục sao lưu cùng dữ liệu dùng thử (reset xoá nhận xét và ngân sách nhóm).
+
 ## 8. Tự chạy migration khi deploy
 
 Từ nay mỗi lần deploy lên **Production**, Vercel tự áp dụng các migration còn thiếu vào Supabase thật (script `scripts/migrate.mjs`, chạy tự động trước `next build` qua `prebuild`). Bạn không cần dán SQL vào SQL Editor nữa. Làm một lần như sau:

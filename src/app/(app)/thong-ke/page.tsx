@@ -6,6 +6,7 @@ import MonthsChart from "@/components/MonthsChart";
 import ViewSwitch from "@/components/ViewSwitch";
 import YearOverview from "@/components/YearOverview";
 import MonthStrip from "@/components/MonthStrip";
+import MonthNote from "@/components/MonthNote";
 import ScreenHeader from "@/components/ui/ScreenHeader";
 import { requireUser } from "@/lib/auth/session";
 import { lastDayOfMonth, monthOf, monthParam, todayVN } from "@/lib/dates";
@@ -26,8 +27,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
   const from = `${months[0]}-01`;
   const to = `${month}-${String(lastDayOfMonth(month)).padStart(2, "0")}`;
 
-  const [cats, txns] = await Promise.all([
+  const [cats, note, txns] = await Promise.all([
     supabase.from("categories").select("id, name, system_key, monthly_budget"),
+    supabase.from("month_notes").select("body, created_at").eq("month", month).maybeSingle(),
     // six months can pass the 1000-row cap of one select: read them page by page
     readAll(
       (a, b) =>
@@ -43,6 +45,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
     ),
   ]);
   if (cats.error) throw new Error(`thong-ke: ${cats.error.message}`);
+  if (note.error) throw new Error(`thong-ke note: ${note.error.message}`);
 
   const all: Txn[] = txns.map((t) => ({
     id: t.id,
@@ -166,6 +169,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
           </ul>
         </section>
       )}
+
+      {!isEmpty && <MonthNote month={month} note={note.data && { body: note.data.body, createdAt: note.data.created_at }} />}
 
       <section aria-labelledby="six" className="px-6 pb-4 pt-8">
         <h2 id="six" className="mb-4 text-section">

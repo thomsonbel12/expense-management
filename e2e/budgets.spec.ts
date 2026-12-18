@@ -1,0 +1,76 @@
+import { expect, test, type Page } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
+
+const admin = () =>
+  createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
+
+/** Clean slate for the e2e user: no entries, wallets, notes or budgets. */
+async function wipe() {
+  const sb = admin();
+  const { data } = await sb.auth.admin.listUsers({ perPage: 1000 });
+  const uid = data!.users.find((u) => u.email === process.env.E2E_EMAIL)!.id;
+  for (const t of ["savings_moves", "wallets", "transactions", "debt_events", "debts", "month_notes"] as const) await sb.from(t).delete().eq("user_id", uid);
+  await sb.from("categories").update({ monthly_budget: null }).eq("user_id", uid);
+}
+
+test.beforeEach(wipe);
+test.afterEach(wipe);
+
+async function login(page: Page) {
+  await page.addInitScript(() => localStorage.setItem("vhy-theme", "light"));
+  await page.goto("/login");
+  await page.locator("#email").fill(process.env.E2E_EMAIL!);
+  await page.locator("#password").fill(process.env.E2E_PASSWORD!);
+  await page.getByRole("button", { name: "Đăng nhập" }).click();
+  await expect(page.getByLabel("Ghi một khoản")).toBeVisible();
+}
+
+test("a category budget shows on Thống kê and warns on Trang chính; the AI month note is kept", async ({ page }) => {
+  await login(page);
+
+  await page.goto("/cai-dat");
+  await page.getByRole("button", { name: "Đổi tên Ăn uống" }).click();
+  let sheet = page.getByRole("dialog");
+  await sheet.getByLabel("Ngân sách/tháng").fill("30000");
+  await sheet.getByRole("button", { name: "Lưu", exact: true }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByText("ngân sách 30k/tháng")).toBeVisible();
+
+  await page.goto("/");
+  await page.getByLabel("Ghi một khoản").fill("cà phê 25k");
+  await page.getByRole("button", { name: "Gửi" }).click();
+  sheet = page.getByRole("dialog");
+  await sheet.getByRole("button", { name: "Lưu", exact: true }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("list", { name: "Ngân sách theo nhóm" })).toContainText("Ăn uống đã dùng 83% (25k/30k)");
+
+  await page.goto("/thong-ke");
+  const budgets = page.getByRole("region", { name: "Ngân sách theo nhóm" });
+  await expect(budgets).toContainText("25k / 30k");
+
+  await page.getByRole("button", { name: "Viết nhận xét" }).click();
+  await expect(page.getByTestId("month-note")).toContainText("Ăn uống vẫn là nhóm lớn nhất");
+  await page.reload();
+  await expect(page.getByTestId("month-note")).toContainText("Ăn uống vẫn là nhóm lớn nhất");
+  await expect(page.getByRole("button", { name: "Viết lại" })).toBeVisible();
+});
+
+test("a savings wallet with a goal shows its progress on Ví", async ({ page }) => {
+  await login(page);
+  await page.goto("/vi");
+  await page.getByRole("button", { name: "Tạo ví" }).click();
+  const sheet = page.getByRole("dialog");
+  await sheet.getByLabel("Số dư tài khoản lúc này").fill("1000000");
+  await sheet.getByRole("button", { name: "Lưu", exact: true }).click();
+  await expect(sheet.getByRole("heading", { name: "Thêm ví tiết kiệm" })).toBeVisible();
+  await sheet.getByLabel("Tên ví").fill("Mua xe");
+  await sheet.getByLabel("Số dư lúc tạo ví").fill("12000000");
+  await sheet.getByLabel("Mục tiêu (tuỳ chọn)").fill("30000000");
+  await sheet.getByRole("button", { name: "Lưu", exact: true }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  const goal = page.locator('[data-testid^="goal-"]');
+  await expect(goal).toContainText("Mục tiêu 30tr");
+  await expect(goal).toContainText("40%");
+  await expect(goal).toContainText("Còn thiếu 18tr");
+});
