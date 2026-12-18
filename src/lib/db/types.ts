@@ -53,14 +53,14 @@ export type Database = {
                   ]
                 },"categories": {
                   Row: {
-                    "created_at": string,"icon": string,"id": string,"kind": string,"name": string,"system_key": string | null,"user_id": string
+                    "created_at": string,"icon": string,"id": string,"kind": string,"monthly_budget": number | null,"name": string,"system_key": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"icon"?: string,"id"?: string,"kind": string,"name": string,"system_key"?: string | null,"user_id"?: string
+                    "created_at"?: string,"icon"?: string,"id"?: string,"kind": string,"monthly_budget"?: number | null,"name": string,"system_key"?: string | null,"user_id"?: string
                   }
                   Update: {
-                    "created_at"?: string,"icon"?: string,"id"?: string,"kind"?: string,"name"?: string,"system_key"?: string | null,"user_id"?: string
+                    "created_at"?: string,"icon"?: string,"id"?: string,"kind"?: string,"monthly_budget"?: number | null,"name"?: string,"system_key"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -110,6 +110,20 @@ isOneToOne: false
       referencedRelation: "transactions"
       referencedColumns: ["id","user_id"]
     }
+                  ]
+                },"month_notes": {
+                  Row: {
+                    "body": string,"created_at": string,"month": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"created_at"?: string,"month": string,"user_id"?: string
+                  }
+                  Update: {
+                    "body"?: string,"created_at"?: string,"month"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
                   ]
                 },"profiles": {
                   Row: {
@@ -199,14 +213,14 @@ isOneToOne: false
                   ]
                 },"wallets": {
                   Row: {
-                    "created_at": string,"id": string,"kind": string,"name": string,"opened_on": string,"opening_balance": number,"user_id": string
+                    "created_at": string,"goal_amount": number | null,"goal_date": string | null,"id": string,"kind": string,"name": string,"opened_on": string,"opening_balance": number,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"kind": string,"name": string,"opened_on": string,"opening_balance": number,"user_id"?: string
+                    "created_at"?: string,"goal_amount"?: number | null,"goal_date"?: string | null,"id"?: string,"kind": string,"name": string,"opened_on": string,"opening_balance": number,"user_id"?: string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"kind"?: string,"name"?: string,"opened_on"?: string,"opening_balance"?: number,"user_id"?: string
+                    "created_at"?: string,"goal_amount"?: number | null,"goal_date"?: string | null,"id"?: string,"kind"?: string,"name"?: string,"opened_on"?: string,"opening_balance"?: number,"user_id"?: string
                   }
                   Relationships: [
                     
