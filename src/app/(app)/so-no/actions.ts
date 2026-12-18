@@ -51,9 +51,11 @@ async function commit(supabase: Db, plan: CommitPlan): Promise<DebtResult> {
 }
 
 /** Ghi trả nợ on one specific debt: same planning path as a typed "Tuấn trả 500k", narrowed to this debt. */
-export async function recordPayment(debtId: string, amountVnd: number, date: string, noteText: string): Promise<DebtResult> {
+export async function recordPayment(debtId: string, amountVnd: number, date: string, noteText: string, cash = false): Promise<DebtResult> {
   await requireUser();
-  const parsed = z.object({ debtId: id, amountVnd: money, date: isoDate, noteText: note }).safeParse({ debtId, amountVnd, date, noteText });
+  const parsed = z
+    .object({ debtId: id, amountVnd: money, date: isoDate, noteText: note, cash: z.boolean() })
+    .safeParse({ debtId, amountVnd, date, noteText, cash });
   if (!parsed.success) return { ok: false, error: BAD_INPUT };
   const v = parsed.data;
   const supabase = await createServerSupabase();
@@ -62,7 +64,7 @@ export async function recordPayment(debtId: string, amountVnd: number, date: str
     const debt = await findDebt(supabase, v.debtId);
     if (!debt) return { ok: false, error: NOT_FOUND };
     const plan = planCommit(
-      { type: "debt_payment", direction: debt.direction, person: debt.person, amount: v.amountVnd, date: v.date, note: v.noteText },
+      { type: "debt_payment", direction: debt.direction, person: debt.person, amount: v.amountVnd, date: v.date, note: v.noteText, cash: v.cash },
       [debt],
       await interestCategoryIds(supabase),
     );
@@ -96,7 +98,7 @@ export async function waive(
   }
 }
 
-const EventPatchSchema = z.object({ amount: money, date: isoDate, note }).nullable();
+const EventPatchSchema = z.object({ amount: money, date: isoDate, note, cash: z.boolean() }).nullable();
 export type EventPatch = z.input<typeof EventPatchSchema>;
 
 /**
@@ -127,6 +129,7 @@ const DebtPatchSchema = z.object({
   ratePercent: z.number().min(0).max(100),
   startDate: isoDate,
   note,
+  cash: z.boolean(),
 });
 export type DebtPatch = z.input<typeof DebtPatchSchema>;
 
@@ -149,6 +152,7 @@ export async function editDebt(debtId: string, patch: DebtPatch): Promise<DebtRe
         rate_bp: Math.round(p.ratePercent * 100),
         start_date: p.startDate,
         note: p.note.trim(),
+        cash: p.cash,
       })
       .eq("id", debtId)
       .select("id");

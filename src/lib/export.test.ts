@@ -133,6 +133,21 @@ describe("validateBundle", () => {
   });
 });
 
+describe("cash flags in a bundle", () => {
+  it("keeps cash on debts and events and off_balance on transactions", () => {
+    const flagged = {
+      ...sample,
+      debts: sample.debts.map((d) => ({ ...d, cash: true })),
+      debtEvents: sample.debtEvents.map((e) => ({ ...e, cash: true })),
+      transactions: sample.transactions.map((t) => ({ ...t, off_balance: true })),
+    };
+    const v = validateBundle(JSON.parse(JSON.stringify(flagged)));
+    expect(v.debts[0].cash).toBe(true);
+    expect(v.transactions[0].off_balance).toBe(true);
+    if (v.debtEvents.length) expect(v.debtEvents[0].cash).toBe(true);
+  });
+});
+
 describe("cards in a bundle", () => {
   const CARD = "0b6f1c1e-8888-4888-8888-888888888888";
   const card = { id: CARD, user_id: USER, name: "HSBC", due_day: 10, late_rate_bp: 0, created_at: "2026-12-01T00:00:00Z" };

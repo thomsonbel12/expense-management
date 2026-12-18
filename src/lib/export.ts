@@ -44,6 +44,8 @@ const TransactionSchema = z.object({
   recurring_item_id: uuid.nullable(),
   debt_event_id: uuid.nullable(),
   created_at: timestamp,
+  // added with the cash flag (migration 0010); older backups do not have it
+  off_balance: z.boolean().optional(),
 });
 
 const DebtSchema = z.object({
@@ -59,6 +61,7 @@ const DebtSchema = z.object({
   // added with cards (migration 0008); a backup made before has neither
   card_id: uuid.nullable().optional(),
   purchase_transaction_id: uuid.nullable().optional(),
+  cash: z.boolean().optional(),
 });
 
 const CardSchema = z.object({
@@ -81,6 +84,7 @@ const DebtEventSchema = z.object({
   principal_part: dong,
   note: text(5000),
   created_at: timestamp,
+  cash: z.boolean().optional(),
 });
 
 const RecurringItemSchema = z.object({

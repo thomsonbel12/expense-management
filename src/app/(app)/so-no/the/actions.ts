@@ -216,7 +216,7 @@ export async function editCardPayment(
     const [card, debts, cats] = await Promise.all([findCard(supabase, cardId), loadDebts(supabase), interestCategoryIds(supabase)]);
     if (!card) return { ok: false, error: NOT_FOUND };
     const own = debts.filter((d) => d.cardId === card.id);
-    const res = await writeRewrite(supabase, planRewrite(own, historyGroups(own, true), eventId, parsed.data, card.name, cats));
+    const res = await writeRewrite(supabase, planRewrite(own, historyGroups(own, true), eventId, parsed.data && { ...parsed.data, cash: false }, card.name, cats));
     if (res.ok) revalidatePath("/", "layout");
     return res;
   } catch (e) {

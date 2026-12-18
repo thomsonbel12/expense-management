@@ -163,6 +163,7 @@ const EntryDraftSchema = z.discriminatedUnion("type", [
     ratePercent: z.number().min(0).max(100),
     date: isoDate,
     note,
+    cash: z.boolean(),
   }),
   z.object({
     type: z.literal("debt_payment"),
@@ -171,6 +172,7 @@ const EntryDraftSchema = z.discriminatedUnion("type", [
     amount,
     date: isoDate,
     note,
+    cash: z.boolean(),
   }),
 ]);
 
