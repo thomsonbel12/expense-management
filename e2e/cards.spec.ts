@@ -156,3 +156,34 @@ test("repayments pick the person from a list, and any entry in the history can b
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(rows).toHaveCount(1);
 });
+
+test("Tiền đi qua tài khoản: lending moves Tài khoản, a repayment in kind does not", async ({ page }) => {
+  const sb = admin();
+  await sb.from("wallets").insert({ user_id: await e2eUserId(), kind: "account", name: "Tài khoản", opening_balance: 1_000_000, opened_on: "2026-01-01" });
+  await login(page);
+
+  const send = async (typed: string, cash: boolean) => {
+    await page.goto("/");
+    await page.getByLabel("Ghi một khoản").fill(typed);
+    await page.getByRole("button", { name: "Gửi" }).click();
+    const sheet = page.getByRole("dialog");
+    await expect(sheet.getByLabel("Tiền đi qua tài khoản")).toBeChecked({ checked: cash });
+    await sheet.getByRole("button", { name: "Lưu", exact: true }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  };
+
+  await send("cho tuan mượn 100k", true);
+  await expect(await accountBalance(page)).toHaveText("900.000đ");
+
+  await send("tuan trả bằng đồ 50k", false);
+  await expect(await accountBalance(page)).toHaveText("900.000đ");
+
+  await send("tuan trả 20k", true);
+  await expect(await accountBalance(page)).toHaveText("920.000đ");
+
+  // the history shows which repayment went through the account; still owed 30k
+  await page.goto("/so-no");
+  await page.getByRole("link", { name: /tuan/i }).click();
+  await expect(page.getByRole("button", { name: /^Nhận trả \d/ }).first()).toContainText("qua tài khoản");
+  await expect(page.getByText("30.000").first()).toBeVisible();
+});

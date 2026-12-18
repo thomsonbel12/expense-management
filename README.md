@@ -146,7 +146,7 @@ Giới hạn gói Free: 200 kết nối đồng thời và 2 triệu tin nhắn 
 
 ## 7. Ví: tài khoản và ví tiết kiệm (migration 0007)
 
-Màn **Ví** (`/vi`, mở từ dòng dưới số dư ở Trang chính hoặc từ Cài đặt → Ví) ghi số dư tài khoản và các ví tiết kiệm, mỗi cái với số dư lúc tạo ví. Gửi vào tiết kiệm trừ tài khoản, rút từ tiết kiệm ("rút ruột công trình") cộng lại vào tài khoản; bảng theo tháng cho biết mỗi tháng gửi vào, rút ra và tiết kiệm ròng bao nhiêu. Số dư không được lưu mà tính lại từ số dư ban đầu + các khoản gửi/rút + thu chi trong sổ (mua bằng thẻ trừ vào tài khoản khi trả thẻ, xem mục 7.1; các khoản cho vay, đi vay khác ở Sổ nợ không tính). Mọi thứ cũ (tổng tháng, sổ nợ, thống kê, ngân sách) giữ nguyên.
+Màn **Ví** (`/vi`, mở từ dòng dưới số dư ở Trang chính hoặc từ Cài đặt → Ví) ghi số dư tài khoản và các ví tiết kiệm, mỗi cái với số dư lúc tạo ví. Gửi vào tiết kiệm trừ tài khoản, rút từ tiết kiệm ("rút ruột công trình") cộng lại vào tài khoản; bảng theo tháng cho biết mỗi tháng gửi vào, rút ra và tiết kiệm ròng bao nhiêu. Số dư không được lưu mà tính lại từ số dư ban đầu + các khoản gửi/rút + thu chi trong sổ (mua bằng thẻ trừ vào tài khoản khi trả thẻ, xem mục 7.1; khoản ở Sổ nợ chỉ tính khi bật "Tiền đi qua tài khoản", xem mục 7.2). Mọi thứ cũ (tổng tháng, sổ nợ, thống kê, ngân sách) giữ nguyên.
 
 **Chủ app tự chạy migration `0007_wallets.sql` trên Supabase thật, TRƯỚC khi đưa bản app mới lên Vercel (hãy chạy migration xong rồi mới deploy bản mới):**
 
@@ -163,6 +163,10 @@ Migration cũng cập nhật hai hàm: khôi phục từ file sao lưu giữ c�
 Trong **Sổ nợ**, mục **Thẻ & trả sau** (trên hai tab) giữ thẻ tín dụng và ví trả sau (HSBC, SPaylater…): tên, ngày đến hạn trong tháng (có thể để trống) và lãi khi trễ hạn (chỉ để xem, app không tự tính). Khi ghi một khoản chi, dòng **Trả bằng** chọn "Tài khoản" hoặc một thẻ; mua bằng thẻ thì khoản chi vẫn vào tổng tháng như thường, đồng thời thành một món nợ của thẻ. Trang thẻ (`/so-no/the/<id>`) có **Trả thẻ** (trả các món cũ trước), **Ghi lãi / phí** (một khoản chi nhóm "Lãi đi vay" trả bằng thẻ), **Sửa thẻ**, **Xoá thẻ** (khi hết nợ). Số dư Tài khoản chỉ giảm khi trả thẻ, đúng bằng phần gốc của các món mua. Trang chính nhắc từ 3 ngày trước hạn; Lịch có dấu thẻ ở ngày đến hạn. Thẻ mới có thể nhận các khoản "Đi mượn" cùng tên đang mở (ví dụ khoản SPaylater ghi từ trước). Món mua đã được trả một phần thì không sửa số tiền, ngày, thẻ hay xoá được nữa.
 
 Migration chạy tự động khi deploy (mục 8). Nó thêm bảng `cards` (vào cả Realtime), hai cột `card_id`, `purchase_transaction_id` trên `debts` (dữ liệu cũ để trống), và cập nhật `commit_entry`, khôi phục sao lưu (file cũ không có thẻ thì thẻ hiện tại được giữ) và dữ liệu dùng thử (một "Thẻ tín dụng" hạn ngày 10).
+
+### 7.2 Tiền đi qua tài khoản (migration 0010)
+
+Mỗi khoản cho mượn / đi mượn và mỗi lần trả nợ có ô **Tiền đi qua tài khoản**. Bật thì phần gốc cộng trừ vào số dư Tài khoản đúng ngày đó (cho mượn trừ, nhận trả cộng; đi mượn cộng, trả nợ trừ); tắt thì chỉ ghi sổ. Gõ ở ô nhập thì ô bật sẵn, trừ khi câu có "bằng đồ" hoặc "mua dùm/giùm/hộ/lại"; ghi trả trên trang Sổ nợ thì tắt sẵn. Lãi của một lần trả không qua tài khoản vẫn vào thu chi tháng nhưng không đụng số dư. Bỏ lãi / bỏ gốc và nợ thẻ không có ô này (thẻ trừ khi trả thẻ). Khoản cũ trước bản này đều tắt, nên số dư không đổi khi cập nhật; muốn tính thì sửa khoản hoặc lần trả và bật ô. Trang chính và Ví có dòng **Sắp trừ** = tổng các thẻ đang nợ, kèm hạn gần nhất.
 
 ## 8. Tự chạy migration khi deploy
 

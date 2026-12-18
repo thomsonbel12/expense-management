@@ -18,7 +18,7 @@ async function e2eUserId() {
 async function wipe() {
   const sb = admin();
   const uid = await e2eUserId();
-  for (const t of ["savings_moves", "wallets", "transactions"] as const) await sb.from(t).delete().eq("user_id", uid);
+  for (const t of ["savings_moves", "wallets", "transactions", "debt_events", "debts"] as const) await sb.from(t).delete().eq("user_id", uid);
 }
 
 test.beforeEach(wipe);
@@ -99,7 +99,7 @@ test("create wallets, deposit, withdraw, the monthly table follows, overdraw is 
   // opening balances; the 25k coffee spent today is counted (the account starts today)
   await expect(balance(page, "savings")).toHaveText("30.000.000đ");
   await expect(balance(page, "account")).toHaveText("12.375.000đ");
-  await expect(page.getByText("Mua bằng thẻ trừ vào Tài khoản khi bạn trả thẻ; các khoản nợ khác không tính.")).toBeVisible();
+  await expect(page.getByText("Mua bằng thẻ trừ vào Tài khoản khi bạn trả thẻ; khoản nợ chỉ tính khi bật Tiền đi qua tài khoản.")).toBeVisible();
   await shot(page, "05-vi-balances", { full: true });
 
   // deposit 5tr: account −5tr, savings +5tr
