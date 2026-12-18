@@ -25,6 +25,7 @@ export default function HistoryList({
   payLabel,
   today,
   showSplit = true,
+  cashBox = false,
 }: {
   rows: HistoryRow[];
   owner: { debtId: string } | { cardId: string };
@@ -32,6 +33,8 @@ export default function HistoryList({
   payLabel: string;
   today: string;
   showSplit?: boolean;
+  /** offer "Tiền đi qua tài khoản" on payments (not on card debts) */
+  cashBox?: boolean;
 }) {
   const [open, setOpen] = useState<HistoryRow | null>(null);
   if (rows.length === 0) return <p className="px-6 py-5 text-body italic text-muted">Chưa có lần trả nào.</p>;
@@ -58,7 +61,7 @@ export default function HistoryList({
           </li>
         ))}
       </ul>
-      {open && <EventSheet row={open} owner={owner} payLabel={payLabel} today={today} onClose={() => setOpen(null)} />}
+      {open && <EventSheet row={open} owner={owner} payLabel={payLabel} today={today} cashBox={cashBox} onClose={() => setOpen(null)} />}
     </>
   );
 }
@@ -68,8 +71,10 @@ function EventSheet({
   owner,
   payLabel,
   today,
+  cashBox,
   onClose,
 }: {
+  cashBox: boolean;
   row: HistoryRow;
   owner: { debtId: string } | { cardId: string };
   payLabel: string;
@@ -117,7 +122,7 @@ function EventSheet({
         <Field label="Ghi chú" htmlFor={`${id}-n`}>
           <input id={`${id}-n`} maxLength={300} autoComplete="off" value={note} onChange={(e) => setNote(e.target.value)} className={inputCls} />
         </Field>
-        {payment && "debtId" in owner && <CashToggle id={`${id}-c`} checked={cash} onChange={setCash} />}
+        {payment && cashBox && <CashToggle id={`${id}-c`} checked={cash} onChange={setCash} />}
         <p role="alert" className="mt-3 min-h-6 text-body text-accent-text">
           {error}
         </p>

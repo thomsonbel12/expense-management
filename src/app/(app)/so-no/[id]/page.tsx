@@ -84,7 +84,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         <h2 id="history" className="border-b border-rule px-6 pb-2 text-section">
           Lịch sử
         </h2>
-        <HistoryList rows={history} owner={{ debtId: debt.id }} payLabel={lent ? "Nhận trả" : "Trả"} today={today} />
+        <HistoryList rows={history} owner={{ debtId: debt.id }} payLabel={lent ? "Nhận trả" : "Trả"} today={today} cashBox={debt.cardId === null} />
       </section>
     </>
   );
