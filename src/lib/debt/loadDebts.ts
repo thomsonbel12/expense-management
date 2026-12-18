@@ -5,13 +5,15 @@ import type { OpenDebt } from "@/lib/entries/commit";
 
 type Db = SupabaseClient<Database>;
 
-export type StoredEvent = DebtEvent & { id: string; note: string; createdAt: string };
+export type StoredEvent = DebtEvent & { id: string; note: string; createdAt: string; cash: boolean };
 
 /** A debt as stored, with its events in replay order (date, then insertion). */
 export type StoredDebt = OpenDebt & {
   note: string;
   createdAt: string;
   events: StoredEvent[];
+  /** Tiền đi qua tài khoản when it was opened */
+  cash: boolean;
   /** the card this debt belongs to (migration 0008) */
   cardId: string | null;
   /** the expense that created it, when it is a card purchase */
@@ -23,7 +25,7 @@ export async function loadDebts(supabase: Db): Promise<StoredDebt[]> {
   const { data, error } = await supabase
     .from("debts")
     .select(
-      "id, person, direction, principal, rate_bp, start_date, note, created_at, card_id, purchase_transaction_id, debt_events (id, kind, on_date, amount, interest_part, principal_part, note, created_at)",
+      "id, person, direction, principal, rate_bp, start_date, note, created_at, card_id, purchase_transaction_id, cash, debt_events (id, kind, on_date, amount, interest_part, principal_part, note, created_at, cash)",
     )
     .order("start_date")
     .order("created_at");
@@ -35,6 +37,7 @@ export async function loadDebts(supabase: Db): Promise<StoredDebt[]> {
     note: d.note,
     createdAt: d.created_at,
     cardId: d.card_id,
+    cash: d.cash,
     purchaseTransactionId: d.purchase_transaction_id,
     terms: { principal: d.principal, rateBp: d.rate_bp, startDate: d.start_date },
     events: [...d.debt_events]
@@ -51,6 +54,7 @@ export async function loadDebts(supabase: Db): Promise<StoredDebt[]> {
         principalPart: e.principal_part,
         note: e.note,
         createdAt: e.created_at,
+        cash: e.cash,
       })),
   }));
 }

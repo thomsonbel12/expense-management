@@ -238,7 +238,7 @@ export function buildDemoSeed(today: string): DemoSeed {
   for (const p of payments.filter((x) => x.date <= today)) {
     const debt = openDebts.find((d) => d.id === p.debt)!;
     const planned = planCommit(
-      { type: "debt_payment", direction: debt.direction, person: debt.person, amount: p.amount, date: p.date, note: p.note },
+      { type: "debt_payment", direction: debt.direction, person: debt.person, amount: p.amount, date: p.date, note: p.note, cash: false },
       [debt],
       interestCategory,
     ).inserts.debtEvents!;

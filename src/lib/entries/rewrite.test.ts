@@ -12,6 +12,7 @@ const ev = (id: string, onDate: string, amount: number, interestPart: number, cr
   principalPart: amount - interestPart,
   note: "",
   createdAt,
+  cash: true,
 });
 
 // Tuấn: 10tr at 2%/month from 01/01; 01/02 pays 1tr (interest 200k), 01/03 pays 1tr
@@ -34,9 +35,15 @@ describe("planRewrite on one debt", () => {
     expect(plan.inserts[0].interest_transaction).toMatchObject({ kind: "income", category_id: "cat-lai-cho", amount: 400_000 });
   });
 
+  it("an edit sets its own flag and later rows keep theirs", () => {
+    const d = tuan();
+    const plan = planRewrite([d], historyGroups([d], false), "e1", { amount: 1_000_000, date: "2026-02-01", note: "", cash: false }, "Tuấn", cats);
+    expect(plan.inserts.map((e) => e.cash)).toEqual([false, true]);
+  });
+
   it("editing the latest payment changes only it", () => {
     const d = tuan();
-    const plan = planRewrite([d], historyGroups([d], false), "e2", { amount: 500_000, date: "2026-03-01", note: "bớt" }, "Tuấn", cats);
+    const plan = planRewrite([d], historyGroups([d], false), "e2", { amount: 500_000, date: "2026-03-01", note: "bớt", cash: true }, "Tuấn", cats);
     expect(plan.drop).toEqual(["e2"]);
     expect(plan.inserts).toEqual([expect.objectContaining({ amount: 500_000, note: "bớt", on_date: "2026-03-01" })]);
   });
@@ -44,12 +51,12 @@ describe("planRewrite on one debt", () => {
   it("refuses an edit that makes a later payment pay more than is owed", () => {
     const d = tuan();
     const groups = historyGroups([d], false);
-    expect(() => planRewrite([d], groups, "e1", { amount: 10_000_000, date: "2026-02-01", note: "" }, "Tuấn", cats)).toThrow(DebtError);
+    expect(() => planRewrite([d], groups, "e1", { amount: 10_000_000, date: "2026-02-01", note: "", cash: true }, "Tuấn", cats)).toThrow(DebtError);
   });
 
   it("refuses moving a payment before the one it follows", () => {
     const d = tuan();
-    expect(() => planRewrite([d], historyGroups([d], false), "e2", { amount: 1_000_000, date: "2026-01-15", note: "" }, "Tuấn", cats)).toThrow(/Ngày trả không được trước/);
+    expect(() => planRewrite([d], historyGroups([d], false), "e2", { amount: 1_000_000, date: "2026-01-15", note: "", cash: true }, "Tuấn", cats)).toThrow(/Ngày trả không được trước/);
   });
 });
 
@@ -72,7 +79,7 @@ describe("planRewrite on a card", () => {
 
   it("editing its amount spreads the new amount oldest first", () => {
     const debts = card();
-    const plan = planRewrite(debts, historyGroups(debts, true), "pa", { amount: 400_000, date: "2026-12-10", note: "" }, "HSBC", cats);
+    const plan = planRewrite(debts, historyGroups(debts, true), "pa", { amount: 400_000, date: "2026-12-10", note: "", cash: true }, "HSBC", cats);
     expect(plan.inserts.map((e) => [e.debt_id, e.amount])).toEqual([
       ["a", 300_000],
       ["b", 100_000],

@@ -18,6 +18,8 @@ export type HistoryGroup = {
   debtId: string;
   interest: number;
   principal: number;
+  /** Tiền đi qua tài khoản (from its first event) */
+  cash: boolean;
 };
 
 /** History rows, oldest first. `groupPayments` joins the events one Trả thẻ wrote in one statement. */
@@ -43,6 +45,7 @@ export function historyGroups(debts: HistoryDebt[], groupPayments: boolean): His
           debtId: d.id,
           interest: e.interestPart,
           principal: e.principalPart,
+          cash: e.cash,
         });
       }
     }
@@ -62,7 +65,7 @@ export function planRewrite(
   debts: HistoryDebt[],
   groups: HistoryGroup[],
   eventId: string,
-  patch: { amount: number; date: string; note: string } | null,
+  patch: { amount: number; date: string; note: string; cash: boolean } | null,
   name: string,
   categoryIds: { lai_cho_muon: string; lai_di_vay: string },
 ): { drop: string[]; inserts: PlannedDebtEvent[] } {
@@ -71,7 +74,7 @@ export function planRewrite(
   const tail = groups.slice(at);
   const drop = tail.flatMap((g) => g.ids);
   const target = groups[at];
-  const edited = patch ? { ...target, ...(target.kind === "payment" ? { amount: patch.amount } : {}), date: patch.date, note: patch.note } : null;
+  const edited = patch ? { ...target, ...(target.kind === "payment" ? { amount: patch.amount } : {}), date: patch.date, note: patch.note, cash: patch.cash } : null;
   // stable: the edited row stays ahead of later rows on the same day
   const redo = [...(edited ? [edited] : []), ...tail.slice(1)].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
 
@@ -82,7 +85,7 @@ export function planRewrite(
   for (const g of redo) {
     const planned =
       g.kind === "payment"
-        ? planPaymentGroup(working, name, direction, g.amount, g.date, g.note, categoryIds)
+        ? planPaymentGroup(working, name, direction, g.amount, g.date, g.note, categoryIds, g.cash)
         : planWaiver(working.find((d) => d.id === g.debtId)!, g.date, { interest: g.interest, principal: g.principal }, g.note).inserts.debtEvents!;
     for (const e of planned) {
       working

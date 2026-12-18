@@ -36,6 +36,8 @@ export type EntryDraft =
       ratePercent: number;
       date: string;
       note: string;
+      /** Tiền đi qua tài khoản: the principal moves the account balance */
+      cash: boolean;
     }
   | {
       type: "debt_payment";
@@ -44,6 +46,8 @@ export type EntryDraft =
       amount: number;
       date: string;
       note: string;
+      /** Tiền đi qua tài khoản: the principal moves the account balance */
+      cash: boolean;
     };
 
 /** Editable fields of an existing (non-debt) transaction. */
@@ -55,6 +59,8 @@ export type OpenDebt = {
   direction: DebtDirection;
   terms: DebtTerms;
   events: DebtEvent[];
+  /** set on card debts: they never take the cash flag (card payments reach the balance on their own) */
+  cardId?: string | null;
 };
 
 /** Rows handed to the `commit_entry` Postgres function (snake_case = column names). */
@@ -80,6 +86,7 @@ export type PlannedDebt = {
   card_id?: string;
   /** 0-based index of the plan's transaction this debt is the card purchase of */
   purchase_ref?: number;
+  cash?: boolean;
 };
 
 export type PlannedInterestTransaction = {
@@ -88,6 +95,8 @@ export type PlannedInterestTransaction = {
   amount: number;
   occurred_on: string;
   note: string;
+  /** interest of a payment that did not go through the account: counted in the month, not the balance */
+  off_balance: boolean;
 };
 
 export type PlannedDebtEvent = {
@@ -98,6 +107,7 @@ export type PlannedDebtEvent = {
   interest_part: number;
   principal_part: number;
   note: string;
+  cash: boolean;
   /** recorded with source "debt", linked to this event */
   interest_transaction: PlannedInterestTransaction | null;
 };
@@ -199,6 +209,7 @@ export function planCommit(
               rate_bp: Math.round(draft.ratePercent * 100),
               start_date: draft.date,
               note: draft.note.trim(),
+              cash: draft.cash,
             },
           ],
         },
@@ -235,7 +246,7 @@ type Matching = { debt: OpenDebt; state: ReturnType<typeof replay> }[];
 function planPaymentOn(
   matching: Matching,
   person: string,
-  draft: { direction: DebtDirection; amount: number; date: string; note: string },
+  draft: { direction: DebtDirection; amount: number; date: string; note: string; cash: boolean },
   categoryIds: { lai_cho_muon: string; lai_di_vay: string },
 ): PlannedDebtEvent[] {
   for (const { state } of matching) {
@@ -262,6 +273,7 @@ function planPaymentOn(
     const { debt, state } = matching.find((m) => m.debt.id === debtId)!;
     const { interestPart, principalPart } = splitPayment(state, debt.terms.rateBp, draft.date, amount);
     const lent = draft.direction === "lent";
+    const cash = draft.cash && !debt.cardId;
     return {
       debt_id: debtId,
       kind: "payment",
@@ -270,6 +282,7 @@ function planPaymentOn(
       interest_part: interestPart,
       principal_part: principalPart,
       note: draft.note.trim(),
+      cash,
       interest_transaction:
         interestPart > 0
           ? {
@@ -278,6 +291,7 @@ function planPaymentOn(
               amount: interestPart,
               occurred_on: draft.date,
               note: lent ? `Lãi ${person} trả` : `Lãi trả ${person}`,
+              off_balance: !draft.cash && !debt.cardId,
             }
           : null,
     };
@@ -296,6 +310,7 @@ export function planPaymentGroup(
   date: string,
   note: string,
   categoryIds: { lai_cho_muon: string; lai_di_vay: string },
+  cash: boolean,
 ): PlannedDebtEvent[] {
   const matching = debts
     .filter((d) => d.terms.startDate <= date)
@@ -303,7 +318,7 @@ export function planPaymentGroup(
     .filter(({ debt, state }) => snapshot(debt.terms, debt.events, state.lastDate).status === "open")
     .sort((a, b) => (a.debt.terms.startDate < b.debt.terms.startDate ? -1 : a.debt.terms.startDate > b.debt.terms.startDate ? 1 : 0));
   if (matching.length === 0) throw new EntryError("NO_DEBT", `${name.trim()} không còn nợ`);
-  return planPaymentOn(matching, name.trim(), { direction, amount, date, note }, categoryIds);
+  return planPaymentOn(matching, name.trim(), { direction, amount, date, note, cash }, categoryIds);
 }
 
 /** Trả thẻ: one payment over a card's debts, oldest first. */
@@ -315,7 +330,7 @@ export function planCardPayment(
   note: string,
   categoryIds: { lai_cho_muon: string; lai_di_vay: string },
 ): CommitPlan {
-  return { inserts: { debtEvents: planPaymentGroup(cardDebts, card.name, "borrowed", amount, date, note, categoryIds) } };
+  return { inserts: { debtEvents: planPaymentGroup(cardDebts, card.name, "borrowed", amount, date, note, categoryIds, false) } };
 }
 
 /**
@@ -340,6 +355,7 @@ export function planWaiver(
           interest_part: interestPart,
           principal_part: principalPart,
           note: note.trim(),
+          cash: false,
           interest_transaction: null,
         },
       ],

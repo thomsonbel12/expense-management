@@ -39,9 +39,10 @@ const debt = (id: string, cardId: string | null, principal: number, paid = 0): S
   createdAt: "2026-12-01T00:00:00Z",
   cardId,
   purchaseTransactionId: null,
+  cash: false,
   terms: { principal, rateBp: 0, startDate: "2026-12-01" },
   events: paid
-    ? [{ id: `e-${id}`, kind: "payment", onDate: "2026-12-02", amount: paid, interestPart: 0, principalPart: paid, note: "", createdAt: "2026-12-02T00:00:00Z" }]
+    ? [{ id: `e-${id}`, kind: "payment", onDate: "2026-12-02", amount: paid, interestPart: 0, principalPart: paid, note: "", createdAt: "2026-12-02T00:00:00Z", cash: false }]
     : [],
 });
 

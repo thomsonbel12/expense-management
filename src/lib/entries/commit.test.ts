@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DebtError } from "@/lib/debt/debt";
-import { assertNotAfterToday, EntryError, FUTURE_DATE_MESSAGE, normalizePerson, planCardPayment, planCommit, type OpenDebt } from "./commit";
+import { assertNotAfterToday, EntryError, FUTURE_DATE_MESSAGE, normalizePerson, planCardPayment, planCommit, planWaiver, type OpenDebt } from "./commit";
 
 const cats = { lai_cho_muon: "cat-lai-cho-muon", lai_di_vay: "cat-lai-di-vay" };
 
@@ -65,19 +65,19 @@ describe("planCommit", () => {
 
   it("debt_open → one debt, no transaction; rate percent becomes basis points", () => {
     const plan = planCommit(
-      { type: "debt_open", direction: "lent", person: " Tuấn ", principal: 2_000_000, ratePercent: 2, date: "2026-12-16", note: "" },
+      { type: "debt_open", direction: "lent", person: " Tuấn ", principal: 2_000_000, ratePercent: 2, date: "2026-12-16", note: "", cash: true },
       [],
       cats,
     );
     expect(plan.inserts).toEqual({
-      debts: [{ direction: "lent", person: "Tuấn", principal: 2_000_000, rate_bp: 200, start_date: "2026-12-16", note: "" }],
+      debts: [{ direction: "lent", person: "Tuấn", principal: 2_000_000, rate_bp: 200, start_date: "2026-12-16", note: "", cash: true }],
     });
     expect(plan.inserts.transactions).toBeUndefined();
   });
 
   it("debt_open with fractional percent rounds to whole basis points", () => {
     const plan = planCommit(
-      { type: "debt_open", direction: "borrowed", person: "Lan", principal: 1_000_000, ratePercent: 1.5, date: "2026-12-16", note: "" },
+      { type: "debt_open", direction: "borrowed", person: "Lan", principal: 1_000_000, ratePercent: 1.5, date: "2026-12-16", note: "", cash: true },
       [],
       cats,
     );
@@ -86,7 +86,7 @@ describe("planCommit", () => {
 
   it("debt_payment 500k one month later → event 40k/460k + interest income in lai_cho_muon", () => {
     const plan = planCommit(
-      { type: "debt_payment", direction: "lent", person: "tuan", amount: 500_000, date: "2026-02-01", note: "" },
+      { type: "debt_payment", direction: "lent", person: "tuan", amount: 500_000, date: "2026-02-01", note: "", cash: true },
       [tuan()],
       cats,
     );
@@ -99,12 +99,14 @@ describe("planCommit", () => {
         interest_part: 40_000,
         principal_part: 460_000,
         note: "",
+        cash: true,
         interest_transaction: {
           kind: "income",
           category_id: "cat-lai-cho-muon",
           amount: 40_000,
           occurred_on: "2026-02-01",
           note: "Lãi Tuấn trả",
+          off_balance: false,
         },
       },
     ]);
@@ -117,7 +119,7 @@ describe("planCommit", () => {
     const newer = tuan({ id: "new", person: "TUẤN", terms: { principal: 1_000_000, rateBp: 0, startDate: "2026-01-10" } });
     const other = tuan({ id: "lan", person: "Lan", terms: { principal: 5_000_000, rateBp: 0, startDate: "2025-01-01" } });
     const plan = planCommit(
-      { type: "debt_payment", direction: "lent", person: "Tuấn", amount: 500_000, date: "2026-02-01", note: "" },
+      { type: "debt_payment", direction: "lent", person: "Tuấn", amount: 500_000, date: "2026-02-01", note: "", cash: true },
       [newer, other, older],
       cats,
     );
@@ -130,7 +132,7 @@ describe("planCommit", () => {
   it("ignores same-name debts in the other direction", () => {
     const borrowed = tuan({ id: "b", direction: "borrowed", terms: { principal: 9_000_000, rateBp: 0, startDate: "2025-01-01" } });
     const plan = planCommit(
-      { type: "debt_payment", direction: "lent", person: "Tuấn", amount: 100_000, date: "2026-02-01", note: "" },
+      { type: "debt_payment", direction: "lent", person: "Tuấn", amount: 100_000, date: "2026-02-01", note: "", cash: true },
       [borrowed, tuan()],
       cats,
     );
@@ -140,7 +142,7 @@ describe("planCommit", () => {
   it("overpay → throws OVERPAY with the owed amount", () => {
     expect(() =>
       planCommit(
-        { type: "debt_payment", direction: "lent", person: "Tuấn", amount: 3_000_000, date: "2026-02-01", note: "" },
+        { type: "debt_payment", direction: "lent", person: "Tuấn", amount: 3_000_000, date: "2026-02-01", note: "", cash: true },
         [tuan()],
         cats,
       ),
@@ -149,7 +151,7 @@ describe("planCommit", () => {
 
   it("borrowed payment interest → expense in lai_di_vay", () => {
     const plan = planCommit(
-      { type: "debt_payment", direction: "borrowed", person: "Tuấn", amount: 500_000, date: "2026-02-01", note: "" },
+      { type: "debt_payment", direction: "borrowed", person: "Tuấn", amount: 500_000, date: "2026-02-01", note: "", cash: true },
       [tuan({ direction: "borrowed" })],
       cats,
     );
@@ -159,12 +161,13 @@ describe("planCommit", () => {
       amount: 40_000,
       occurred_on: "2026-02-01",
       note: "Lãi trả Tuấn",
+      off_balance: false,
     });
   });
 
   it("zero-rate payment → event but no transaction", () => {
     const plan = planCommit(
-      { type: "debt_payment", direction: "lent", person: "Tuấn", amount: 500_000, date: "2026-02-01", note: "" },
+      { type: "debt_payment", direction: "lent", person: "Tuấn", amount: 500_000, date: "2026-02-01", note: "", cash: true },
       [tuan({ terms: { principal: 2_000_000, rateBp: 0, startDate: "2026-01-01" } })],
       cats,
     );
@@ -182,7 +185,7 @@ describe("planCommit", () => {
       events: [{ kind: "payment", onDate: "2026-02-01", amount: 500_000, interestPart: 40_000, principalPart: 460_000 }],
     });
     const plan = planCommit(
-      { type: "debt_payment", direction: "lent", person: "Tuấn", amount: 1_570_800, date: "2026-03-01", note: "" },
+      { type: "debt_payment", direction: "lent", person: "Tuấn", amount: 1_570_800, date: "2026-03-01", note: "", cash: true },
       [closed, partlyPaid],
       cats,
     );
@@ -195,7 +198,7 @@ describe("planCommit", () => {
   it("no open debt with that person → EntryError NO_DEBT", () => {
     expect(() =>
       planCommit(
-        { type: "debt_payment", direction: "lent", person: "Lan", amount: 100_000, date: "2026-02-01", note: "" },
+        { type: "debt_payment", direction: "lent", person: "Lan", amount: 100_000, date: "2026-02-01", note: "", cash: true },
         [tuan()],
         cats,
       ),
@@ -207,14 +210,14 @@ describe("planCommit", () => {
     const paid = tuan({ events: [{ kind: "payment", onDate: "2026-02-01", amount: 100_000, interestPart: 40_000, principalPart: 60_000 }] });
     expect(() =>
       planCommit(
-        { type: "debt_payment", direction: "lent", person: "Tuấn", amount: 100_000, date: "2026-01-20", note: "" },
+        { type: "debt_payment", direction: "lent", person: "Tuấn", amount: 100_000, date: "2026-01-20", note: "", cash: true },
         [paid],
         cats,
       ),
     ).toThrow(DebtError);
     expect(() =>
       planCommit(
-        { type: "debt_payment", direction: "lent", person: "Tuấn", amount: 100_000, date: "2025-12-31", note: "" },
+        { type: "debt_payment", direction: "lent", person: "Tuấn", amount: 100_000, date: "2025-12-31", note: "", cash: true },
         [tuan()],
         cats,
       ),
@@ -299,7 +302,7 @@ describe("card purchases and payments", () => {
 
   it("a typed payment in lower case with extra spaces finds the card's debts", () => {
     const plan = planCommit(
-      { type: "debt_payment", direction: "borrowed", person: "  spaylater ", amount: 500_000, date: "2026-12-17", note: "" },
+      { type: "debt_payment", direction: "borrowed", person: "  spaylater ", amount: 500_000, date: "2026-12-17", note: "", cash: true },
       [spDebt("a", 950_940, "2026-12-01")],
       cats,
     );
@@ -331,5 +334,33 @@ describe("assertNotAfterToday", () => {
     expect((caught as EntryError).code).toBe("FUTURE_DATE");
     expect((caught as EntryError).message).toBe(FUTURE_DATE_MESSAGE);
     expect(FUTURE_DATE_MESSAGE).toBe("Ngày này chưa tới, bạn chọn hôm nay hoặc trước đó nhé");
+  });
+});
+
+describe("cash flag (Tiền đi qua tài khoản)", () => {
+  it("debt_open carries the flag", () => {
+    const plan = planCommit({ type: "debt_open", direction: "lent", person: "Tuấn", principal: 100_000, ratePercent: 0, date: "2026-12-18", note: "", cash: true }, [], cats);
+    expect(plan.inserts.debts![0].cash).toBe(true);
+  });
+
+  it("a cash payment → events with cash, interest row on the balance", () => {
+    const plan = planCommit({ type: "debt_payment", direction: "lent", person: "Tuấn", amount: 500_000, date: "2026-02-01", note: "", cash: true }, [tuan()], cats);
+    expect(plan.inserts.debtEvents![0]).toMatchObject({ cash: true, interest_transaction: { off_balance: false } });
+  });
+
+  it("a payment in kind → no cash, interest row kept off the balance", () => {
+    const plan = planCommit({ type: "debt_payment", direction: "lent", person: "Tuấn", amount: 500_000, date: "2026-02-01", note: "", cash: false }, [tuan()], cats);
+    expect(plan.inserts.debtEvents![0]).toMatchObject({ cash: false, interest_transaction: { off_balance: true } });
+  });
+
+  it("a card debt never takes the flag (card payments already reach the balance)", () => {
+    const card = tuan({ person: "Thẻ", direction: "borrowed", cardId: "card-1" });
+    const plan = planCommit({ type: "debt_payment", direction: "borrowed", person: "Thẻ", amount: 500_000, date: "2026-02-01", note: "", cash: true }, [card], cats);
+    expect(plan.inserts.debtEvents![0]).toMatchObject({ cash: false, interest_transaction: { off_balance: false } });
+  });
+
+  it("a waiver never moves cash", () => {
+    const plan = planWaiver(tuan(), "2026-02-01", { interest: 40_000, principal: 0 }, "");
+    expect(plan.inserts.debtEvents![0].cash).toBe(false);
   });
 });
