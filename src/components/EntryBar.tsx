@@ -124,7 +124,7 @@ export default function EntryBar({
 
   return (
     <>
-      <div className="fixed inset-x-0 bottom-[calc(3.5rem+1px+env(safe-area-inset-bottom))] z-30 mx-auto max-w-[480px]">
+      <div data-entry-bar className="fixed inset-x-0 bottom-[calc(3.5rem+1px+env(safe-area-inset-bottom))] z-30 mx-auto max-w-[480px]">
         <p
           aria-live="polite"
           className={`mx-6 mb-2 w-fit rounded-tag bg-ink px-3 py-2 font-mono text-[0.8125rem] leading-5 text-paper transition-opacity duration-200 ${status ? "opacity-100" : "pointer-events-none opacity-0"}`}

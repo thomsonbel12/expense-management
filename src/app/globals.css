@@ -185,6 +185,18 @@
   background-position: right top, left bottom, left bottom, left bottom 24px, 0 0, 0 0;
 }
 
+/* The lakeshore at the foot of every page: a boat with a lantern, the moon's reflection, reeds, fireflies. */
+.shore {
+  background: url("/sky/shore.svg") no-repeat center bottom / 100% auto;
+}
+[data-theme="dark"] .shore {
+  background-image: url("/sky/shore-dark.svg");
+}
+/* Trang chính's entry line sits on top of the tab bar: keep the page (and the shore) above both */
+main:has([data-entry-bar]) {
+  padding-bottom: calc(8.5rem + env(safe-area-inset-bottom));
+}
+
 html {
   background: var(--paper);
   color: var(--ink);

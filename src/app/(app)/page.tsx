@@ -238,8 +238,6 @@ export default async function Page() {
         />
       )}
       <TxnList rows={rows} categories={categories} cards={cardOptions} debtRows={debtRows} today={today} />
-      {/* room for the entry line, which sits on top of the tab bar */}
-      <div aria-hidden className="h-16" />
       <EntryBar userId={user.id} categories={categories} cards={cardOptions} debtPeople={debtPeople} today={today} />
     </>
   );
