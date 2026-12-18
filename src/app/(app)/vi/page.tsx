@@ -8,6 +8,9 @@ import { monthOf, todayVN } from "@/lib/dates";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { accountBalance, savingsBalance, savingsYear } from "@/lib/wallets";
 import { loadAccountFlows, loadWallets } from "@/lib/wallets-data";
+import { cardSummaries, upcomingCharge, upcomingText } from "@/lib/cards";
+import { loadCards } from "@/lib/cards-data";
+import { loadDebts } from "@/lib/debt/loadDebts";
 
 /** `?y=` as a year 2000-2099, else the current one. */
 function yearParam(y: string | undefined, fallback: number): number {
@@ -21,7 +24,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ y
   const today = todayVN();
   const year = yearParam(y, Number(today.slice(0, 4)));
 
-  const { wallets, moves } = await loadWallets(supabase);
+  const [{ wallets, moves }, cards, debts] = await Promise.all([loadWallets(supabase), loadCards(supabase), loadDebts(supabase)]);
+  const upcoming = upcomingCharge(cardSummaries(cards, debts, today));
   const accountWallet = wallets.find((x) => x.kind === "account") ?? null;
   const savingsWallets = wallets.filter((x) => x.kind === "savings");
   const { flows, cardPayments, debtCash } = accountWallet ? await loadAccountFlows(supabase, accountWallet.openedOn) : { flows: [], cardPayments: [], debtCash: [] };
@@ -38,7 +42,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ y
   return (
     <>
       <ScreenHeader title="Ví" back={{ href: "/", label: "Trang chính" }} />
-      <WalletBlocks account={account} savings={savings} today={today} />
+      <WalletBlocks account={account} savings={savings} today={today} upcoming={upcoming && upcomingText(upcoming)} />
       {savings.length > 0 && (
         <>
           <SavingsTable

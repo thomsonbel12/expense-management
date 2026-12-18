@@ -1,6 +1,7 @@
 import { lastDayOfMonth } from "@/lib/dates";
 import { snapshot } from "@/lib/debt/debt";
 import type { StoredDebt } from "@/lib/debt/loadDebts";
+import { formatVnd } from "@/lib/money";
 
 /** A credit card or pay-later wallet (table `cards`, migration 0008). */
 export type Card = { id: string; name: string; dueDay: number | null; lateRateBp: number; createdAt: string };
@@ -99,4 +100,17 @@ export function purchaseEdit(
   const change = { amount: current.amount !== draft.amount, date: current.date !== draft.date, card: newCard !== oldCard };
   if (link && purchaseEditBlocked(link.events, change)) return { ok: false, error: paidPurchaseMessage(link.cardName) };
   return { ok: true, newCard, change };
+}
+
+/** What paying every card off would take out of the account, and the nearest due date. Null when nothing is owed. */
+export function upcomingCharge(cards: CardSummary[]): { amount: number; due: string | null } | null {
+  const owing = cards.filter((c) => c.owed > 0);
+  if (owing.length === 0) return null;
+  const dues = owing.map((c) => c.nextDue).filter((d): d is string => d !== null).sort();
+  return { amount: owing.reduce((s, c) => s + c.owed, 0), due: dues[0] ?? null };
+}
+
+/** "Sắp trừ 500.000đ · hạn 05/01" */
+export function upcomingText(u: { amount: number; due: string | null }): string {
+  return `Sắp trừ ${formatVnd(u.amount)}${u.due ? ` · hạn ${u.due.slice(8)}/${u.due.slice(5, 7)}` : ""}`;
 }

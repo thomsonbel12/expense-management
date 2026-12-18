@@ -18,7 +18,7 @@ import { loadAccountFlows, loadWallets } from "@/lib/wallets-data";
 import { loadCardLinks, loadCards, type CardLink } from "@/lib/cards-data";
 import type { TxnCard } from "@/components/ConfirmCard";
 import CardDueBanner from "@/components/cards/CardDueBanner";
-import { cardSummaries, dueReminders } from "@/lib/cards";
+import { cardSummaries, dueReminders, upcomingCharge, upcomingText } from "@/lib/cards";
 import { loadDebts } from "@/lib/debt/loadDebts";
 import { bookView } from "@/lib/debt/book";
 import { normalizePerson } from "@/lib/entries/commit";
@@ -138,6 +138,7 @@ export default async function Page() {
   ]);
   const cardTotals = cardSummaries(cards, debts, today);
   const cardsDue = dueReminders(cardTotals, today);
+  const upcoming = upcomingCharge(cardTotals);
   // repayments pick a name from the open debts (cards with something owed count as borrowed)
   const book = bookView(debts, today);
   const uniqueNames = (names: string[]) => [...new Map(names.map((n) => [normalizePerson(n), n.trim()])).values()];
@@ -175,7 +176,7 @@ export default async function Page() {
         }}
       />
       </div>
-      {wallets && <WalletRow account={wallets.account} savings={wallets.savings} initialHidden={(await cookies()).get(HIDE_BALANCE_COOKIE)?.value === "1"} />}
+      {wallets && <WalletRow account={wallets.account} savings={wallets.savings} upcoming={upcoming && upcomingText(upcoming)} initialHidden={(await cookies()).get(HIDE_BALANCE_COOKIE)?.value === "1"} />}
       <RecurringBanner
         items={due.map((i) => ({
           id: i.id,

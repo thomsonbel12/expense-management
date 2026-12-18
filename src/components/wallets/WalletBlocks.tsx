@@ -18,7 +18,18 @@ const linkBtn =
   "flex min-h-14 w-full items-center gap-3.5 py-2 text-left font-mono text-[0.8125rem] font-medium text-accent-text hover:underline focus-visible:-outline-offset-2";
 
 /** The wallets of /vi: the account, each savings wallet, the Gửi / Rút buttons and every sheet they open. */
-export default function WalletBlocks({ account, savings, today }: { account: WalletView | null; savings: WalletView[]; today: string }) {
+export default function WalletBlocks({
+  account,
+  savings,
+  today,
+  upcoming = null,
+}: {
+  account: WalletView | null;
+  savings: WalletView[];
+  today: string;
+  /** "Sắp trừ …" of the cards */
+  upcoming?: string | null;
+}) {
   const [open, setOpen] = useState<Open>(null);
   const close = () => setOpen(null);
   const empty = !account && savings.length === 0;
@@ -48,7 +59,7 @@ export default function WalletBlocks({ account, savings, today }: { account: Wal
         </>
       ) : (
         <>
-          {account && <Block wallet={account} label="Tài khoản" onEdit={() => setOpen({ type: "wallet", kind: "account", wallet: account })} note="Mua bằng thẻ trừ vào Tài khoản khi bạn trả thẻ; các khoản nợ khác không tính." />}
+          {account && <Block wallet={account} label="Tài khoản" onEdit={() => setOpen({ type: "wallet", kind: "account", wallet: account })} upcoming={upcoming} note="Mua bằng thẻ trừ vào Tài khoản khi bạn trả thẻ; khoản nợ chỉ tính khi bật Tiền đi qua tài khoản." />}
           {savings.map((w) => (
             <Block key={w.id} wallet={w} label={w.name} onEdit={() => setOpen({ type: "wallet", kind: "savings", wallet: w })} />
           ))}
@@ -101,7 +112,7 @@ export default function WalletBlocks({ account, savings, today }: { account: Wal
   );
 }
 
-function Block({ wallet, label, note, onEdit }: { wallet: WalletView; label: string; note?: string; onEdit: () => void }) {
+function Block({ wallet, label, note, upcoming, onEdit }: { wallet: WalletView; label: string; note?: string; upcoming?: string | null; onEdit: () => void }) {
   return (
     <section aria-label={label} className="mx-6 border-b border-rule pb-5 pt-5">
       <div className="flex items-center justify-between gap-3">
@@ -118,6 +129,7 @@ function Block({ wallet, label, note, onEdit }: { wallet: WalletView; label: str
       <p className="mt-0.5" data-testid={`balance-${wallet.kind}`}>
         <Money amount={wallet.balance} kind={wallet.balance < 0 ? "loss" : "neutral"} size="stat" />
       </p>
+      {upcoming && <p className="mt-1 text-body text-ink">{upcoming}</p>}
       <p className="mt-1 text-caption italic text-muted">
         Bắt đầu {shortDong(wallet.openingBalance)} từ {viDate(wallet.openedOn)}
       </p>

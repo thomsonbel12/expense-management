@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cardPhrase, cardSummaries, purchaseEdit, dueReminders, nextDueDate, purchaseEditBlocked, type Card, type CardSummary } from "./cards";
+import { cardPhrase, cardSummaries, purchaseEdit, dueReminders, nextDueDate, purchaseEditBlocked, upcomingCharge, upcomingText, type Card, type CardSummary } from "./cards";
 import type { StoredDebt } from "./debt/loadDebts";
 
 describe("nextDueDate", () => {
@@ -138,5 +138,19 @@ describe("purchaseEdit", () => {
   });
   it("puts a plain expense on a card", () => {
     expect(purchaseEdit(null, current, { kind: "expense", amount: 500_000, date: "2026-12-10", cardId: "a" })).toMatchObject({ ok: true, newCard: "a", change: { card: true } });
+  });
+});
+
+describe("upcomingCharge", () => {
+  const s = (owed: number, nextDue: string | null): CardSummary => ({ ...card("x", "x", 10), owed, nextDue, openDebtIds: [] });
+  it("adds what every card owes, with the nearest due date", () => {
+    expect(upcomingCharge([s(300_000, "2027-01-10"), s(200_000, "2027-01-05"), s(0, "2026-12-20")])).toEqual({ amount: 500_000, due: "2027-01-05" });
+  });
+  it("is null when nothing is owed", () => {
+    expect(upcomingCharge([s(0, "2027-01-10")])).toBeNull();
+  });
+  it("reads as one line", () => {
+    expect(upcomingText({ amount: 500_000, due: "2027-01-05" })).toBe("Sắp trừ 500.000đ · hạn 05/01");
+    expect(upcomingText({ amount: 500_000, due: null })).toBe("Sắp trừ 500.000đ");
   });
 });

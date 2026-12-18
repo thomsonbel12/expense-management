@@ -12,7 +12,18 @@ const MASK = "••••••";
  * in full, with an eye button to hide them, or, before any wallet exists, an invitation to add a savings wallet.
  * The eye sits on top of the row link rather than inside it (a button may not live inside a link).
  */
-export default function WalletRow({ account, savings, initialHidden = false }: { account: number | null; savings: number | null; initialHidden?: boolean }) {
+export default function WalletRow({
+  account,
+  savings,
+  upcoming = null,
+  initialHidden = false,
+}: {
+  account: number | null;
+  savings: number | null;
+  /** "Sắp trừ …" of the cards, shown under the account while balances are visible */
+  upcoming?: string | null;
+  initialHidden?: boolean;
+}) {
   const [hidden, setHidden] = useState(initialHidden);
   const empty = account === null && savings === null;
   const shown = (n: number) => (hidden ? MASK : fullDong(n));
@@ -54,6 +65,7 @@ export default function WalletRow({ account, savings, initialHidden = false }: {
                 <span className={`num text-[1.0625rem] ${account < 0 && !hidden ? "text-accent-text" : "text-ink"}`}>{shown(account)}</span>
               </span>
             )}
+            {account !== null && upcoming && !hidden && <span className="text-right text-caption italic text-muted">{upcoming}</span>}
             {savings !== null && (
               <span className="flex items-baseline justify-between gap-3">
                 <span className="label">Tiết kiệm</span>
