@@ -10,6 +10,8 @@ import ScreenHeader from "@/components/ui/ScreenHeader";
 import { signOut } from "@/app/login/actions";
 import { requireUser } from "@/lib/auth/session";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { formatVnd } from "@/lib/money";
+import { overallBudget } from "@/lib/summary";
 
 export default async function Page() {
   const user = await requireUser();
@@ -34,6 +36,8 @@ export default async function Page() {
     systemKey: c.system_key,
     budget: c.monthly_budget,
   }));
+  // once any category has a budget, the month's budget is their sum (see overallBudget)
+  const groupsTotal = overallBudget(categories.filter((c) => c.kind === "expense").map((c) => c.budget ?? null), null);
   const items: SettingsRecurring[] = (recurring.data ?? []).map((i) => ({
     id: i.id,
     kind: i.kind as SettingsRecurring["kind"],
@@ -60,7 +64,16 @@ export default async function Page() {
       </Section>
 
       <Section id="ngan-sach" title="Ngân sách tháng" intro="Trang chính báo khi bạn chi gần hết hoặc vượt số này.">
-        <BudgetForm budget={profile.data?.monthly_budget ?? null} />
+        {groupsTotal !== null ? (
+          <p className="px-6 text-body text-ink">
+            <span className="num">{formatVnd(groupsTotal)}</span> mỗi tháng
+            <span className="mt-1.5 block text-caption italic text-muted">
+              Là tổng ngân sách các nhóm bên dưới. Bỏ hết ngân sách nhóm thì dùng lại số bạn tự nhập.
+            </span>
+          </p>
+        ) : (
+          <BudgetForm budget={profile.data?.monthly_budget ?? null} />
+        )}
       </Section>
 
       <Section id="danh-muc" title="Danh mục" intro="Danh mục có sẵn đổi tên được. Danh mục bạn thêm có thể xoá khi chưa có giao dịch nào.">

@@ -102,4 +102,8 @@ test("three or more budgets fold to one total line on Trang chính and open on t
   await region.getByText("3 nhóm").click();
   await expect(region.getByText("Đi lại", { exact: true })).toBeVisible();
   await expect(region.getByText("Tổng", { exact: true })).toBeHidden();
+
+  // the month's budget is now the sum of the three
+  await page.goto("/cai-dat");
+  await expect(page.locator("#ngan-sach")).toContainText("330.000đ mỗi tháng");
 });

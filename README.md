@@ -170,7 +170,7 @@ Mỗi khoản cho mượn / đi mượn và mỗi lần trả nợ có ô **Ti�
 
 ### 7.3 Ngân sách theo nhóm, mục tiêu tiết kiệm, nhận xét tháng (migration 0011)
 
-- **Ngân sách theo nhóm**: Cài đặt → bấm một danh mục chi → ô *Ngân sách/tháng* (để trống là bỏ). Thống kê có mục *Ngân sách theo nhóm*; Trang chính có khung *Ngân sách tháng* với mọi nhóm đã đặt (đổi màu khi từ 80%, ghi số vượt); từ 3 nhóm trở lên khung gọn lại thành một dòng *Tổng* nêu tên nhóm vượt hoặc sắp hết, bấm để mở từng nhóm.
+- **Ngân sách theo nhóm**: Cài đặt → bấm một danh mục chi → ô *Ngân sách/tháng* (để trống là bỏ). Thống kê có mục *Ngân sách theo nhóm*; Trang chính có khung *Ngân sách tháng* với mọi nhóm đã đặt (đổi màu khi từ 80%, ghi số vượt); từ 3 nhóm trở lên khung gọn lại thành một dòng *Tổng* nêu tên nhóm vượt hoặc sắp hết, bấm để mở từng nhóm. Khi đã có ngân sách nhóm, *Ngân sách tháng* (ở Trang chính và Cài đặt) tự bằng tổng các nhóm; bỏ hết ngân sách nhóm thì quay về số tự nhập.
 - **Mục tiêu tiết kiệm**: khi tạo/sửa ví tiết kiệm, nhập *Mục tiêu* và *Hạn* (tuỳ chọn). Trang Ví hiện phần trăm, số còn thiếu và cần để dành bao nhiêu mỗi tháng tới hạn; Trang chính có khung *Mục tiêu tiết kiệm* (ẩn số tiền khi bấm mắt ẩn số dư).
 - **Nhận xét tháng**: Thống kê → *Viết nhận xét*. Claude viết 3–4 câu từ tổng thu chi, chi theo nhóm và ngân sách của tháng (không gửi ghi chú hay tên người trong Sổ nợ). Lưu theo tháng; *Viết lại* tốn thêm một lượt AI trong giới hạn hằng ngày.
 

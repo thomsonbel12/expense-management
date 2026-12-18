@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { monthSummary, monthlyTotals, budgetStatus, categoryBudgets, type Txn } from "./summary";
+import { monthSummary, monthlyTotals, budgetStatus, categoryBudgets, overallBudget, type Txn } from "./summary";
 
 const t = (id: string, kind: Txn["kind"], categoryId: string, amount: number, occurredOn: string): Txn => ({ id, kind, categoryId, amount, occurredOn });
 const txns: Txn[] = [
@@ -63,5 +63,15 @@ describe("categoryBudgets", () => {
   });
   it("over the budget", () => {
     expect(categoryBudgets({ an: 3_200_000 }, [{ categoryId: "an", budget: 3_000_000 }])[0]).toMatchObject({ status: "over", percent: 107 });
+  });
+});
+
+describe("overallBudget", () => {
+  it("is the sum of the category budgets once any is set", () => {
+    expect(overallBudget([1_000_000, null, 2_500_000], 8_000_000)).toBe(3_500_000);
+  });
+  it("falls back to the typed-in budget when no category has one", () => {
+    expect(overallBudget([null, null], 8_000_000)).toBe(8_000_000);
+    expect(overallBudget([], null)).toBeNull();
   });
 });

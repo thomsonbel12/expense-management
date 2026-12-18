@@ -11,7 +11,7 @@ import { lastDayOfMonth, monthOf, todayVN } from "@/lib/dates";
 import type { TxnKind } from "@/lib/entries/commit";
 import { dueDate, dueRecurring } from "@/lib/recurring";
 import { cumulativeExpense, sameDayIn, shiftMonth, spendDelta } from "@/lib/stats";
-import { categoryBudgets, monthSummary, type Txn } from "@/lib/summary";
+import { categoryBudgets, overallBudget, monthSummary, type Txn } from "@/lib/summary";
 import Link from "next/link";
 import { readAll } from "@/lib/db/read-all";
 import { createServerSupabase } from "@/lib/supabase/server";
@@ -192,7 +192,7 @@ export default async function Page() {
           net: summary.net,
           delta: spendDelta(summary.expense, prevSamePeriod.expense),
           spark: { values: cumulativeExpense(summary.byDay, month, day), daysInMonth: lastDayOfMonth(month), prev: prevRunning },
-          budget: profile.data?.monthly_budget ?? null,
+          budget: overallBudget((cats.data ?? []).filter((c) => c.kind === "expense").map((c) => c.monthly_budget), profile.data?.monthly_budget ?? null),
         }}
       />
       </div>

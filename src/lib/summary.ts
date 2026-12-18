@@ -48,6 +48,12 @@ export function budgetStatus(spent: number, budget: number | null): "none" | "ok
   return "ok";
 }
 
+/** The month's budget: the sum of the category budgets once any is set, else the one typed in Cài đặt. */
+export function overallBudget(categoryBudgets: (number | null)[], typedIn: number | null): number | null {
+  const sum = categoryBudgets.reduce<number>((n, b) => n + (b && b > 0 ? b : 0), 0);
+  return sum > 0 ? sum : typedIn;
+}
+
 export type CategoryBudget = { categoryId: string; spent: number; budget: number; percent: number; status: "ok" | "warn" | "over" };
 
 /** Each budgeted category's month: spent against its budget, fullest first. */
