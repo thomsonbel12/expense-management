@@ -10,12 +10,12 @@ import { lastDayOfMonth, monthOf, todayVN } from "@/lib/dates";
 import type { TxnKind } from "@/lib/entries/commit";
 import { dueDate, dueRecurring } from "@/lib/recurring";
 import { cumulativeExpense, sameDayIn, shiftMonth, spendDelta } from "@/lib/stats";
-import { budgetAlert, categoryBudgets, monthSummary, type Txn } from "@/lib/summary";
+import { categoryBudgets, monthSummary, type Txn } from "@/lib/summary";
 import Link from "next/link";
 import { readAll } from "@/lib/db/read-all";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { cookies } from "next/headers";
-import { accountBalance, HIDE_BALANCE_COOKIE, savingsTotal } from "@/lib/wallets";
+import { accountBalance, goalProgress, HIDE_BALANCE_COOKIE, savingsBalance, savingsTotal, shortDong } from "@/lib/wallets";
 import { loadAccountFlows, loadWallets } from "@/lib/wallets-data";
 import { loadCardLinks, loadCards, type CardLink } from "@/lib/cards-data";
 import type { TxnCard } from "@/components/ConfirmCard";
@@ -29,7 +29,9 @@ import { normalizePerson } from "@/lib/entries/commit";
  * The Ví row's figures. Never allowed to break Trang chính: if wallets cannot be read (for example the
  * database has not had migration 0007 yet) the row is simply left out.
  */
-async function walletSummary(supabase: Awaited<ReturnType<typeof createServerSupabase>>): Promise<{ account: number | null; savings: number | null } | null> {
+type Goal = { id: string; name: string; percent: number; left: number };
+
+async function walletSummary(supabase: Awaited<ReturnType<typeof createServerSupabase>>): Promise<{ account: number | null; savings: number | null; goals: Goal[] } | null> {
   try {
     const { wallets, moves } = await loadWallets(supabase);
     const account = wallets.find((w) => w.kind === "account");
@@ -40,6 +42,11 @@ async function walletSummary(supabase: Awaited<ReturnType<typeof createServerSup
         return accountBalance(account, flows, moves, undefined, cardPayments, debtCash);
       })() : null,
       savings: savings.length > 0 ? savingsTotal(savings, moves) : null,
+      goals: savings.flatMap((w) => {
+        if (!w.goalAmount) return [];
+        const g = goalProgress(savingsBalance(w, moves), w.goalAmount, w.goalDate ?? null, todayVN());
+        return [{ id: w.id, name: w.name, percent: g.percent, left: g.left }];
+      }),
     };
   } catch (e) {
     console.error("home wallets", e);
@@ -106,14 +113,11 @@ export default async function Page() {
   // monthSummary keeps only the given month's rows
   const summary = monthSummary(twoMonths, month);
   const nameOf = new Map((cats.data ?? []).map((c) => [c.id, c.name]));
-  // categories at 80% of their budget or over, fullest first (at most 3 lines)
-  const budgetAlerts = categoryBudgets(
+  // every category with a budget, fullest first
+  const budgets = categoryBudgets(
     summary.expenseByCategory,
     (cats.data ?? []).flatMap((c) => (c.monthly_budget ? [{ categoryId: c.id, budget: c.monthly_budget }] : [])),
-  )
-    .filter((b) => b.status !== "ok")
-    .slice(0, 3)
-    .map((b) => ({ id: b.categoryId, text: budgetAlert(nameOf.get(b.categoryId) ?? "Khác", b), over: b.status === "over" }));
+  );
   const day = Number(today.slice(8, 10));
   const prevSamePeriod = monthSummary(
     twoMonths.filter((t) => t.occurredOn <= sameDayIn(prevMonth, day)),
@@ -174,6 +178,7 @@ export default async function Page() {
   const oldestShown = rows.length === 30 ? rows[rows.length - 1].occurredOn : "";
   const debtRows = debtCashRows(debts).filter((r) => r.occurredOn >= oldestShown);
 
+  const hideBalance = (await cookies()).get(HIDE_BALANCE_COOKIE)?.value === "1";
   return (
     <>
       {/* the navy band: the hero is the screen's title ("Số dư tháng 12"), repainted by the .band tokens */}
@@ -190,7 +195,7 @@ export default async function Page() {
         }}
       />
       </div>
-      {wallets && <WalletRow account={wallets.account} savings={wallets.savings} upcoming={upcoming && upcomingText(upcoming)} initialHidden={(await cookies()).get(HIDE_BALANCE_COOKIE)?.value === "1"} />}
+      {wallets && <WalletRow account={wallets.account} savings={wallets.savings} upcoming={upcoming && upcomingText(upcoming)} initialHidden={hideBalance} />}
       <RecurringBanner
         items={due.map((i) => ({
           id: i.id,
@@ -203,16 +208,34 @@ export default async function Page() {
         today={today}
       />
       <CardDueBanner items={cardsDue} today={today} />
-      {budgetAlerts.length > 0 && (
-        <ul aria-label="Ngân sách theo nhóm" className="mx-6 mt-4 space-y-1 border-l-2 border-accent py-0.5 pl-3">
-          {budgetAlerts.map((a) => (
-            <li key={a.id}>
-              <Link href="/thong-ke" className={`text-body hover:underline ${a.over ? "text-accent-text" : "text-ink"}`}>
-                {a.text}
-              </Link>
-            </li>
-          ))}
-        </ul>
+      {budgets.length > 0 && (
+        <Meters
+          title="Ngân sách tháng"
+          href="/thong-ke"
+          rows={budgets.map((b) => ({
+            id: b.categoryId,
+            name: nameOf.get(b.categoryId) ?? "Khác",
+            figure: `${shortDong(b.spent)} / ${shortDong(b.budget)}`,
+            percent: b.percent,
+            tone: b.status === "ok" ? "ink" : "accent",
+            note: b.status === "over" ? `Vượt ${shortDong(b.spent - b.budget)}` : null,
+          }))}
+        />
+      )}
+      {wallets && wallets.goals.length > 0 && (
+        <Meters
+          title="Mục tiêu tiết kiệm"
+          href="/vi"
+          rows={wallets.goals.map((g) => ({
+            id: g.id,
+            name: g.name,
+            figure: `${g.percent}%`,
+            percent: g.percent,
+            tone: "gain",
+            // the eye on the Ví row hides amounts: keep the percent, drop the money
+            note: g.left === 0 ? "Đã đạt mục tiêu" : hideBalance ? null : `Còn thiếu ${shortDong(g.left)}`,
+          }))}
+        />
       )}
       <TxnList rows={rows} categories={categories} cards={cardOptions} debtRows={debtRows} today={today} />
       {/* room for the entry line, which sits on top of the tab bar */}
@@ -224,4 +247,34 @@ export default async function Page() {
 
 function cardOf(link: CardLink | undefined): TxnCard | null {
   return link ? { id: link.cardId, name: link.cardName, paid: link.paid } : null;
+}
+
+type MeterRow = { id: string; name: string; figure: string; percent: number; tone: "ink" | "accent" | "gain"; note: string | null };
+
+/** A short titled list of progress bars on Trang chính; the whole block opens `href`. */
+function Meters({ title, href, rows }: { title: string; href: string; rows: MeterRow[] }) {
+  const bar = { ink: "bg-ink", accent: "bg-accent", gain: "bg-gain" };
+  return (
+    <section aria-label={title} className="mx-6 mt-4 border-b border-rule pb-3">
+      <Link href={href} className="label hover:underline">
+        {title}
+      </Link>
+      <ul className="mt-1">
+        {rows.map((r) => (
+          <li key={r.id} className="py-1.5">
+            <Link href={href} className="block hover:bg-accent-wash/50">
+              <span className="flex items-baseline justify-between gap-3">
+                <span className="min-w-0 truncate text-body text-ink">{r.name}</span>
+                <span className={`num shrink-0 text-label ${r.tone === "accent" ? "text-accent-text" : "text-muted"}`}>{r.figure}</span>
+              </span>
+              <span aria-hidden className="mt-1 block h-1 overflow-hidden rounded-full bg-rule">
+                <span className={`block h-full ${bar[r.tone]}`} style={{ width: `${Math.min(r.percent, 100)}%` }} />
+              </span>
+              {r.note && <span className={`mt-0.5 block text-caption italic ${r.tone === "accent" ? "text-accent-text" : "text-muted"}`}>{r.note}</span>}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
 }

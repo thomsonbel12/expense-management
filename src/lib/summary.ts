@@ -1,4 +1,3 @@
-import { formatVndShort } from "./money";
 import { monthOf } from "./dates";
 
 export type Txn = {
@@ -59,10 +58,4 @@ export function categoryBudgets(expenseByCategory: Record<string, number>, budge
       return { categoryId, spent, budget, percent: Math.round((spent * 100) / budget), status: budgetStatus(spent, budget) as CategoryBudget["status"] };
     })
     .sort((a, b) => b.spent / b.budget - a.spent / a.budget);
-}
-
-/** "Ăn uống đã dùng 85% (2,55tr/3tr)" or "Ăn uống vượt 200k (3,2tr/3tr)" */
-export function budgetAlert(name: string, b: Pick<CategoryBudget, "spent" | "budget" | "percent" | "status">): string {
-  const of = `(${formatVndShort(b.spent)}/${formatVndShort(b.budget)})`;
-  return b.status === "over" ? `${name} vượt ${formatVndShort(b.spent - b.budget)} ${of}` : `${name} đã dùng ${b.percent}% ${of}`;
 }

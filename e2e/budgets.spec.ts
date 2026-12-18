@@ -42,7 +42,7 @@ test("a category budget shows on Thống kê and warns on Trang chính; the AI m
   sheet = page.getByRole("dialog");
   await sheet.getByRole("button", { name: "Lưu", exact: true }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(page.getByRole("list", { name: "Ngân sách theo nhóm" })).toContainText("Ăn uống đã dùng 83% (25k/30k)");
+  await expect(page.getByRole("region", { name: "Ngân sách tháng" })).toContainText("Ăn uống25k / 30k");
 
   await page.goto("/thong-ke");
   const budgets = page.getByRole("region", { name: "Ngân sách theo nhóm" });
@@ -73,4 +73,9 @@ test("a savings wallet with a goal shows its progress on Ví", async ({ page }) 
   await expect(goal).toContainText("Mục tiêu 30tr");
   await expect(goal).toContainText("40%");
   await expect(goal).toContainText("Còn thiếu 18tr");
+
+  await page.goto("/");
+  const home = page.getByRole("region", { name: "Mục tiêu tiết kiệm" });
+  await expect(home).toContainText("Mua xe40%");
+  await expect(home).toContainText("Còn thiếu 18tr");
 });
