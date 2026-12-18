@@ -5,7 +5,7 @@ import { Pencil, Plus } from "lucide-react";
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
 import Money from "@/components/ui/Money";
-import { shortDong, viDate, type MoveDirection, type WalletKind } from "@/lib/wallets";
+import { goalProgress, shortDong, viDate, type MoveDirection, type WalletKind } from "@/lib/wallets";
 import type { WalletView } from "./types";
 import { MoveSheet, WalletSheet } from "./WalletSheets";
 
@@ -61,7 +61,7 @@ export default function WalletBlocks({
         <>
           {account && <Block wallet={account} label="Tài khoản" onEdit={() => setOpen({ type: "wallet", kind: "account", wallet: account })} upcoming={upcoming} note="Mua bằng thẻ trừ vào Tài khoản khi bạn trả thẻ; khoản nợ chỉ tính khi bật Tiền đi qua tài khoản." />}
           {savings.map((w) => (
-            <Block key={w.id} wallet={w} label={w.name} onEdit={() => setOpen({ type: "wallet", kind: "savings", wallet: w })} />
+            <Block key={w.id} wallet={w} label={w.name} today={today} onEdit={() => setOpen({ type: "wallet", kind: "savings", wallet: w })} />
           ))}
 
           <div className="mx-6 mt-6">
@@ -112,7 +112,22 @@ export default function WalletBlocks({
   );
 }
 
-function Block({ wallet, label, note, upcoming, onEdit }: { wallet: WalletView; label: string; note?: string; upcoming?: string | null; onEdit: () => void }) {
+function Block({
+  wallet,
+  label,
+  note,
+  upcoming,
+  today,
+  onEdit,
+}: {
+  wallet: WalletView;
+  label: string;
+  note?: string;
+  upcoming?: string | null;
+  today?: string;
+  onEdit: () => void;
+}) {
+  const goal = wallet.goalAmount && today ? goalProgress(wallet.balance, wallet.goalAmount, wallet.goalDate ?? null, today) : null;
   return (
     <section aria-label={label} className="mx-6 border-b border-rule pb-5 pt-5">
       <div className="flex items-center justify-between gap-3">
@@ -130,6 +145,26 @@ function Block({ wallet, label, note, upcoming, onEdit }: { wallet: WalletView; 
         <Money amount={wallet.balance} kind={wallet.balance < 0 ? "loss" : "neutral"} size="stat" />
       </p>
       {upcoming && <p className="mt-1 text-body text-ink">{upcoming}</p>}
+      {goal && (
+        <div className="mt-3" data-testid={`goal-${wallet.id}`}>
+          <div className="flex items-baseline justify-between gap-3 text-body">
+            <span className="text-ink">Mục tiêu {shortDong(wallet.goalAmount!)}</span>
+            <span className="num text-label text-muted">{goal.percent}%</span>
+          </div>
+          <div aria-hidden className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-rule">
+            <div className="h-full bg-gain" style={{ width: `${goal.percent}%` }} />
+          </div>
+          <p className="mt-1.5 text-caption italic text-muted">
+            {goal.left === 0
+              ? "Đã đạt mục tiêu"
+              : goal.late
+                ? `Còn thiếu ${shortDong(goal.left)}, đã quá hạn ${viDate(wallet.goalDate!)}`
+                : goal.perMonth !== null
+                  ? `Còn thiếu ${shortDong(goal.left)}, cần để dành ${shortDong(goal.perMonth)}/tháng đến ${wallet.goalDate!.slice(5, 7)}/${wallet.goalDate!.slice(0, 4)}`
+                  : `Còn thiếu ${shortDong(goal.left)}`}
+          </p>
+        </div>
+      )}
       <p className="mt-1 text-caption italic text-muted">
         Bắt đầu {shortDong(wallet.openingBalance)} từ {viDate(wallet.openedOn)}
       </p>

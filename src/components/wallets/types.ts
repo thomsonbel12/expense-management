@@ -8,6 +8,8 @@ export type WalletView = {
   openingBalance: number;
   openedOn: string;
   balance: number;
+  goalAmount?: number | null;
+  goalDate?: string | null;
 };
 
 export type MoveRow = {

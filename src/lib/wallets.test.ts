@@ -19,6 +19,7 @@ import {
   type SavingsMove,
   type Wallet,
 } from "./wallets";
+import { goalProgress } from "./wallets";
 
 const savings = (over: Partial<Wallet> = {}): Wallet => ({ id: "s1", kind: "savings", name: "Tiết kiệm", openingBalance: 30_000_000, openedOn: "2026-12-01", ...over });
 const account = (over: Partial<Wallet> = {}): Wallet => ({ id: "a1", kind: "account", name: "Tài khoản", openingBalance: 12_400_000, openedOn: "2026-12-01", ...over });
@@ -329,5 +330,22 @@ describe("accountBalance with Sổ nợ cash flows", () => {
   });
   it("an interest row kept off the balance does not count", () => {
     expect(accountBalance(acc, [{ kind: "income", amount: 30_000, occurredOn: "2026-12-12", offBalance: true }], [])).toBe(1_000_000);
+  });
+});
+
+describe("goalProgress", () => {
+  it("left to save and, with a deadline, how much a month (rounded up to a nghìn)", () => {
+    // Dec 2026 → Jun 2027: 7 months to save in (this one included); 20tr left → 2.857.143 → 2.858.000
+    expect(goalProgress(10_000_000, 30_000_000, "2027-06-30", "2026-12-19")).toEqual({ percent: 33, left: 20_000_000, perMonth: 2_858_000, late: false });
+  });
+  it("no deadline: no monthly figure", () => {
+    expect(goalProgress(10_000_000, 30_000_000, null, "2026-12-19")).toEqual({ percent: 33, left: 20_000_000, perMonth: null, late: false });
+  });
+  it("reached", () => {
+    expect(goalProgress(31_000_000, 30_000_000, "2027-06-30", "2026-12-19")).toEqual({ percent: 100, left: 0, perMonth: null, late: false });
+  });
+  it("deadline this month counts as one month; past it is late", () => {
+    expect(goalProgress(0, 1_000_000, "2026-12-31", "2026-12-19").perMonth).toBe(1_000_000);
+    expect(goalProgress(0, 1_000_000, "2026-12-01", "2026-12-19")).toMatchObject({ perMonth: null, late: true });
   });
 });

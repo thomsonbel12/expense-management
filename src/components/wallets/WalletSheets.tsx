@@ -63,6 +63,8 @@ export function WalletSheet({
   const [name, setName] = useState(wallet?.name ?? (account ? "Tài khoản" : ""));
   const [opening, setOpening] = useState(wallet ? plain(wallet.openingBalance) : "");
   const [date, setDate] = useState(wallet?.openedOn ?? today);
+  const [goal, setGoal] = useState(wallet?.goalAmount ? plain(wallet.goalAmount) : "");
+  const [goalDate, setGoalDate] = useState(wallet?.goalDate ?? "");
   const [armed, setArmed] = useState(false);
   const finish = () => {
     router.refresh();
@@ -87,7 +89,10 @@ export function WalletSheet({
     if (!name.trim()) return save.setError("Nhập tên ví");
     if (n === null) return save.setError(AMOUNT_HINT);
     if (!date) return save.setError("Chọn ngày");
-    const input = { name: name.trim(), openingBalance: n, openedOn: date };
+    const goalAmount = goal.trim() === "" ? null : parseVndAmount(goal);
+    if (goal.trim() !== "" && goalAmount === null) return save.setError("Mục tiêu: nhập số tiền, ví dụ 30tr");
+    if (goalDate && goalAmount === null) return save.setError("Có hạn thì nhập cả số tiền mục tiêu");
+    const input = { name: name.trim(), openingBalance: n, openedOn: date, ...(account ? {} : { goalAmount, goalDate: goalDate || null }) };
     save.run(() => (wallet ? updateWallet(wallet.id, input) : createWallet(kind, input)));
   }
 
@@ -141,6 +146,16 @@ export function WalletSheet({
             className={inputCls}
           />
         </Field>
+        {!account && (
+          <>
+            <Field label="Mục tiêu (tuỳ chọn)" htmlFor={`${id}-g`} hint="Ví dụ 30tr để mua xe. Để trống nếu không cần.">
+              <MoneyInput id={`${id}-g`} placeholder="Không có" value={goal} onValueChange={(v) => { setGoal(v); clear(); }} className={`${inputCls} num`} />
+            </Field>
+            <Field label="Hạn (tuỳ chọn)" htmlFor={`${id}-gd`}>
+              <input id={`${id}-gd`} type="date" min={today} value={goalDate} onChange={(e) => { setGoalDate(e.target.value); clear(); }} className={inputCls} />
+            </Field>
+          </>
+        )}
         <ErrorLine error={save.error ?? del.error} />
         <Footer pending={save.pending} cancel={onSkip ? { label: "Để sau", onClick: onSkip } : { label: "Huỷ", onClick: onClose }} submit="Lưu" />
         {wallet && (

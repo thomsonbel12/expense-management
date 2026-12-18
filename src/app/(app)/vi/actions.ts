@@ -47,21 +47,31 @@ const WalletInput = z.object({
   name: walletName,
   openingBalance: z.number().int().min(-MAX_DONG).max(MAX_DONG),
   openedOn: isoDate,
+  // savings only (ignored for the account)
+  goalAmount: moveAmount.nullable().optional(),
+  goalDate: isoDate.nullable().optional(),
 });
+type WalletFields = z.input<typeof WalletInput>;
+const NEEDS_GOAL = "Có hạn thì nhập cả số tiền mục tiêu";
+
+/** The goal columns for a wallet of `kind`: the account never has one. */
+const goalRow = (kind: string, w: z.output<typeof WalletInput>) =>
+  kind === "savings" ? { goal_amount: w.goalAmount ?? null, goal_date: w.goalAmount ? (w.goalDate ?? null) : null } : { goal_amount: null, goal_date: null };
 
 // ------------------------------------------------------------------ wallets
 
 /** The account wallet (one per person) or a savings wallet, with the balance it opens with. */
-export async function createWallet(kind: "account" | "savings", input: { name: string; openingBalance: number; openedOn: string }): Promise<WalletResult> {
+export async function createWallet(kind: "account" | "savings", input: WalletFields): Promise<WalletResult> {
   await requireUser();
   const parsed = WalletInput.safeParse(input);
   if (!z.enum(["account", "savings"]).safeParse(kind).success || !parsed.success) return { ok: false, error: BAD_INPUT };
   const w = parsed.data;
   if (kind === "savings" && w.openingBalance < 0) return { ok: false, error: "Số dư ban đầu của ví tiết kiệm không âm được" };
   if (w.openedOn > todayVN()) return { ok: false, error: "Ngày bắt đầu chưa tới" };
+  if (w.goalDate && !w.goalAmount) return { ok: false, error: NEEDS_GOAL };
   try {
     const supabase = await createServerSupabase();
-    const { error } = await supabase.from("wallets").insert({ kind, name: w.name, opening_balance: w.openingBalance, opened_on: w.openedOn });
+    const { error } = await supabase.from("wallets").insert({ kind, name: w.name, opening_balance: w.openingBalance, opened_on: w.openedOn, ...goalRow(kind, w) });
     if (error) return fail("createWallet", error, error.code === "23505" ? "Bạn đã có ví tài khoản rồi" : SAVE_FAILED);
     return done();
   } catch (e) {
@@ -70,12 +80,13 @@ export async function createWallet(kind: "account" | "savings", input: { name: s
 }
 
 /** Rename, or change the opening balance / date; a savings wallet keeps its moves valid. */
-export async function updateWallet(walletId: string, input: { name: string; openingBalance: number; openedOn: string }): Promise<WalletResult> {
+export async function updateWallet(walletId: string, input: WalletFields): Promise<WalletResult> {
   await requireUser();
   const parsed = WalletInput.safeParse(input);
   if (!id.safeParse(walletId).success || !parsed.success) return { ok: false, error: BAD_INPUT };
   const w = parsed.data;
   if (w.openedOn > todayVN()) return { ok: false, error: "Ngày bắt đầu chưa tới" };
+  if (w.goalDate && !w.goalAmount) return { ok: false, error: NEEDS_GOAL };
   try {
     const supabase = await createServerSupabase();
     const { wallets, moves } = await loadWallets(supabase);
@@ -89,7 +100,7 @@ export async function updateWallet(walletId: string, input: { name: string; open
     }
     const { data, error } = await supabase
       .from("wallets")
-      .update({ name: w.name, opening_balance: w.openingBalance, opened_on: w.openedOn })
+      .update({ name: w.name, opening_balance: w.openingBalance, opened_on: w.openedOn, ...goalRow(current.kind, w) })
       .eq("id", walletId)
       .select("id");
     if (error) return fail("updateWallet", error);

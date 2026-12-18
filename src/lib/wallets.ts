@@ -20,6 +20,9 @@ export type Wallet = {
   openingBalance: number;
   /** YYYY-MM-DD: nothing dated before it counts */
   openedOn: string;
+  /** savings only: what it is saving towards, and by when (both optional) */
+  goalAmount?: number | null;
+  goalDate?: string | null;
 };
 
 /** deposit = account → savings, withdraw = savings → account */
@@ -244,3 +247,21 @@ export function fullDong(n: number): string {
 
 /** Cookie set by the eye on the Ví row; the server reads it so a hidden balance never flashes on load. */
 export const HIDE_BALANCE_COOKIE = "vi_hide_balance";
+
+/**
+ * A savings goal: how far along, what is left, and (with a deadline not yet passed) what to put away
+ * each month, the current month included, rounded up to a nghìn.
+ */
+export function goalProgress(
+  balance: number,
+  goal: number,
+  goalDate: string | null,
+  today: string,
+): { percent: number; left: number; perMonth: number | null; late: boolean } {
+  const left = Math.max(goal - balance, 0);
+  const percent = Math.min(Math.floor((Math.max(balance, 0) * 100) / goal), 100);
+  const late = left > 0 && goalDate !== null && goalDate < today;
+  if (left === 0 || goalDate === null || late) return { percent, left, perMonth: null, late };
+  const months = (Number(goalDate.slice(0, 4)) - Number(today.slice(0, 4))) * 12 + Number(goalDate.slice(5, 7)) - Number(today.slice(5, 7)) + 1;
+  return { percent, left, perMonth: Math.ceil(left / months / 1000) * 1000, late };
+}

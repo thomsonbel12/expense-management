@@ -8,7 +8,7 @@ type Db = SupabaseClient<Database>;
 /** Every wallet and savings move of the signed-in user (RLS), moves newest first. */
 export async function loadWallets(supabase: Db): Promise<{ wallets: Wallet[]; moves: SavingsMove[] }> {
   const [wallets, moves] = await Promise.all([
-    readAll((a, b) => supabase.from("wallets").select("id, kind, name, opening_balance, opened_on").order("created_at").order("id").range(a, b), "wallets"),
+    readAll((a, b) => supabase.from("wallets").select("id, kind, name, opening_balance, opened_on, goal_amount, goal_date").order("created_at").order("id").range(a, b), "wallets"),
     readAll(
       (a, b) =>
         supabase
@@ -28,6 +28,8 @@ export async function loadWallets(supabase: Db): Promise<{ wallets: Wallet[]; mo
       name: w.name,
       openingBalance: w.opening_balance,
       openedOn: w.opened_on,
+      goalAmount: w.goal_amount,
+      goalDate: w.goal_date,
     })),
     moves: moves.map(toMove),
   };
