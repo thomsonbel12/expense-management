@@ -45,6 +45,7 @@
   --cat-green: #17663f;
   --cat-green-wash: #d9ede0;
   --grain-opacity: 0.045;
+  --sky-fade: #f3ecdc; /* the page paper outside .band, where the lake fades to */
   --sheet-shadow: 0 -24px 60px rgba(18, 18, 17, 0.18);
   --scrim: rgb(18 18 17 / 0.4);
 }
@@ -77,6 +78,7 @@
   --band-accent-wash: #24304a;
   --band-gain: #f0b866;
   --band-meter: #e0ad45;
+  --sky-fade: #0c0c0b;
   --cat-red: #ff8a66;
   --cat-red-wash: #3a1a12;
   --cat-blue: #7fb0e0;
@@ -165,6 +167,22 @@
   --meter: var(--band-meter);
   background: var(--paper);
   color: var(--ink);
+}
+
+/* Night scene on the band: faint stars, a moon top right, a pine ridge and its reflection in a still lake
+   that fades into the page. Kept low (60px) so the list still shows. Files in public/sky/. */
+.band {
+  padding-bottom: 60px !important;
+  background-image:
+    url("/sky/moon.svg"),
+    linear-gradient(to bottom, transparent, var(--sky-fade)),
+    url("/sky/lake.svg"),
+    url("/sky/forest.svg"),
+    radial-gradient(120% 80% at 85% 0%, rgb(90 130 180 / 0.22), transparent 70%),
+    url("/sky/stars.svg");
+  background-repeat: no-repeat, no-repeat, repeat-x, repeat-x, no-repeat, repeat;
+  background-size: 240px 120px, 100% 24px, 320px 24px, 320px 36px, 100% 100%, 240px 240px;
+  background-position: right top, left bottom, left bottom, left bottom 24px, 0 0, 0 0;
 }
 
 html {
