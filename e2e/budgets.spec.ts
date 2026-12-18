@@ -79,3 +79,27 @@ test("a savings wallet with a goal shows its progress on Ví", async ({ page }) 
   await expect(home).toContainText("Mua xe40%");
   await expect(home).toContainText("Còn thiếu 18tr");
 });
+
+test("three or more budgets fold to one total line on Trang chính and open on tap", async ({ page }) => {
+  const sb = admin();
+  const { data } = await sb.auth.admin.listUsers({ perPage: 1000 });
+  const uid = data!.users.find((u) => u.email === process.env.E2E_EMAIL)!.id;
+  for (const [key, budget] of [["an_uong", 30000], ["di_lai", 100000], ["nha_o", 200000]] as const) {
+    await sb.from("categories").update({ monthly_budget: budget }).eq("user_id", uid).eq("system_key", key);
+  }
+  await login(page);
+  await page.getByLabel("Ghi một khoản").fill("cà phê 40k");
+  await page.getByRole("button", { name: "Gửi" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Lưu", exact: true }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  const region = page.getByRole("region", { name: "Ngân sách tháng" });
+  await expect(region.getByText("Tổng", { exact: true })).toBeVisible();
+  await expect(region.getByText("40k / 330k")).toBeVisible();
+  await expect(region.getByText("Vượt: Ăn uống")).toBeVisible();
+  await expect(region.getByText("Đi lại", { exact: true })).toBeHidden();
+
+  await region.getByText("3 nhóm").click();
+  await expect(region.getByText("Đi lại", { exact: true })).toBeVisible();
+  await expect(region.getByText("Tổng", { exact: true })).toBeHidden();
+});

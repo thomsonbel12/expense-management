@@ -1,3 +1,4 @@
+import { ChevronDown } from "lucide-react";
 import type { CategoryOption } from "@/components/ConfirmCard";
 import EntryBar from "@/components/EntryBar";
 import HomeHero from "@/components/home/HomeHero";
@@ -212,6 +213,21 @@ export default async function Page() {
         <Meters
           title="Ngân sách tháng"
           href="/thong-ke"
+          total={(() => {
+            const spent = budgets.reduce((n, b) => n + b.spent, 0);
+            const budget = budgets.reduce((n, b) => n + b.budget, 0);
+            const names = (st: string) => budgets.filter((b) => b.status === st).map((b) => nameOf.get(b.categoryId) ?? "Khác").join(", ");
+            const over = names("over");
+            const warn = names("warn");
+            return {
+              id: "total",
+              name: "Tổng",
+              figure: `${shortDong(spent)} / ${shortDong(budget)}`,
+              percent: Math.round((spent * 100) / budget),
+              tone: over || warn ? "accent" : "ink",
+              note: over ? `Vượt: ${over}` : warn ? `Sắp hết: ${warn}` : null,
+            };
+          })()}
           rows={budgets.map((b) => ({
             id: b.categoryId,
             name: nameOf.get(b.categoryId) ?? "Khác",
@@ -249,30 +265,67 @@ function cardOf(link: CardLink | undefined): TxnCard | null {
 
 type MeterRow = { id: string; name: string; figure: string; percent: number; tone: "ink" | "accent" | "gain"; note: string | null };
 
-/** A short titled list of progress bars on Trang chính; the whole block opens `href`. */
-function Meters({ title, href, rows }: { title: string; href: string; rows: MeterRow[] }) {
-  const bar = { ink: "bg-ink", accent: "bg-accent", gain: "bg-gain" };
+const METER_BAR = { ink: "bg-ink", accent: "bg-accent", gain: "bg-gain" };
+
+function MeterLine({ r }: { r: MeterRow }) {
+  return (
+    <>
+      <span className="flex items-baseline justify-between gap-3">
+        <span className="min-w-0 truncate text-body text-ink">{r.name}</span>
+        <span className={`num shrink-0 text-label ${r.tone === "accent" ? "text-accent-text" : "text-muted"}`}>{r.figure}</span>
+      </span>
+      <span aria-hidden className="mt-1 block h-1 overflow-hidden rounded-full bg-rule">
+        <span className={`block h-full ${METER_BAR[r.tone]}`} style={{ width: `${Math.min(r.percent, 100)}%` }} />
+      </span>
+      {r.note && <span className={`mt-0.5 block text-caption italic ${r.tone === "accent" ? "text-accent-text" : "text-muted"}`}>{r.note}</span>}
+    </>
+  );
+}
+
+/**
+ * A short titled list of progress bars on Trang chính; each row opens `href`. With a `total` and
+ * more than two rows it folds to that one line (warnings named in its note) and opens on tap.
+ */
+function Meters({ title, href, rows, total }: { title: string; href: string; rows: MeterRow[]; total?: MeterRow }) {
+  const list = (
+    <ul className="mt-1">
+      {rows.map((r) => (
+        <li key={r.id} className="py-1.5">
+          <Link href={href} className="block hover:bg-accent-wash/50">
+            <MeterLine r={r} />
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+  if (total && rows.length > 2) {
+    return (
+      <section aria-label={title} className="mx-6 mt-4 border-b border-rule pb-3">
+        <details className="group">
+          <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+            <span className="label flex min-h-8 items-center justify-between gap-2">
+              {title}
+              <span className="flex items-center gap-1 normal-case">
+                <span className="group-open:hidden">{rows.length} nhóm</span>
+                <span className="hidden group-open:inline">Thu gọn</span>
+                <ChevronDown aria-hidden size={14} strokeWidth={1.5} className="transition-transform group-open:rotate-180" />
+              </span>
+            </span>
+            <span className="block py-1.5 group-open:hidden">
+              <MeterLine r={total} />
+            </span>
+          </summary>
+          {list}
+        </details>
+      </section>
+    );
+  }
   return (
     <section aria-label={title} className="mx-6 mt-4 border-b border-rule pb-3">
       <Link href={href} className="label hover:underline">
         {title}
       </Link>
-      <ul className="mt-1">
-        {rows.map((r) => (
-          <li key={r.id} className="py-1.5">
-            <Link href={href} className="block hover:bg-accent-wash/50">
-              <span className="flex items-baseline justify-between gap-3">
-                <span className="min-w-0 truncate text-body text-ink">{r.name}</span>
-                <span className={`num shrink-0 text-label ${r.tone === "accent" ? "text-accent-text" : "text-muted"}`}>{r.figure}</span>
-              </span>
-              <span aria-hidden className="mt-1 block h-1 overflow-hidden rounded-full bg-rule">
-                <span className={`block h-full ${bar[r.tone]}`} style={{ width: `${Math.min(r.percent, 100)}%` }} />
-              </span>
-              {r.note && <span className={`mt-0.5 block text-caption italic ${r.tone === "accent" ? "text-accent-text" : "text-muted"}`}>{r.note}</span>}
-            </Link>
-          </li>
-        ))}
-      </ul>
+      {list}
     </section>
   );
 }
