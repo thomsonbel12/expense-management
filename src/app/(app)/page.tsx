@@ -3,6 +3,7 @@ import EntryBar from "@/components/EntryBar";
 import HomeHero from "@/components/home/HomeHero";
 import RecurringBanner from "@/components/RecurringBanner";
 import TxnList, { type TxnRow } from "@/components/TxnList";
+import { debtCashRows } from "@/lib/debt/cash-rows";
 import WalletRow from "@/components/wallets/WalletRow";
 import { requireUser } from "@/lib/auth/session";
 import { lastDayOfMonth, monthOf, todayVN } from "@/lib/dates";
@@ -159,6 +160,9 @@ export default async function Page() {
     hasReceipt: t.receipt_path !== null,
     card: cardOf(cardLinks.get(t.id)),
   }));
+  // Sổ nợ cash rows over the same days as the 30 recent transactions (all of them when there are fewer)
+  const oldestShown = rows.length === 30 ? rows[rows.length - 1].occurredOn : "";
+  const debtRows = debtCashRows(debts).filter((r) => r.occurredOn >= oldestShown);
 
   return (
     <>
@@ -189,7 +193,7 @@ export default async function Page() {
         today={today}
       />
       <CardDueBanner items={cardsDue} today={today} />
-      <TxnList rows={rows} categories={categories} cards={cardOptions} today={today} />
+      <TxnList rows={rows} categories={categories} cards={cardOptions} debtRows={debtRows} today={today} />
       {/* room for the entry line, which sits on top of the tab bar */}
       <div aria-hidden className="h-16" />
       <EntryBar userId={user.id} categories={categories} cards={cardOptions} debtPeople={debtPeople} today={today} />

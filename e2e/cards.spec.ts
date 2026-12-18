@@ -186,4 +186,13 @@ test("Tiền đi qua tài khoản: lending moves Tài khoản, a repayment in ki
   await page.getByRole("link", { name: /tuan/i }).click();
   await expect(page.getByRole("button", { name: /^Nhận trả \d/ }).first()).toContainText("qua tài khoản");
   await expect(page.getByText("30.000").first()).toBeVisible();
+
+  // Trang chính and Lịch list what went through the account (not the repayment in kind), outside the day's spend
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: /Cho tuan mượn/i })).toBeVisible();
+  await expect(page.getByRole("link", { name: /tuan trả/i })).toHaveCount(1);
+  await page.goto("/lich");
+  await expect(page.getByRole("link", { name: /Cho tuan mượn/i })).toBeVisible();
+  await page.getByRole("link", { name: /tuan trả/i }).click();
+  await expect(page).toHaveURL(/\/so-no\/[0-9a-f-]{36}$/);
 });

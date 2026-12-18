@@ -2,6 +2,7 @@ import type { CategoryOption } from "@/components/ConfirmCard";
 import MonthGrid from "@/components/MonthGrid";
 import MonthStrip from "@/components/MonthStrip";
 import TxnList, { type TxnRow } from "@/components/TxnList";
+import { debtCashRows } from "@/lib/debt/cash-rows";
 import EmptyState from "@/components/ui/EmptyState";
 import ScreenHeader from "@/components/ui/ScreenHeader";
 import { requireUser } from "@/lib/auth/session";
@@ -95,6 +96,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
     .filter((c) => c.owed > 0 && c.dueDay !== null)
     .map((c) => Math.min(c.dueDay!, lastDayOfMonth(month)));
   const dayRows = selected ? rows.filter((r) => r.occurredOn === selected) : [];
+  const monthDebtRows = debtCashRows(debts).filter((r) => r.occurredOn >= monthStart && r.occurredOn <= monthEnd);
+  const dayDebtRows = monthDebtRows.filter((r) => r.occurredOn === selected);
   const book = bookView(debts, today);
   const debtLines = [peopleLine("Đang cho mượn", book.lent), peopleLine("Đang mượn", book.borrowed)].filter(Boolean);
   const year = month.slice(0, 4);
@@ -107,11 +110,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
 
       <MonthGrid month={month} weeks={weeks} selected={selected} today={today} cardDueDays={cardDueDays} />
 
-      {rows.length === 0 && <EmptyMonth />}
+      {rows.length === 0 && monthDebtRows.length === 0 && <EmptyMonth />}
 
-      {selected && rows.length > 0 &&
-        (dayRows.length > 0 ? (
-          <TxnList rows={dayRows} categories={categories} cards={cards.map((c) => ({ id: c.id, name: c.name }))} today={today} />
+      {selected && (rows.length > 0 || monthDebtRows.length > 0) &&
+        (dayRows.length > 0 || dayDebtRows.length > 0 ? (
+          <TxnList rows={dayRows} categories={categories} cards={cards.map((c) => ({ id: c.id, name: c.name }))} debtRows={dayDebtRows} today={today} />
         ) : (
           <p className="px-6 pt-6 text-body italic text-muted">Không có khoản nào ngày {selected.slice(8)}/{selected.slice(5, 7)}.</p>
         ))}

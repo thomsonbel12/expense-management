@@ -2,6 +2,9 @@
 import EmptyState from "@/components/ui/EmptyState";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
+import { HandCoins } from "lucide-react";
+import type { DebtCashRow } from "@/lib/debt/cash-rows";
 import ConfirmCard, { type CardOption, type CategoryOption, type SheetRequest, type TxnCard } from "@/components/ConfirmCard";
 import CategoryIcon from "@/components/ui/CategoryIcon";
 import Money from "@/components/ui/Money";
@@ -37,14 +40,22 @@ function dayLabel(date: string, today: string): string {
   return `${d}/${m}`;
 }
 
-function groupByDay(rows: TxnRow[]): { date: string; rows: TxnRow[] }[] {
-  const groups: { date: string; rows: TxnRow[] }[] = [];
+type Day = { date: string; rows: TxnRow[]; debts: DebtCashRow[] };
+
+/** Days newest first; Sổ nợ cash rows join the day they happened on. */
+function groupByDay(rows: TxnRow[], debtRows: DebtCashRow[]): Day[] {
+  const groups: Day[] = [];
   for (const r of rows) {
     const last = groups[groups.length - 1];
     if (last?.date === r.occurredOn) last.rows.push(r);
-    else groups.push({ date: r.occurredOn, rows: [r] });
+    else groups.push({ date: r.occurredOn, rows: [r], debts: [] });
   }
-  return groups;
+  for (const d of debtRows) {
+    const g = groups.find((x) => x.date === d.occurredOn);
+    if (g) g.debts.push(d);
+    else groups.push({ date: d.occurredOn, rows: [], debts: [d] });
+  }
+  return groups.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
 }
 
 /** Recent transactions grouped by day. Tap a row to edit; interest rows from Sổ nợ are read-only. */
@@ -52,11 +63,14 @@ export default function TxnList({
   rows,
   categories,
   cards = [],
+  debtRows = [],
   today,
 }: {
   rows: TxnRow[];
   categories: CategoryOption[];
   cards?: CardOption[];
+  /** Sổ nợ entries that went through the account: listed, never added to the day's spend */
+  debtRows?: DebtCashRow[];
   today: string;
 }) {
   const [stamped, setStamped] = useState<Set<string>>(new Set());
@@ -73,14 +87,14 @@ export default function TxnList({
     return () => window.removeEventListener(SAVED_EVENT, onSaved);
   }, []);
 
-  if (rows.length === 0) return <EmptyHome />;
+  if (rows.length === 0 && debtRows.length === 0) return <EmptyHome />;
 
   return (
     <>
       {/* the ledger: no panel, a sticky mono date line over each day, ruled rows. overflow-clip keeps
           the sticky lines working while nothing spills sideways */}
       <div className="overflow-clip pb-2">
-      {groupByDay(rows).map((g) => {
+      {groupByDay(rows, debtRows).map((g) => {
         const spent = g.rows.reduce((sum, r) => (r.kind === "expense" ? sum + r.amount : sum), 0);
         return (
         <section key={g.date} aria-labelledby={`day-${g.date}`}>
@@ -166,6 +180,23 @@ export default function TxnList({
                 </li>
               );
             })}
+            {g.debts.map((d) => (
+              <li key={d.key} className="relative after:absolute after:bottom-0 after:left-6 after:right-6 after:h-px after:bg-rule last:after:hidden">
+                <Link
+                  href={`/so-no/${d.debtId}`}
+                  className="press-soft relative flex min-h-[4.25rem] w-full items-start gap-3.5 px-6 py-3 text-left hover:bg-accent-wash/60 focus-visible:-outline-offset-2"
+                >
+                  <span aria-hidden className="-mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-md bg-rule/60 text-muted">
+                    <HandCoins size={18} strokeWidth={1.5} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-row text-ink">{d.label}</span>
+                    <span className="block truncate text-caption italic text-muted">Sổ nợ, không tính vào thu chi</span>
+                  </span>
+                  <Money amount={d.amount} kind={d.inflow ? "income" : "expense"} className="pt-[0.1875rem]" />
+                </Link>
+              </li>
+            ))}
           </ul>
         </section>
         );
