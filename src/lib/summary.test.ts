@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { monthSummary, monthlyTotals, budgetStatus, type Txn } from "./summary";
+import { monthSummary, monthlyTotals, budgetStatus, categoryBudgets, budgetAlert, type Txn } from "./summary";
 
 const t = (id: string, kind: Txn["kind"], categoryId: string, amount: number, occurredOn: string): Txn => ({ id, kind, categoryId, amount, occurredOn });
 const txns: Txn[] = [
@@ -45,5 +45,27 @@ describe("budgetStatus", () => {
     expect(budgetStatus(1_000_000, 1_000_000)).toBe("over");
     expect(budgetStatus(5, null)).toBe("none");
     expect(budgetStatus(5, 0)).toBe("none");
+  });
+});
+
+describe("categoryBudgets", () => {
+  it("only budgeted categories, fullest first, with status", () => {
+    const rows = categoryBudgets({ an: 2_550_000, xe: 100_000, khac: 999 }, [
+      { categoryId: "an", budget: 3_000_000 },
+      { categoryId: "xe", budget: 1_000_000 },
+      { categoryId: "nha", budget: 500_000 },
+    ]);
+    expect(rows.map((r) => [r.categoryId, r.spent, r.percent, r.status])).toEqual([
+      ["an", 2_550_000, 85, "warn"],
+      ["xe", 100_000, 10, "ok"],
+      ["nha", 0, 0, "ok"],
+    ]);
+  });
+  it("over the budget", () => {
+    expect(categoryBudgets({ an: 3_200_000 }, [{ categoryId: "an", budget: 3_000_000 }])[0]).toMatchObject({ status: "over", percent: 107 });
+  });
+  it("reads as one line", () => {
+    expect(budgetAlert("Ăn uống", { spent: 2_550_000, budget: 3_000_000, percent: 85, status: "warn" })).toBe("Ăn uống đã dùng 85% (2,55tr/3tr)");
+    expect(budgetAlert("Ăn uống", { spent: 3_200_000, budget: 3_000_000, percent: 107, status: "over" })).toBe("Ăn uống vượt 200k (3,2tr/3tr)");
   });
 });

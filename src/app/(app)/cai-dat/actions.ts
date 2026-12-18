@@ -71,16 +71,25 @@ export async function addCategory(name: string, categoryKind: "expense" | "incom
   }
 }
 
-/** Every category can be renamed, system ones included. */
-export async function renameCategory(categoryId: string, name: string): Promise<SettingsResult> {
+/**
+ * Every category can be renamed, system ones included. `budgetInput` (expense categories) sets its
+ * Ngân sách/tháng: empty clears it, "3tr" or "3.000.000" both work; undefined leaves it as it is.
+ */
+export async function renameCategory(categoryId: string, name: string, budgetInput?: string): Promise<SettingsResult> {
   await requireUser();
   const parsed = z.object({ categoryId: id, name: categoryName }).safeParse({ categoryId, name });
   if (!parsed.success) return { ok: false, error: "Nhập tên danh mục" };
+  let budget: number | null | undefined;
+  if (typeof budgetInput === "string") {
+    budget = budgetInput.trim() === "" ? null : parseVndAmount(budgetInput.trim());
+    if (budget === null && budgetInput.trim() !== "") return { ok: false, error: "Nhập số tiền, ví dụ 3tr hoặc 3.000.000" };
+    if (budget !== null && budget > 1_000_000_000_000) return { ok: false, error: "Số tiền quá lớn" };
+  }
   try {
     const supabase = await createServerSupabase();
     const { data, error } = await supabase
       .from("categories")
-      .update({ name: parsed.data.name })
+      .update({ name: parsed.data.name, ...(budget !== undefined ? { monthly_budget: budget } : {}) })
       .eq("id", parsed.data.categoryId)
       .select("id");
     if (error) return fail("renameCategory", error, error.code === "23505" ? DUPLICATE_NAME : SAVE_FAILED);

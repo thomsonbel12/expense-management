@@ -148,6 +148,13 @@ describe("cash flags in a bundle", () => {
   });
 });
 
+describe("budgets and goals in a bundle", () => {
+  it("keeps a category budget", () => {
+    const v = validateBundle(JSON.parse(JSON.stringify({ ...sample, categories: sample.categories.map((c) => ({ ...c, monthly_budget: 3_000_000 })) })));
+    expect(v.categories[0].monthly_budget).toBe(3_000_000);
+  });
+});
+
 describe("cards in a bundle", () => {
   const CARD = "0b6f1c1e-8888-4888-8888-888888888888";
   const card = { id: CARD, user_id: USER, name: "HSBC", due_day: 10, late_rate_bp: 0, created_at: "2026-12-01T00:00:00Z" };

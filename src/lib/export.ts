@@ -29,6 +29,7 @@ const CategorySchema = z.object({
   icon: text(32),
   system_key: z.string().max(40).nullable(),
   created_at: timestamp,
+  monthly_budget: positiveDong.max(MAX_DONG).nullable().optional(),
 });
 
 const TransactionSchema = z.object({
@@ -107,6 +108,9 @@ const WalletSchema = z.object({
   opening_balance: dong.min(-MAX_DONG).max(MAX_DONG),
   opened_on: isoDate,
   created_at: timestamp,
+  // added with goals (migration 0011); older backups do not have them
+  goal_amount: positiveDong.max(MAX_DONG).nullable().optional(),
+  goal_date: isoDate.nullable().optional(),
 });
 
 const SavingsMoveSchema = z.object({

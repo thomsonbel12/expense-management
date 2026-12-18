@@ -16,7 +16,7 @@ export default async function Page() {
   const supabase = await createServerSupabase();
   const [profile, cats, recurring] = await Promise.all([
     supabase.from("profiles").select("monthly_budget").eq("user_id", user.id).maybeSingle(),
-    supabase.from("categories").select("id, name, kind, system_key").order("created_at").order("name"),
+    supabase.from("categories").select("id, name, kind, system_key, monthly_budget").order("created_at").order("name"),
     supabase
       .from("recurring_items")
       .select("id, kind, category_id, amount, day_of_month, note, active")
@@ -32,6 +32,7 @@ export default async function Page() {
     name: c.name,
     kind: c.kind as SettingsCategory["kind"],
     systemKey: c.system_key,
+    budget: c.monthly_budget,
   }));
   const items: SettingsRecurring[] = (recurring.data ?? []).map((i) => ({
     id: i.id,

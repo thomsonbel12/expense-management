@@ -6,10 +6,12 @@ import { Pencil, Plus } from "lucide-react";
 import Button from "@/components/ui/Button";
 import CategoryIcon from "@/components/ui/CategoryIcon";
 import Sheet from "@/components/ui/Sheet";
+import MoneyInput from "@/components/ui/MoneyInput";
+import { formatVnd, formatVndShort } from "@/lib/money";
 import { addCategory, deleteCategory, renameCategory } from "@/app/(app)/cai-dat/actions";
 import { ErrorLine, Field, inputCls, useSettingsAction } from "./shared";
 
-export type SettingsCategory = { id: string; name: string; kind: "expense" | "income"; systemKey: string | null };
+export type SettingsCategory = { id: string; name: string; kind: "expense" | "income"; systemKey: string | null; budget?: number | null };
 type Kind = SettingsCategory["kind"];
 
 const TABS: { kind: Kind; label: string }[] = [
@@ -51,7 +53,9 @@ export default function CategoryManager({ categories }: { categories: SettingsCa
               <CategoryIcon systemKey={c.systemKey} name={c.name} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-row">{c.name}</span>
-                {!c.systemKey && <span className="label block">bạn tự thêm</span>}
+                {(!c.systemKey || c.budget) && (
+                  <span className="label block">{[!c.systemKey ? "bạn tự thêm" : null, c.budget ? `ngân sách ${formatVndShort(c.budget)}/tháng` : null].filter(Boolean).join(" · ")}</span>
+                )}
               </span>
               <Pencil aria-hidden size={15} strokeWidth={1.25} className="shrink-0 text-muted" />
             </button>
@@ -114,6 +118,7 @@ function EditSheet({ category, onClose }: { category: SettingsCategory; onClose:
   const id = useId();
   const router = useRouter();
   const [name, setName] = useState(category.name);
+  const [budget, setBudget] = useState(category.budget ? formatVnd(category.budget).slice(0, -1) : "");
   const [armed, setArmed] = useState(false);
   const finish = () => {
     onClose();
@@ -132,16 +137,21 @@ function EditSheet({ category, onClose }: { category: SettingsCategory; onClose:
           e.preventDefault();
           del.setError(null);
           if (!name.trim()) return save.setError("Nhập tên danh mục");
-          save.run(() => renameCategory(category.id, name));
+          save.run(() => renameCategory(category.id, name, category.kind === "expense" ? budget : undefined));
         }}
       >
         <Field
           label="Tên danh mục"
           htmlFor={id}
-          hint={category.systemKey ? "Danh mục có sẵn chỉ đổi tên được." : undefined}
+          hint={category.systemKey ? "Danh mục có sẵn không xoá được." : undefined}
         >
           <input id={id} maxLength={40} value={name} onChange={(e) => { setName(e.target.value); save.setError(null); }} className={inputCls} />
         </Field>
+        {category.kind === "expense" && (
+          <Field label="Ngân sách/tháng" htmlFor={`${id}-b`} hint="Để trống nếu không cần. Gần chạm hoặc vượt thì Trang chính nhắc.">
+            <MoneyInput id={`${id}-b`} placeholder="Không có" value={budget} onValueChange={(v) => { setBudget(v); save.setError(null); }} className={`${inputCls} num`} />
+          </Field>
+        )}
         <ErrorLine error={error} />
         <div className="mt-2 flex gap-3">
           <Button variant="secondary" onClick={onClose} disabled={pending}>

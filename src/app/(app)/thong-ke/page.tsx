@@ -12,7 +12,7 @@ import { lastDayOfMonth, monthOf, monthParam, todayVN } from "@/lib/dates";
 import Money from "@/components/ui/Money";
 import { averagePerDay, categoryShares, expenseInsight, lastMonths, spendDelta, yearOverview } from "@/lib/stats";
 import { formatVndShort } from "@/lib/money";
-import { monthlyTotals, monthSummary, type Txn } from "@/lib/summary";
+import { categoryBudgets, monthlyTotals, monthSummary, type Txn } from "@/lib/summary";
 import { readAll } from "@/lib/db/read-all";
 import { createServerSupabase } from "@/lib/supabase/server";
 
@@ -27,7 +27,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
   const to = `${month}-${String(lastDayOfMonth(month)).padStart(2, "0")}`;
 
   const [cats, txns] = await Promise.all([
-    supabase.from("categories").select("id, name, system_key"),
+    supabase.from("categories").select("id, name, system_key, monthly_budget"),
     // six months can pass the 1000-row cap of one select: read them page by page
     readAll(
       (a, b) =>
@@ -64,6 +64,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
   const average = averagePerDay(summary.expense, month, todayVN());
   const isEmpty = !Object.keys(summary.byDay).length;
   const top = bars[0];
+  const budgets = categoryBudgets(
+    summary.expenseByCategory,
+    (cats.data ?? []).flatMap((c) => (c.monthly_budget ? [{ categoryId: c.id, budget: c.monthly_budget }] : [])),
+  );
 
   return (
     <>
@@ -137,6 +141,30 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
             <CategoryChart rows={bars} />
           </section>
         )
+      )}
+
+      {budgets.length > 0 && (
+        <section aria-labelledby="budgets" className="px-6 pt-8">
+          <h2 id="budgets" className="text-section">
+            Ngân sách theo nhóm
+          </h2>
+          <ul className="mt-3">
+            {budgets.map((b) => (
+              <li key={b.categoryId} className="border-b border-rule py-3">
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="min-w-0 truncate text-row text-ink">{catById.get(b.categoryId)?.name ?? "Khác"}</span>
+                  <span className={`num text-label ${b.status === "ok" ? "text-muted" : "text-accent-text"}`}>
+                    {formatVndShort(b.spent)} / {formatVndShort(b.budget)}
+                  </span>
+                </div>
+                <div aria-hidden className="mt-2 h-1.5 overflow-hidden rounded-full bg-rule">
+                  <div className={`h-full ${b.status === "ok" ? "bg-ink" : "bg-accent"}`} style={{ width: `${Math.min(b.percent, 100)}%` }} />
+                </div>
+                {b.status === "over" && <p className="mt-1 text-caption italic text-accent-text">Vượt {formatVndShort(b.spent - b.budget)}</p>}
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       <section aria-labelledby="six" className="px-6 pb-4 pt-8">

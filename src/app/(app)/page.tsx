@@ -10,7 +10,8 @@ import { lastDayOfMonth, monthOf, todayVN } from "@/lib/dates";
 import type { TxnKind } from "@/lib/entries/commit";
 import { dueDate, dueRecurring } from "@/lib/recurring";
 import { cumulativeExpense, sameDayIn, shiftMonth, spendDelta } from "@/lib/stats";
-import { monthSummary, type Txn } from "@/lib/summary";
+import { budgetAlert, categoryBudgets, monthSummary, type Txn } from "@/lib/summary";
+import Link from "next/link";
 import { readAll } from "@/lib/db/read-all";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { cookies } from "next/headers";
@@ -57,7 +58,7 @@ export default async function Page() {
   const monthEnd = `${month}-${String(lastDayOfMonth(month)).padStart(2, "0")}`;
 
   const [cats, profile, monthTxns, recent, recurring, wallets] = await Promise.all([
-    supabase.from("categories").select("id, name, kind, system_key").order("created_at"),
+    supabase.from("categories").select("id, name, kind, system_key, monthly_budget").order("created_at"),
     supabase.from("profiles").select("monthly_budget").eq("user_id", user.id).maybeSingle(),
     // two months can pass the 1000-row cap of one select: read them page by page
     readAll(
@@ -104,6 +105,15 @@ export default async function Page() {
   }));
   // monthSummary keeps only the given month's rows
   const summary = monthSummary(twoMonths, month);
+  const nameOf = new Map((cats.data ?? []).map((c) => [c.id, c.name]));
+  // categories at 80% of their budget or over, fullest first (at most 3 lines)
+  const budgetAlerts = categoryBudgets(
+    summary.expenseByCategory,
+    (cats.data ?? []).flatMap((c) => (c.monthly_budget ? [{ categoryId: c.id, budget: c.monthly_budget }] : [])),
+  )
+    .filter((b) => b.status !== "ok")
+    .slice(0, 3)
+    .map((b) => ({ id: b.categoryId, text: budgetAlert(nameOf.get(b.categoryId) ?? "Khác", b), over: b.status === "over" }));
   const day = Number(today.slice(8, 10));
   const prevSamePeriod = monthSummary(
     twoMonths.filter((t) => t.occurredOn <= sameDayIn(prevMonth, day)),
@@ -193,6 +203,17 @@ export default async function Page() {
         today={today}
       />
       <CardDueBanner items={cardsDue} today={today} />
+      {budgetAlerts.length > 0 && (
+        <ul aria-label="Ngân sách theo nhóm" className="mx-6 mt-4 space-y-1 border-l-2 border-accent py-0.5 pl-3">
+          {budgetAlerts.map((a) => (
+            <li key={a.id}>
+              <Link href="/thong-ke" className={`text-body hover:underline ${a.over ? "text-accent-text" : "text-ink"}`}>
+                {a.text}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
       <TxnList rows={rows} categories={categories} cards={cardOptions} debtRows={debtRows} today={today} />
       {/* room for the entry line, which sits on top of the tab bar */}
       <div aria-hidden className="h-16" />

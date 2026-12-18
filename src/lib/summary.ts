@@ -1,3 +1,4 @@
+import { formatVndShort } from "./money";
 import { monthOf } from "./dates";
 
 export type Txn = {
@@ -46,4 +47,22 @@ export function budgetStatus(spent: number, budget: number | null): "none" | "ok
   if (spent >= budget) return "over";
   if (spent * 100 >= budget * 80) return "warn";
   return "ok";
+}
+
+export type CategoryBudget = { categoryId: string; spent: number; budget: number; percent: number; status: "ok" | "warn" | "over" };
+
+/** Each budgeted category's month: spent against its budget, fullest first. */
+export function categoryBudgets(expenseByCategory: Record<string, number>, budgets: { categoryId: string; budget: number }[]): CategoryBudget[] {
+  return budgets
+    .map(({ categoryId, budget }) => {
+      const spent = expenseByCategory[categoryId] ?? 0;
+      return { categoryId, spent, budget, percent: Math.round((spent * 100) / budget), status: budgetStatus(spent, budget) as CategoryBudget["status"] };
+    })
+    .sort((a, b) => b.spent / b.budget - a.spent / a.budget);
+}
+
+/** "Ăn uống đã dùng 85% (2,55tr/3tr)" or "Ăn uống vượt 200k (3,2tr/3tr)" */
+export function budgetAlert(name: string, b: Pick<CategoryBudget, "spent" | "budget" | "percent" | "status">): string {
+  const of = `(${formatVndShort(b.spent)}/${formatVndShort(b.budget)})`;
+  return b.status === "over" ? `${name} vượt ${formatVndShort(b.spent - b.budget)} ${of}` : `${name} đã dùng ${b.percent}% ${of}`;
 }
