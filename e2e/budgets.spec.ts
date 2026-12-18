@@ -43,10 +43,17 @@ test("a category budget shows on Thống kê and warns on Trang chính; the AI m
   await sheet.getByRole("button", { name: "Lưu", exact: true }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Ngân sách tháng" })).toContainText("Ăn uống25k / 30k");
+  await page.getByLabel("Ghi một khoản").fill("tiền trọ 40k");
+  await page.getByRole("button", { name: "Gửi" }).click();
+  sheet = page.getByRole("dialog");
+  await sheet.getByRole("button", { name: "Lưu", exact: true }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("group", { name: "Ngoài ngân sách" })).toContainText("Nhà ở40k");
 
   await page.goto("/thong-ke");
   const budgets = page.getByRole("region", { name: "Ngân sách theo nhóm" });
   await expect(budgets).toContainText("25k / 30k");
+  await expect(budgets.getByRole("group", { name: "Ngoài ngân sách" })).toContainText("Nhà ở40k");
 
   await page.getByRole("button", { name: "Viết nhận xét" }).click();
   await expect(page.getByTestId("month-note")).toContainText("Ăn uống vẫn là nhóm lớn nhất");

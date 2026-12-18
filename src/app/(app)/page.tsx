@@ -11,7 +11,7 @@ import { lastDayOfMonth, monthOf, todayVN } from "@/lib/dates";
 import type { TxnKind } from "@/lib/entries/commit";
 import { dueDate, dueRecurring } from "@/lib/recurring";
 import { cumulativeExpense, sameDayIn, shiftMonth, spendDelta } from "@/lib/stats";
-import { categoryBudgets, overallBudget, monthSummary, type Txn } from "@/lib/summary";
+import { categoryBudgets, overallBudget, monthSummary, unbudgetedSpend, type Txn } from "@/lib/summary";
 import Link from "next/link";
 import { readAll } from "@/lib/db/read-all";
 import { createServerSupabase } from "@/lib/supabase/server";
@@ -119,6 +119,8 @@ export default async function Page() {
     summary.expenseByCategory,
     (cats.data ?? []).flatMap((c) => (c.monthly_budget ? [{ categoryId: c.id, budget: c.monthly_budget }] : [])),
   );
+  const outside = unbudgetedSpend(summary.expenseByCategory, budgets.map((b) => b.categoryId));
+  const outsideTotal = outside.reduce((n, o) => n + o.spent, 0);
   const day = Number(today.slice(8, 10));
   const prevSamePeriod = monthSummary(
     twoMonths.filter((t) => t.occurredOn <= sameDayIn(prevMonth, day)),
@@ -225,9 +227,15 @@ export default async function Page() {
               figure: `${shortDong(spent)} / ${shortDong(budget)}`,
               percent: Math.round((spent * 100) / budget),
               tone: over || warn ? "accent" : "ink",
-              note: over ? `Vượt: ${over}` : warn ? `Sắp hết: ${warn}` : null,
+              note: [over ? `Vượt: ${over}` : warn ? `Sắp hết: ${warn}` : null, outsideTotal > 0 ? `Ngoài ngân sách ${shortDong(outsideTotal)}` : null]
+                .filter(Boolean)
+                .join(" · ") || null,
             };
           })()}
+          outside={{
+            total: shortDong(outsideTotal),
+            rows: outside.map((o) => ({ id: o.categoryId, name: nameOf.get(o.categoryId) ?? "Khác", figure: shortDong(o.spent) })),
+          }}
           rows={budgets.map((b) => ({
             id: b.categoryId,
             name: nameOf.get(b.categoryId) ?? "Khác",
@@ -282,21 +290,48 @@ function MeterLine({ r }: { r: MeterRow }) {
   );
 }
 
+type Outside = { total: string; rows: { id: string; name: string; figure: string }[] };
+
+/** Spending in categories with no budget: amounts only (nothing to measure against); a tap opens Danh mục to set one. */
+function OutsideList({ outside }: { outside: Outside }) {
+  return (
+    <div aria-label="Ngoài ngân sách" role="group" className="mt-2 border-t border-rule pt-2">
+      <p className="label flex items-baseline justify-between gap-3">
+        Ngoài ngân sách
+        <span className="num normal-case">{outside.total}</span>
+      </p>
+      <ul>
+        {outside.rows.map((r) => (
+          <li key={r.id}>
+            <Link href="/cai-dat#danh-muc" className="flex min-h-8 items-baseline justify-between gap-3 py-1 hover:bg-accent-wash/50">
+              <span className="min-w-0 truncate text-body text-ink">{r.name}</span>
+              <span className="num shrink-0 text-label text-muted">{r.figure}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 /**
  * A short titled list of progress bars on Trang chính; each row opens `href`. With a `total` and
  * more than two rows it folds to that one line (warnings named in its note) and opens on tap.
  */
-function Meters({ title, href, rows, total }: { title: string; href: string; rows: MeterRow[]; total?: MeterRow }) {
+function Meters({ title, href, rows, total, outside }: { title: string; href: string; rows: MeterRow[]; total?: MeterRow; outside?: Outside }) {
   const list = (
-    <ul className="mt-1">
-      {rows.map((r) => (
-        <li key={r.id} className="py-1.5">
-          <Link href={href} className="block hover:bg-accent-wash/50">
-            <MeterLine r={r} />
-          </Link>
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul className="mt-1">
+        {rows.map((r) => (
+          <li key={r.id} className="py-1.5">
+            <Link href={href} className="block hover:bg-accent-wash/50">
+              <MeterLine r={r} />
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {outside && outside.rows.length > 0 && <OutsideList outside={outside} />}
+    </>
   );
   if (total && rows.length > 2) {
     return (

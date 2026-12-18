@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Equal, TrendingDown, TrendingUp } from "lucide-react";
 import CategoryChart from "@/components/CategoryChart";
 import CategoryIcon from "@/components/ui/CategoryIcon";
@@ -13,7 +14,7 @@ import { lastDayOfMonth, monthOf, monthParam, todayVN } from "@/lib/dates";
 import Money from "@/components/ui/Money";
 import { averagePerDay, categoryShares, expenseInsight, lastMonths, spendDelta, yearOverview } from "@/lib/stats";
 import { formatVndShort } from "@/lib/money";
-import { categoryBudgets, monthlyTotals, monthSummary, type Txn } from "@/lib/summary";
+import { categoryBudgets, monthlyTotals, monthSummary, unbudgetedSpend, type Txn } from "@/lib/summary";
 import { readAll } from "@/lib/db/read-all";
 import { createServerSupabase } from "@/lib/supabase/server";
 
@@ -71,6 +72,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
     summary.expenseByCategory,
     (cats.data ?? []).flatMap((c) => (c.monthly_budget ? [{ categoryId: c.id, budget: c.monthly_budget }] : [])),
   );
+  const outside = unbudgetedSpend(summary.expenseByCategory, budgets.map((b) => b.categoryId));
 
   return (
     <>
@@ -167,6 +169,24 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
               </li>
             ))}
           </ul>
+          {outside.length > 0 && (
+            <div role="group" aria-label="Ngoài ngân sách" className="mt-4">
+              <p className="label flex items-baseline justify-between gap-3">
+                Ngoài ngân sách
+                <span className="num normal-case">{formatVndShort(outside.reduce((n, o) => n + o.spent, 0))}</span>
+              </p>
+              <ul>
+                {outside.map((o) => (
+                  <li key={o.categoryId} className="border-b border-rule">
+                    <Link href="/cai-dat#danh-muc" className="flex min-h-11 items-baseline justify-between gap-3 py-3">
+                      <span className="min-w-0 truncate text-row text-ink">{catById.get(o.categoryId)?.name ?? "Khác"}</span>
+                      <span className="num text-label text-muted">{formatVndShort(o.spent)}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </section>
       )}
 

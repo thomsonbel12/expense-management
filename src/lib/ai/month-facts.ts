@@ -9,6 +9,8 @@ export type MonthFactsInput = {
   prevExpense: number;
   categories: { name: string; amount: number }[]; // expense by category, largest first
   budgets: { name: string; spent: number; budget: number }[];
+  /** spending in categories with no budget, largest first (only listed once some category has one) */
+  outside?: { name: string; amount: number }[];
 };
 
 /** The month in plain lines for the AI note. Totals and category names only: never notes or people. */
@@ -30,6 +32,7 @@ export function monthFacts(f: MonthFactsInput): string {
   if (f.budgets.length) {
     lines.push("Ngân sách tháng:");
     for (const b of f.budgets) lines.push(`- ${b.name}: đã chi ${formatVnd(b.spent)} / ngân sách ${formatVnd(b.budget)}`);
+    if (f.outside?.length) lines.push(`Ngoài ngân sách: ${f.outside.map((o) => `${o.name} ${formatVnd(o.amount)}`).join(", ")}`);
   }
   return lines.join("\n");
 }

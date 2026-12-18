@@ -65,3 +65,12 @@ export function categoryBudgets(expenseByCategory: Record<string, number>, budge
     })
     .sort((a, b) => b.spent / b.budget - a.spent / a.budget);
 }
+
+/** Spending in categories with no budget ("Ngoài ngân sách"), largest first. */
+export function unbudgetedSpend(expenseByCategory: Record<string, number>, budgetedIds: Iterable<string>): { categoryId: string; spent: number }[] {
+  const budgeted = new Set(budgetedIds);
+  return Object.entries(expenseByCategory)
+    .filter(([id, spent]) => spent > 0 && !budgeted.has(id))
+    .map(([categoryId, spent]) => ({ categoryId, spent }))
+    .sort((a, b) => b.spent - a.spent);
+}

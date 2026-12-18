@@ -27,6 +27,10 @@ describe("monthFacts", () => {
     expect(text).toContain("- Ăn uống: đã chi 3.000.000đ / ngân sách 2.500.000đ");
   });
 
+  it("names spending outside the budgets", () => {
+    expect(monthFacts({ ...base, outside: [{ name: "Đi lại", amount: 1_500_000 }] })).toContain("Ngoài ngân sách: Đi lại 1.500.000đ");
+  });
+
   it("leaves out empty sections", () => {
     const text = monthFacts({ ...base, prevExpense: 0, budgets: [] });
     expect(text).not.toContain("Tháng trước");

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { monthSummary, monthlyTotals, budgetStatus, categoryBudgets, overallBudget, type Txn } from "./summary";
+import { monthSummary, monthlyTotals, budgetStatus, categoryBudgets, overallBudget, unbudgetedSpend, type Txn } from "./summary";
 
 const t = (id: string, kind: Txn["kind"], categoryId: string, amount: number, occurredOn: string): Txn => ({ id, kind, categoryId, amount, occurredOn });
 const txns: Txn[] = [
@@ -73,5 +73,14 @@ describe("overallBudget", () => {
   it("falls back to the typed-in budget when no category has one", () => {
     expect(overallBudget([null, null], 8_000_000)).toBe(8_000_000);
     expect(overallBudget([], null)).toBeNull();
+  });
+});
+
+describe("unbudgetedSpend", () => {
+  it("keeps spent categories without a budget, largest first", () => {
+    expect(unbudgetedSpend({ an: 100, vui: 50, xe: 0, mua: 80 }, ["an"])).toEqual([
+      { categoryId: "mua", spent: 80 },
+      { categoryId: "vui", spent: 50 },
+    ]);
   });
 });

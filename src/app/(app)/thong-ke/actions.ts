@@ -6,7 +6,7 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import { readAll } from "@/lib/db/read-all";
 import { lastDayOfMonth, monthOf, todayVN } from "@/lib/dates";
 import { lastMonths } from "@/lib/stats";
-import { categoryBudgets, monthSummary, type Txn } from "@/lib/summary";
+import { categoryBudgets, monthSummary, unbudgetedSpend, type Txn } from "@/lib/summary";
 import { consumeQuota, QuotaExceededError } from "@/lib/ai/quota";
 import { monthFacts } from "@/lib/ai/month-facts";
 import { writeMonthNote } from "@/lib/ai/report";
@@ -50,6 +50,10 @@ export async function writeNote(month: string): Promise<Result> {
   const name = new Map((cats.data ?? []).map((c) => [c.id, c.name]));
   const today = todayVN();
   const days = lastDayOfMonth(month);
+  const budgets = categoryBudgets(
+    s.expenseByCategory,
+    (cats.data ?? []).flatMap((c) => (c.monthly_budget ? [{ categoryId: c.id, budget: c.monthly_budget }] : [])),
+  );
   const facts = monthFacts({
     month,
     daysPassed: month === monthOf(today) ? Number(today.slice(8, 10)) : days,
@@ -61,10 +65,8 @@ export async function writeNote(month: string): Promise<Result> {
       .filter(([, amount]) => amount > 0)
       .sort((a, b) => b[1] - a[1])
       .map(([id, amount]) => ({ name: name.get(id) ?? "Khác", amount })),
-    budgets: categoryBudgets(
-      s.expenseByCategory,
-      (cats.data ?? []).flatMap((c) => (c.monthly_budget ? [{ categoryId: c.id, budget: c.monthly_budget }] : [])),
-    ).map((b) => ({ name: name.get(b.categoryId) ?? "Khác", spent: b.spent, budget: b.budget })),
+    budgets: budgets.map((b) => ({ name: name.get(b.categoryId) ?? "Khác", spent: b.spent, budget: b.budget })),
+    outside: unbudgetedSpend(s.expenseByCategory, budgets.map((b) => b.categoryId)).map((o) => ({ name: name.get(o.categoryId) ?? "Khác", amount: o.spent })),
   });
 
   try {
