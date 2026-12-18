@@ -34,10 +34,14 @@ export type SavingsMove = {
 
 /** The part of a transaction that moves the account balance (loans are not transactions). */
 /** viaCard: an expense paid with a card; it reaches the account only when the card is paid (choice B). */
-export type Flow = { kind: "income" | "expense"; amount: number; occurredOn: string; viaCard?: boolean };
+/** offBalance: the interest of a debt payment that did not go through the account. */
+export type Flow = { kind: "income" | "expense"; amount: number; occurredOn: string; viaCard?: boolean; offBalance?: boolean };
 
 /** The principal part of a payment on a card purchase: the day the account pays for it. */
 export type CardPaymentFlow = { principal: number; occurredOn: string };
+
+/** The principal of a Sổ nợ entry flagged "Tiền đi qua tài khoản": + into the account, − out of it. */
+export type DebtCashFlow = { amount: number; occurredOn: string };
 
 /** A whole number of đồng that JavaScript can add exactly. */
 export function isDong(n: unknown): n is number {
@@ -70,7 +74,8 @@ export function savingsBalance(wallet: Wallet, moves: SavingsMove[], asOf?: stri
 /**
  * opening + income − expense (transactions on or after the day the account opened)
  * − deposits + withdrawals (savings moves of every wallet, same rule)
- * − principal paid on card purchases (same rule); card-paid expenses themselves are skipped.
+ * − principal paid on card purchases (same rule); card-paid expenses themselves are skipped
+ * ± principal of Sổ nợ entries flagged cash (same rule); interest rows flagged offBalance are skipped.
  * May be negative.
  */
 export function accountBalance(
@@ -79,11 +84,12 @@ export function accountBalance(
   moves: SavingsMove[],
   asOf?: string,
   cardPayments: CardPaymentFlow[] = [],
+  debtCash: DebtCashFlow[] = [],
 ): number {
   if (wallet.kind !== "account") throw new TypeError("accountBalance needs the account wallet");
   let sum = dong(wallet.openingBalance, "opening balance");
   for (const t of txns) {
-    if (t.viaCard || t.occurredOn < wallet.openedOn || (asOf !== undefined && t.occurredOn > asOf)) continue;
+    if (t.viaCard || t.offBalance || t.occurredOn < wallet.openedOn || (asOf !== undefined && t.occurredOn > asOf)) continue;
     sum += t.kind === "income" ? dong(t.amount, "amount") : -dong(t.amount, "amount");
   }
   for (const m of moves) {
@@ -93,6 +99,10 @@ export function accountBalance(
   for (const p of cardPayments) {
     if (p.occurredOn < wallet.openedOn || (asOf !== undefined && p.occurredOn > asOf)) continue;
     sum -= dong(p.principal, "card payment");
+  }
+  for (const f of debtCash) {
+    if (f.occurredOn < wallet.openedOn || (asOf !== undefined && f.occurredOn > asOf)) continue;
+    sum += dong(f.amount, "debt cash");
   }
   return sum;
 }

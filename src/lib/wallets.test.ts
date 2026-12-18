@@ -312,3 +312,22 @@ describe("fullDong", () => {
     expect(fullDong(-1_500_000)).toBe("−1.500.000đ");
   });
 });
+
+describe("accountBalance with Sổ nợ cash flows", () => {
+  const acc = account({ openingBalance: 1_000_000 });
+  it("lending through the account takes it out, a cash repayment brings it back", () => {
+    expect(accountBalance(acc, [], [], undefined, [], [{ amount: -100_000, occurredOn: "2026-12-10" }])).toBe(900_000);
+    expect(
+      accountBalance(acc, [], [], undefined, [], [
+        { amount: -100_000, occurredOn: "2026-12-10" },
+        { amount: 40_000, occurredOn: "2026-12-12" },
+      ]),
+    ).toBe(940_000);
+  });
+  it("skips flows before the account opened or after asOf", () => {
+    expect(accountBalance(acc, [], [], "2026-12-11", [], [{ amount: -5, occurredOn: "2026-11-30" }, { amount: -7, occurredOn: "2026-12-12" }])).toBe(1_000_000);
+  });
+  it("an interest row kept off the balance does not count", () => {
+    expect(accountBalance(acc, [{ kind: "income", amount: 30_000, occurredOn: "2026-12-12", offBalance: true }], [])).toBe(1_000_000);
+  });
+});
