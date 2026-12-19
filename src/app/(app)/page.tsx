@@ -276,6 +276,7 @@ export default async function Page() {
       {wallets && wallets.goals.length > 0 && (
         <Meters
           title="Mục tiêu tiết kiệm"
+          compact
           href="/vi"
           rows={wallets.goals.map((g) => ({
             id: g.id,
@@ -302,14 +303,14 @@ type MeterRow = { id: string; name: string; figure: string; percent: number; ton
 
 const METER_BAR = { ink: "bg-ink", accent: "bg-accent", gain: "bg-gain" };
 
-function MeterLine({ r }: { r: MeterRow }) {
+function MeterLine({ r, compact = false }: { r: MeterRow; compact?: boolean }) {
   return (
     <>
       <span className="flex items-baseline justify-between gap-3">
-        <span className="min-w-0 truncate text-body text-ink">{r.name}</span>
+        <span className={`min-w-0 truncate text-ink ${compact ? "text-label" : "text-body"}`}>{r.name}</span>
         <span className={`num shrink-0 text-label ${r.tone === "accent" ? "text-accent-text" : "text-muted"}`}>{r.figure}</span>
       </span>
-      <span aria-hidden className="mt-1 block h-1 overflow-hidden rounded-full bg-rule">
+      <span aria-hidden className={`block overflow-hidden rounded-full bg-rule ${compact ? "mt-0.5 h-0.5" : "mt-1 h-1"}`}>
         <span
           className={`block h-full ${r.color && r.tone === "ink" ? "" : METER_BAR[r.tone]}`}
           style={{ width: `${Math.min(r.percent, 100)}%`, ...(r.color && r.tone === "ink" ? { backgroundColor: r.color } : {}) }}
@@ -348,14 +349,14 @@ function OutsideList({ outside }: { outside: Outside }) {
  * A short titled list of progress bars on Trang chính; each row opens `href`. With a `total` and
  * more than two rows it folds to that one line (warnings named in its note) and opens on tap.
  */
-function Meters({ title, href, rows, total, outside }: { title: string; href: string; rows: MeterRow[]; total?: MeterRow; outside?: Outside }) {
+function Meters({ title, href, rows, total, outside, compact = false }: { title: string; href: string; rows: MeterRow[]; total?: MeterRow; outside?: Outside; compact?: boolean }) {
   const list = (
     <>
       <ul className="mt-1">
         {rows.map((r) => (
-          <li key={r.id} className="py-1.5">
+          <li key={r.id} className={compact ? "py-1" : "py-1.5"}>
             <Link href={href} className="block hover:bg-accent-wash/50">
-              <MeterLine r={r} />
+              <MeterLine r={r} compact={compact} />
             </Link>
           </li>
         ))}
@@ -386,7 +387,7 @@ function Meters({ title, href, rows, total, outside }: { title: string; href: st
     );
   }
   return (
-    <section aria-label={title} className="mx-6 mt-4 border-b border-rule pb-3">
+    <section aria-label={title} className={`mx-6 border-b border-rule ${compact ? "mt-3 pb-2" : "mt-4 pb-3"}`}>
       <Link href={href} className="label hover:underline">
         {title}
       </Link>

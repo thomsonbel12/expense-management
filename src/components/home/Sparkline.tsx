@@ -151,6 +151,13 @@ export default function Sparkline({
             vectorEffect="non-scaling-stroke"
           />
 
+          {/* a budget far above the spend would flatten the line: it is named, with an arrow, instead of drawn */}
+          {budget !== null && budget > 0 && !showBudget && (
+            <text x={W} y={TOP - 4} textAnchor="end" className="num" fontSize={FONT} fill="var(--muted)" {...halo}>
+              Ngân sách {formatVndShort(budget)} ↑
+            </text>
+          )}
+
           {/* the budget as a rule with its name */}
           {showBudget && (
             <g>
