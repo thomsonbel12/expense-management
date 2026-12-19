@@ -10,7 +10,8 @@ import { formatVnd, formatVndShort } from "./money";
 export const MAX_DONG = 1_000_000_000_000;
 
 export type WalletKind = "account" | "savings";
-export type MoveDirection = "deposit" | "withdraw";
+/** interest: + savings, adjust: − savings; neither touches the account and neither is income. */
+export type MoveDirection = "deposit" | "withdraw" | "interest" | "adjust";
 
 export type Wallet = {
   id: string;
@@ -23,6 +24,9 @@ export type Wallet = {
   /** savings only: what it is saving towards, and by when (both optional) */
   goalAmount?: number | null;
   goalDate?: string | null;
+  /** savings only: annual interest in basis points (400 = 4%/năm), counted up to accruedOn */
+  rateBp?: number | null;
+  accruedOn?: string | null;
 };
 
 /** deposit = account → savings, withdraw = savings → account */
@@ -33,6 +37,8 @@ export type SavingsMove = {
   amount: number;
   occurredOn: string;
   note?: string;
+  /** the running auto-accrued interest row of its month */
+  auto?: boolean;
 };
 
 /** The part of a transaction that moves the account balance (loans are not transactions). */
@@ -61,7 +67,10 @@ function dong(n: number, what: string): number {
   return n;
 }
 
-const signed = (m: SavingsMove) => (m.direction === "deposit" ? dong(m.amount, "amount") : -dong(m.amount, "amount"));
+const adds = (m: SavingsMove) => m.direction === "deposit" || m.direction === "interest";
+const signed = (m: SavingsMove) => (adds(m) ? dong(m.amount, "amount") : -dong(m.amount, "amount"));
+/** A move between the account and savings (interest and adjustments stay inside the wallet). */
+const isTransfer = (m: SavingsMove) => m.direction === "deposit" || m.direction === "withdraw";
 
 /** Moves of one wallet on or after the day it opened (and on or before `asOf` when given). */
 function counted(wallet: Wallet, moves: SavingsMove[], asOf?: string): SavingsMove[] {
@@ -96,7 +105,7 @@ export function accountBalance(
     sum += t.kind === "income" ? dong(t.amount, "amount") : -dong(t.amount, "amount");
   }
   for (const m of moves) {
-    if (m.occurredOn < wallet.openedOn || (asOf !== undefined && m.occurredOn > asOf)) continue;
+    if (!isTransfer(m) || m.occurredOn < wallet.openedOn || (asOf !== undefined && m.occurredOn > asOf)) continue;
     sum -= signed(m); // a deposit leaves the account, a withdrawal comes back
   }
   for (const p of cardPayments) {
@@ -129,11 +138,11 @@ function pick(moves: SavingsMove[], walletIds?: string[]): SavingsMove[] {
 /** Deposited, withdrawn and net (deposited − withdrawn) per month, oldest first, only months that have a move. */
 export function monthlySavings(moves: SavingsMove[], walletIds?: string[]): SavingsMonth[] {
   const byMonth = new Map<string, SavingsMonth>();
-  for (const m of pick(moves, walletIds)) {
+  for (const m of pick(moves, walletIds).filter(isTransfer)) {
     const month = m.occurredOn.slice(0, 7);
     const row = byMonth.get(month) ?? { month, deposited: 0, withdrawn: 0, net: 0 };
     if (m.direction === "deposit") row.deposited += dong(m.amount, "amount");
-    else row.withdrawn += dong(m.amount, "amount");
+    else if (m.direction === "withdraw") row.withdrawn += dong(m.amount, "amount");
     row.net = row.deposited - row.withdrawn;
     byMonth.set(month, row);
   }
@@ -196,6 +205,23 @@ export function maxWithdrawable(wallet: Wallet, moves: SavingsMove[], date: stri
     lowest = Math.min(lowest, balance);
   }
   return Math.max(0, lowest);
+}
+
+// ---------------------------------------------------------------- interest
+
+/**
+ * Interest earned on `balance` from `from` to `to` (YYYY-MM-DD) at `rateBp`/năm, compounded daily
+ * like an e-wallet pocket, in whole đồng. 0 for no days or no money.
+ */
+export function accruedInterest(balance: number, rateBp: number, from: string, to: string): number {
+  const days = Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
+  if (days <= 0 || balance <= 0) return 0;
+  return Math.round(balance * ((1 + rateBp / 10_000 / 365) ** days - 1));
+}
+
+/** "4%/năm" or "3,5%/năm" from basis points. */
+export function rateText(rateBp: number): string {
+  return `${String(rateBp / 100).replace(".", ",")}%/năm`;
 }
 
 /** 2026-12-05 → 05/12/2026 */

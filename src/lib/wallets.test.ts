@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   accountBalance,
+  accruedInterest,
+  rateText,
   checkSavingsMoves,
   isDong,
   isMoveAmount,
@@ -347,5 +349,27 @@ describe("goalProgress", () => {
   it("deadline this month counts as one month; past it is late", () => {
     expect(goalProgress(0, 1_000_000, "2026-12-31", "2026-12-19").perMonth).toBe(1_000_000);
     expect(goalProgress(0, 1_000_000, "2026-12-01", "2026-12-19")).toMatchObject({ perMonth: null, late: true });
+  });
+});
+
+describe("interest", () => {
+  it("adds to savings only: not to the account, not to Gửi/Rút per month", () => {
+    const moves = [dep(5_000_000, "2026-12-05"), move("interest", 2_846, "2026-12-06"), move("adjust", 1_000, "2026-12-07")];
+    expect(savingsBalance(savings(), moves)).toBe(35_001_846);
+    expect(accountBalance(account(), [], moves)).toBe(7_400_000);
+    expect(monthlySavings(moves)).toEqual([{ month: "2026-12", deposited: 5_000_000, withdrawn: 0, net: 5_000_000 }]);
+  });
+
+  it("an adjustment may not take the wallet below zero", () => {
+    expect(checkSavingsMoves(savings({ openingBalance: 100 }), [move("adjust", 101, "2026-12-02")]).ok).toBe(false);
+  });
+
+  it("accrues daily-compounded interest at the yearly rate", () => {
+    // MoMo-like: 25tr at ~4,15%/năm earns about 2.846đ a day
+    expect(accruedInterest(25_000_000, 415, "2026-12-18", "2026-12-19")).toBe(2_842);
+    expect(accruedInterest(25_000_000, 400, "2026-12-01", "2026-12-31")).toBe(82_323);
+    expect(accruedInterest(25_000_000, 400, "2026-12-19", "2026-12-19")).toBe(0);
+    expect(accruedInterest(0, 400, "2026-12-01", "2026-12-31")).toBe(0);
+    expect(rateText(350)).toBe("3,5%/năm");
   });
 });

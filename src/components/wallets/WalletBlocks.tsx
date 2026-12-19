@@ -1,17 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { Pencil, Plus } from "lucide-react";
+import { Pencil, Plus, RefreshCw } from "lucide-react";
 import Button from "@/components/ui/Button";
 import EmptyState from "@/components/ui/EmptyState";
 import Money from "@/components/ui/Money";
-import { goalProgress, shortDong, viDate, type MoveDirection, type WalletKind } from "@/lib/wallets";
+import { goalProgress, rateText, shortDong, viDate, type MoveDirection, type WalletKind } from "@/lib/wallets";
 import type { WalletView } from "./types";
-import { MoveSheet, WalletSheet } from "./WalletSheets";
+import { BalanceSheet, MoveSheet, WalletSheet } from "./WalletSheets";
 
 type Open =
   | { type: "wallet"; kind: WalletKind; wallet?: WalletView; flow?: boolean }
   | { type: "move"; direction: MoveDirection }
+  | { type: "balance"; wallet: WalletView }
   | null;
 
 const linkBtn =
@@ -61,7 +62,7 @@ export default function WalletBlocks({
         <>
           {account && <Block wallet={account} label="Tài khoản" onEdit={() => setOpen({ type: "wallet", kind: "account", wallet: account })} upcoming={upcoming} note="Mua bằng thẻ trừ vào Tài khoản khi bạn trả thẻ; khoản nợ chỉ tính khi bật Tiền đi qua tài khoản." />}
           {savings.map((w) => (
-            <Block key={w.id} wallet={w} label={w.name} today={today} onEdit={() => setOpen({ type: "wallet", kind: "savings", wallet: w })} />
+            <Block key={w.id} wallet={w} label={w.name} today={today} onEdit={() => setOpen({ type: "wallet", kind: "savings", wallet: w })} onBalance={() => setOpen({ type: "balance", wallet: w })} />
           ))}
 
           <div className="mx-6 mt-6">
@@ -107,6 +108,7 @@ export default function WalletBlocks({
           onSkip={open.flow === false ? close : undefined}
         />
       )}
+      {open?.type === "balance" && <BalanceSheet wallet={open.wallet} onClose={close} />}
       {open?.type === "move" && savings.length > 0 && <MoveSheet wallets={savings} direction={open.direction} today={today} onClose={close} />}
     </div>
   );
@@ -119,6 +121,7 @@ function Block({
   upcoming,
   today,
   onEdit,
+  onBalance,
 }: {
   wallet: WalletView;
   label: string;
@@ -126,6 +129,7 @@ function Block({
   upcoming?: string | null;
   today?: string;
   onEdit: () => void;
+  onBalance?: () => void;
 }) {
   const goal = wallet.goalAmount && today ? goalProgress(wallet.balance, wallet.goalAmount, wallet.goalDate ?? null, today) : null;
   return (
@@ -169,6 +173,13 @@ function Block({
         Bắt đầu {shortDong(wallet.openingBalance)} từ {viDate(wallet.openedOn)}
       </p>
       {note && <p className="text-caption italic text-muted">{note}</p>}
+      {wallet.rateBp && <p className="text-caption italic text-muted">Lãi {rateText(wallet.rateBp)}, tự cộng mỗi ngày</p>}
+      {onBalance && (
+        <button type="button" onClick={onBalance} className={`${linkBtn} min-h-11`}>
+          <RefreshCw aria-hidden size={16} strokeWidth={1.25} className="shrink-0" />
+          Cập nhật số dư
+        </button>
+      )}
     </section>
   );
 }

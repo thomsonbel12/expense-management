@@ -10,6 +10,7 @@ import {
   checkSavingsMoves,
   MAX_DONG,
   moveProblem,
+  savingsBalance,
   savingsCheckMessage,
   type Wallet,
 } from "@/lib/wallets";
@@ -50,13 +51,17 @@ const WalletInput = z.object({
   // savings only (ignored for the account)
   goalAmount: moveAmount.nullable().optional(),
   goalDate: isoDate.nullable().optional(),
+  // savings only: lãi suất %/năm in basis points; interest is then added daily (loadWallets)
+  rateBp: z.number().int().min(1).max(10_000).nullable().optional(),
 });
 type WalletFields = z.input<typeof WalletInput>;
 const NEEDS_GOAL = "Có hạn thì nhập cả số tiền mục tiêu";
 
 /** The goal columns for a wallet of `kind`: the account never has one. */
 const goalRow = (kind: string, w: z.output<typeof WalletInput>) =>
-  kind === "savings" ? { goal_amount: w.goalAmount ?? null, goal_date: w.goalAmount ? (w.goalDate ?? null) : null } : { goal_amount: null, goal_date: null };
+  kind === "savings"
+    ? { goal_amount: w.goalAmount ?? null, goal_date: w.goalAmount ? (w.goalDate ?? null) : null, rate_bp: w.rateBp ?? null, accrued_on: w.rateBp ? todayVN() : null }
+    : { goal_amount: null, goal_date: null };
 
 // ------------------------------------------------------------------ wallets
 
@@ -131,6 +136,32 @@ export async function deleteWallet(walletId: string): Promise<WalletResult> {
 
 // ------------------------------------------------------------------ moves
 
+/**
+ * "Cập nhật số dư": the person types what the savings wallet really holds today; the gap is recorded
+ * today as interest (+) or an adjustment (−). Neither is income nor touches the account.
+ */
+export async function setSavingsBalance(walletId: string, balance: number): Promise<WalletResult> {
+  await requireUser();
+  if (!id.safeParse(walletId).success || !z.number().int().min(0).max(MAX_DONG).safeParse(balance).success) {
+    return { ok: false, error: "Nhập số dư là số nguyên từ 0" };
+  }
+  try {
+    const supabase = await createServerSupabase();
+    const { wallets, moves } = await loadWallets(supabase);
+    const wallet = wallets.find((w) => w.id === walletId && w.kind === "savings");
+    if (!wallet) return { ok: false, error: NOT_FOUND };
+    const gap = balance - savingsBalance(wallet, moves);
+    if (gap === 0) return done();
+    const { error } = await supabase
+      .from("savings_moves")
+      .insert({ wallet_id: walletId, direction: gap > 0 ? "interest" : "adjust", amount: Math.abs(gap), occurred_on: todayVN(), note: "Cập nhật số dư" });
+    if (error) return fail("setSavingsBalance", error);
+    return done();
+  } catch (e) {
+    return fail("setSavingsBalance", e as Error);
+  }
+}
+
 const MoveInput = z.object({
   direction: z.enum(["deposit", "withdraw"]),
   amount: moveAmount,
@@ -174,6 +205,7 @@ export async function updateMove(moveId: string, input: MoveInput): Promise<Wall
     const existing = moves.find((x) => x.id === moveId);
     const wallet = existing && wallets.find((w) => w.id === existing.walletId);
     if (!existing || !wallet) return { ok: false, error: NOT_FOUND };
+    if (existing.direction !== "deposit" && existing.direction !== "withdraw") return { ok: false, error: BAD_INPUT };
     const others = moves.filter((x) => x.walletId === wallet.id && x.id !== moveId);
     const problem = moveProblem(wallet, others, { direction: m.direction, amount: m.amount, occurredOn: m.date, note: m.note }, todayVN());
     if (problem) return { ok: false, error: problem };

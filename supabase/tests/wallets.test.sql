@@ -1,7 +1,7 @@
 -- Wallets and savings moves: RLS isolation, constraints, the savings-never-below-zero rule,
 -- realtime publication, restore_bundle round trip and the demo reset.
 begin;
-select plan(53);
+select plan(59);
 
 -- A = 1111..., B = 2222..., D = demo
 insert into auth.users (id, email)
@@ -79,6 +79,21 @@ select is(public.test_try($$insert into public.savings_moves (wallet_id, directi
 select is(public.test_try($$insert into public.savings_moves (wallet_id, direction, amount, occurred_on) values
   ('a0000000-0000-0000-0000-000000000003', 'withdraw', 700, '2026-12-12'), ('a0000000-0000-0000-0000-000000000003', 'deposit', 700, '2026-12-12')$$),
   'ok', 'a deposit and a withdrawal of the same amount on one day pass in either insert order');
+
+-- interest (migration 0014): + savings; adjust: − savings, never below zero; auto only on interest
+select is(public.test_try($$insert into public.savings_moves (wallet_id, direction, amount, occurred_on) values
+  ('a0000000-0000-0000-0000-000000000003', 'interest', 5, '2026-12-11'), ('a0000000-0000-0000-0000-000000000003', 'withdraw', 5, '2026-12-11')$$),
+  'ok', 'interest adds to the wallet and can be withdrawn');
+select is(public.test_try($$insert into public.savings_moves (wallet_id, direction, amount, occurred_on) values ('a0000000-0000-0000-0000-000000000003', 'adjust', 1, '2026-12-11')$$),
+  '23514', 'an adjustment cannot take a wallet below zero');
+select is(public.test_try($$insert into public.savings_moves (wallet_id, direction, amount, occurred_on, auto) values ('a0000000-0000-0000-0000-000000000002', 'deposit', 1, '2026-12-11', true)$$),
+  '23514', 'only interest rows can be auto');
+select is(public.test_try($$update public.wallets set rate_bp = 400, accrued_on = '2026-12-19' where id = 'a0000000-0000-0000-0000-000000000002'$$),
+  'ok', 'a savings wallet takes a rate');
+select is(public.test_try($$update public.wallets set rate_bp = 400 where id = 'a0000000-0000-0000-0000-000000000001'$$),
+  '23514', 'the account cannot have a rate');
+select is(public.test_try($$update public.wallets set rate_bp = 0 where id = 'a0000000-0000-0000-0000-000000000002'$$),
+  '23514', 'a rate of 0 is refused');
 
 -- before the wallet was opened
 select is(public.test_try($$insert into public.savings_moves (wallet_id, direction, amount, occurred_on) values ('a0000000-0000-0000-0000-000000000002', 'deposit', 100, '2026-11-30')$$),

@@ -318,3 +318,60 @@ test("360px: Ví has no horizontal scroll", async ({ page }) => {
   await page.getByRole("button", { name: "Rút từ tiết kiệm", exact: true }).click();
   await shot(page, "13-withdraw-sheet-360");
 });
+
+test("savings interest: Cập nhật số dư records the gap inside the wallet, a rate accrues daily, neither touches the account", async ({ page }) => {
+  const sb = admin();
+  const uid = await e2eUserId();
+  const ago = new Date(Date.now() + 7 * 3600_000 - 10 * 86_400_000).toISOString().slice(0, 10); // 10 days ago, VN time
+  await sb.from("wallets").insert([
+    { user_id: uid, kind: "account", name: "Tài khoản", opening_balance: 1_000_000, opened_on: ago },
+    { user_id: uid, kind: "savings", name: "Túi Thần Tài", opening_balance: 25_000_000, opened_on: ago, rate_bp: 400, accrued_on: ago },
+  ]);
+  await login(page);
+  await page.goto("/vi");
+
+  // 10 days at 4%/năm on 25tr ≈ 27.411đ, added once as a running interest row
+  const pocket = page.getByRole("region", { name: "Túi Thần Tài" });
+  await expect(pocket.getByTestId("balance-savings")).toContainText("25.027.411");
+  await expect(pocket).toContainText("Lãi 4%/năm");
+  await expect(page.getByRole("button", { name: /Sửa khoản lãi Túi Thần Tài/ })).toBeVisible();
+  await expect(balance(page, "account")).toContainText("1.000.000");
+
+  // reopening the page does not add it again
+  await page.reload();
+  await expect(pocket.getByTestId("balance-savings")).toContainText("25.027.411");
+
+  // the real balance is a bit higher: the gap is interest
+  await pocket.getByRole("button", { name: "Cập nhật số dư" }).click();
+  const sheet = page.getByRole("dialog");
+  await sheet.getByRole("textbox").fill("25.030.000");
+  await expect(sheet.getByTestId("balance-gap")).toHaveText("Lãi +2.589đ");
+  await save(page);
+  await expect(sheet).toBeHidden();
+  await expect(pocket.getByTestId("balance-savings")).toContainText("25.030.000");
+  await expect(balance(page, "account")).toContainText("1.000.000");
+
+  // lower than the app thought: an adjustment
+  await pocket.getByRole("button", { name: "Cập nhật số dư" }).click();
+  await sheet.getByRole("textbox").fill("25.000.000");
+  await expect(sheet.getByTestId("balance-gap")).toHaveText("Điều chỉnh −30.000đ");
+  await save(page);
+  await expect(pocket.getByTestId("balance-savings")).toContainText("25.000.000");
+
+  // an interest row can only be deleted
+  await page.getByRole("button", { name: /Sửa khoản điều chỉnh Túi Thần Tài/ }).click();
+  await expect(sheet.getByRole("heading", { name: "Điều chỉnh số dư" })).toBeVisible();
+  await sheet.getByRole("button", { name: "Xoá khoản này" }).click();
+  await sheet.getByRole("button", { name: "Bấm lần nữa để xoá khoản này" }).click();
+  await expect(pocket.getByTestId("balance-savings")).toContainText("25.030.000");
+
+  // change the rate from the wallet sheet
+  await page.getByRole("button", { name: "Sửa Túi Thần Tài" }).click();
+  await sheet.getByLabel("Lãi suất %/năm (tuỳ chọn)").fill("3,5");
+  await save(page);
+  await expect(pocket).toContainText("Lãi 3,5%/năm");
+
+  // income on the home screen is untouched
+  await page.goto("/");
+  await expect(page.getByText("+2.589")).toHaveCount(0);
+});

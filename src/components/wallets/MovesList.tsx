@@ -1,13 +1,20 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowDownToLine, ArrowUpFromLine } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, Percent, SlidersHorizontal } from "lucide-react";
 import Money from "@/components/ui/Money";
-import { viDate } from "@/lib/wallets";
+import { viDate, type MoveDirection } from "@/lib/wallets";
 import type { MoveRow, WalletView } from "./types";
 import { MoveSheet } from "./WalletSheets";
 
 const SHOWN = 10;
+
+const LOOK: Record<MoveDirection, { Icon: typeof Percent; title: string; verb: string }> = {
+  deposit: { Icon: ArrowDownToLine, title: "Gửi vào", verb: "gửi vào" },
+  withdraw: { Icon: ArrowUpFromLine, title: "Rút từ", verb: "rút từ" },
+  interest: { Icon: Percent, title: "Lãi", verb: "lãi" },
+  adjust: { Icon: SlidersHorizontal, title: "Điều chỉnh", verb: "điều chỉnh" },
+};
 
 /** The latest deposits and withdrawals as ruled rows; tapping one opens it to edit or delete. */
 export default function MovesList({ rows, savings, today }: { rows: MoveRow[]; savings: WalletView[]; today: string }) {
@@ -23,24 +30,24 @@ export default function MovesList({ rows, savings, today }: { rows: MoveRow[]; s
       </h2>
       <ul className="mt-2 border-t border-rule">
         {shown.map((m) => {
-          const Icon = m.direction === "deposit" ? ArrowDownToLine : ArrowUpFromLine;
+          const { Icon, title, verb } = LOOK[m.direction];
           return (
             <li key={m.id} className="relative after:absolute after:bottom-0 after:left-6 after:right-6 after:h-px after:bg-rule last:after:hidden">
               <button
                 type="button"
                 onClick={() => setEditing(m)}
-                aria-label={`Sửa khoản ${m.direction === "deposit" ? "gửi vào" : "rút từ"} ${m.walletName} ngày ${viDate(m.occurredOn)}`}
+                aria-label={`Sửa khoản ${verb} ${m.walletName} ngày ${viDate(m.occurredOn)}`}
                 className="press-soft relative flex min-h-[4.25rem] w-full items-start gap-3.5 px-6 py-3 text-left hover:bg-accent-wash/60 focus-visible:-outline-offset-2"
               >
                 <Icon aria-hidden size={20} strokeWidth={1.25} className="mt-[0.3125rem] shrink-0 text-muted" />
                 <span className="min-w-0 flex-1">
-                  <span className="block break-words text-row text-ink">{m.direction === "deposit" ? `Gửi vào ${m.walletName}` : `Rút từ ${m.walletName}`}</span>
+                  <span className="block break-words text-row text-ink">{`${title} ${m.walletName}`}</span>
                   <span className="block break-words text-caption italic text-muted">
                     {viDate(m.occurredOn)}
                     {m.note ? `, ${m.note}` : ""}
                   </span>
                 </span>
-                <Money amount={m.amount} kind={m.direction === "deposit" ? "income" : "expense"} className="pt-[0.1875rem]" />
+                <Money amount={m.amount} kind={m.direction === "deposit" || m.direction === "interest" ? "income" : "expense"} className="pt-[0.1875rem]" />
               </button>
             </li>
           );

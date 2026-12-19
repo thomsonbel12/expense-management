@@ -1,19 +1,58 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/db/types";
 import { readAll } from "@/lib/db/read-all";
-import type { CardPaymentFlow, DebtCashFlow, Flow, SavingsMove, Wallet } from "@/lib/wallets";
+import { todayVN } from "@/lib/dates";
+import { accruedInterest, rateText, savingsBalance, type CardPaymentFlow, type DebtCashFlow, type Flow, type SavingsMove, type Wallet } from "@/lib/wallets";
 
 type Db = SupabaseClient<Database>;
 
-/** Every wallet and savings move of the signed-in user (RLS), moves newest first. */
+/**
+ * Every wallet and savings move of the signed-in user (RLS), moves newest first. Savings wallets with
+ * a rate get their interest up to today added first (see accrueInterest).
+ */
 export async function loadWallets(supabase: Db): Promise<{ wallets: Wallet[]; moves: SavingsMove[] }> {
+  const loaded = await readWallets(supabase);
+  try {
+    return (await accrueInterest(supabase, loaded.wallets, loaded.moves, todayVN())) ? await readWallets(supabase) : loaded;
+  } catch (e) {
+    console.error("accrueInterest", e); // the balances still show, just without today's interest
+    return loaded;
+  }
+}
+
+/**
+ * Adds the interest each rated savings wallet earned since accruedOn, into one running `auto` interest
+ * row per wallet per month (topped up and moved to today), and moves accruedOn to today. The
+ * accruedOn guard makes a concurrent load a no-op. Returns whether anything was written.
+ */
+export async function accrueInterest(supabase: Db, wallets: Wallet[], moves: SavingsMove[], today: string): Promise<boolean> {
+  let wrote = false;
+  for (const w of wallets) {
+    if (w.kind !== "savings" || !w.rateBp || !w.accruedOn || w.accruedOn >= today) continue;
+    const { data, error } = await supabase.from("wallets").update({ accrued_on: today }).eq("id", w.id).eq("accrued_on", w.accruedOn).select("id");
+    if (error) throw error;
+    if (data.length === 0) continue; // another load got here first
+    wrote = true;
+    const amount = accruedInterest(savingsBalance(w, moves), w.rateBp, w.accruedOn, today);
+    if (amount <= 0) continue;
+    const running = moves.find((m) => m.walletId === w.id && m.auto && m.occurredOn.slice(0, 7) === today.slice(0, 7));
+    const note = `Lãi tự tính ${rateText(w.rateBp)}`;
+    const { error: me } = running
+      ? await supabase.from("savings_moves").update({ amount: running.amount + amount, occurred_on: today, note }).eq("id", running.id)
+      : await supabase.from("savings_moves").insert({ wallet_id: w.id, direction: "interest", amount, occurred_on: today, note, auto: true });
+    if (me) throw me;
+  }
+  return wrote;
+}
+
+async function readWallets(supabase: Db): Promise<{ wallets: Wallet[]; moves: SavingsMove[] }> {
   const [wallets, moves] = await Promise.all([
-    readAll((a, b) => supabase.from("wallets").select("id, kind, name, opening_balance, opened_on, goal_amount, goal_date").order("created_at").order("id").range(a, b), "wallets"),
+    readAll((a, b) => supabase.from("wallets").select("id, kind, name, opening_balance, opened_on, goal_amount, goal_date, rate_bp, accrued_on").order("created_at").order("id").range(a, b), "wallets"),
     readAll(
       (a, b) =>
         supabase
           .from("savings_moves")
-          .select("id, wallet_id, direction, amount, occurred_on, note")
+          .select("id, wallet_id, direction, amount, occurred_on, note, auto")
           .order("occurred_on", { ascending: false })
           .order("created_at", { ascending: false })
           .order("id")
@@ -30,12 +69,14 @@ export async function loadWallets(supabase: Db): Promise<{ wallets: Wallet[]; mo
       openedOn: w.opened_on,
       goalAmount: w.goal_amount,
       goalDate: w.goal_date,
+      rateBp: w.rate_bp,
+      accruedOn: w.accrued_on,
     })),
     moves: moves.map(toMove),
   };
 }
 
-export function toMove(m: { id: string; wallet_id: string; direction: string; amount: number; occurred_on: string; note: string }): SavingsMove {
+export function toMove(m: { id: string; wallet_id: string; direction: string; amount: number; occurred_on: string; note: string; auto?: boolean }): SavingsMove {
   return {
     id: m.id,
     walletId: m.wallet_id,
@@ -43,6 +84,7 @@ export function toMove(m: { id: string; wallet_id: string; direction: string; am
     amount: m.amount,
     occurredOn: m.occurred_on,
     note: m.note,
+    ...(m.auto ? { auto: true } : {}),
   };
 }
 

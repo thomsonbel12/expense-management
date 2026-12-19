@@ -5,14 +5,23 @@ import { useRouter } from "next/navigation";
 import Button from "@/components/ui/Button";
 import MoneyInput from "@/components/ui/MoneyInput";
 import Sheet from "@/components/ui/Sheet";
-import { addMove, createWallet, deleteMove, deleteWallet, updateMove, updateWallet } from "@/app/(app)/vi/actions";
+import { addMove, createWallet, deleteMove, deleteWallet, setSavingsBalance, updateMove, updateWallet } from "@/app/(app)/vi/actions";
 import { ErrorLine, Field, inputCls, useSettingsAction } from "@/components/settings/shared";
 import { formatVnd, parseVndAmount } from "@/lib/money";
-import type { MoveDirection, WalletKind } from "@/lib/wallets";
+import { rateText, viDate, type MoveDirection, type WalletKind } from "@/lib/wallets";
 import type { MoveRow, WalletView } from "./types";
 
 const AMOUNT_HINT = "Nhập số tiền, ví dụ 12tr hoặc 12.400.000";
 const plain = (n: number) => formatVnd(n).slice(0, -1);
+
+/** "4" or "3,5" (%/năm) → basis points; "" → null; anything else (or outside 0–100%) → undefined. */
+export function parseRate(text: string): number | null | undefined {
+  const t = text.trim().replace(",", ".").replace(/%$/, "");
+  if (t === "") return null;
+  if (!/^\d{1,3}(\.\d{1,2})?$/.test(t)) return undefined;
+  const bp = Math.round(Number(t) * 100);
+  return bp >= 1 && bp <= 10_000 ? bp : undefined;
+}
 
 /** "0" is a fine opening balance; anything else goes through the usual amount grammar. */
 function parseOpening(text: string): number | null {
@@ -65,6 +74,7 @@ export function WalletSheet({
   const [date, setDate] = useState(wallet?.openedOn ?? today);
   const [goal, setGoal] = useState(wallet?.goalAmount ? plain(wallet.goalAmount) : "");
   const [goalDate, setGoalDate] = useState(wallet?.goalDate ?? "");
+  const [rate, setRate] = useState(wallet?.rateBp ? String(wallet.rateBp / 100).replace(".", ",") : "");
   const [armed, setArmed] = useState(false);
   const finish = () => {
     router.refresh();
@@ -92,7 +102,9 @@ export function WalletSheet({
     const goalAmount = goal.trim() === "" ? null : parseVndAmount(goal);
     if (goal.trim() !== "" && goalAmount === null) return save.setError("Mục tiêu: nhập số tiền, ví dụ 30tr");
     if (goalDate && goalAmount === null) return save.setError("Có hạn thì nhập cả số tiền mục tiêu");
-    const input = { name: name.trim(), openingBalance: n, openedOn: date, ...(account ? {} : { goalAmount, goalDate: goalDate || null }) };
+    const rateBp = parseRate(rate);
+    if (rateBp === undefined) return save.setError("Lãi suất: nhập số %/năm, ví dụ 4 hoặc 3,5");
+    const input = { name: name.trim(), openingBalance: n, openedOn: date, ...(account ? {} : { goalAmount, goalDate: goalDate || null, rateBp }) };
     save.run(() => (wallet ? updateWallet(wallet.id, input) : createWallet(kind, input)));
   }
 
@@ -154,6 +166,9 @@ export function WalletSheet({
             <Field label="Hạn (tuỳ chọn)" htmlFor={`${id}-gd`}>
               <input id={`${id}-gd`} type="date" min={today} value={goalDate} onChange={(e) => { setGoalDate(e.target.value); clear(); }} className={inputCls} />
             </Field>
+            <Field label="Lãi suất %/năm (tuỳ chọn)" htmlFor={`${id}-r`} hint="Ví dụ 4. Mỗi ngày app tự cộng lãi vào ví này, không tính là thu nhập.">
+              <input id={`${id}-r`} inputMode="decimal" autoComplete="off" placeholder="Không có" value={rate} onChange={(e) => { setRate(e.target.value); clear(); }} className={`${inputCls} num`} />
+            </Field>
           </>
         )}
         <ErrorLine error={save.error ?? del.error} />
@@ -183,7 +198,8 @@ export function WalletSheet({
 
 // ---------------------------------------------------------------- move: deposit / withdraw
 
-const DIRECTIONS: { value: MoveDirection; label: string }[] = [
+type Transfer = "deposit" | "withdraw";
+const DIRECTIONS: { value: Transfer; label: string }[] = [
   { value: "deposit", label: "Gửi vào" },
   { value: "withdraw", label: "Rút ra" },
 ];
@@ -198,16 +214,17 @@ export function MoveSheet({
   move,
   today,
   onClose,
-}: {
-  wallets: WalletView[];
-  direction?: MoveDirection;
-  move?: MoveRow;
-  today: string;
-  onClose: () => void;
-}) {
+}: MoveSheetProps) {
+  if (move && move.direction !== "deposit" && move.direction !== "withdraw") return <InterestSheet move={move} onClose={onClose} />;
+  return <TransferSheet wallets={wallets} direction={initial} move={move} today={today} onClose={onClose} />;
+}
+
+type MoveSheetProps = { wallets: WalletView[]; direction?: MoveDirection; move?: MoveRow; today: string; onClose: () => void };
+
+function TransferSheet({ wallets, direction: initial, move, today, onClose }: MoveSheetProps) {
   const id = useId();
   const router = useRouter();
-  const [direction, setDirection] = useState<MoveDirection>(move?.direction ?? initial ?? "deposit");
+  const [direction, setDirection] = useState<Transfer>((move?.direction ?? initial ?? "deposit") as Transfer);
   const [walletId, setWalletId] = useState(move?.walletId ?? wallets[0]?.id ?? "");
   const [amount, setAmount] = useState(move ? plain(move.amount) : "");
   const [date, setDate] = useState(move?.occurredOn ?? today);
@@ -343,6 +360,95 @@ export function MoveSheet({
             {del.pending ? "Đang xoá…" : armed ? "Bấm lần nữa để xoá khoản này" : "Xoá khoản này"}
           </button>
         )}
+      </form>
+    </Sheet>
+  );
+}
+
+// ---------------------------------------------------------------- interest
+
+/** An interest or adjustment row: nothing to edit, only delete. */
+function InterestSheet({ move, onClose }: { move: MoveRow; onClose: () => void }) {
+  const router = useRouter();
+  const [armed, setArmed] = useState(false);
+  const del = useSettingsAction(() => {
+    router.refresh();
+    onClose();
+  });
+  const interest = move.direction === "interest";
+  return (
+    <Sheet title={interest ? "Tiền lãi" : "Điều chỉnh số dư"} onClose={onClose} canDismiss={() => !del.pending}>
+      <p className="mt-4 text-body text-ink">
+        {interest ? "+" : "−"}
+        {formatVnd(move.amount)} {interest ? "vào" : "khỏi"} {move.walletName}, ngày {viDate(move.occurredOn)}
+      </p>
+      {move.note && <p className="mt-1 text-body italic text-muted">{move.note}</p>}
+      <p className="mt-3 text-caption italic text-muted">Chỉ nằm trong ví tiết kiệm: không tính là thu nhập, không đụng tới Tài khoản.</p>
+      <ErrorLine error={del.error} />
+      <button
+        type="button"
+        disabled={del.pending}
+        onClick={() => {
+          if (!armed) return setArmed(true);
+          del.run(async () => {
+            const res = await deleteMove(move.id);
+            if (!res.ok) setArmed(false);
+            return res;
+          });
+        }}
+        className={dangerCls}
+      >
+        {del.pending ? "Đang xoá…" : armed ? "Bấm lần nữa để xoá khoản này" : "Xoá khoản này"}
+      </button>
+    </Sheet>
+  );
+}
+
+/** "Cập nhật số dư": type what the savings wallet really holds; the gap becomes interest (or an adjustment). */
+export function BalanceSheet({ wallet, onClose }: { wallet: WalletView; onClose: () => void }) {
+  const id = useId();
+  const router = useRouter();
+  const [amount, setAmount] = useState("");
+  const save = useSettingsAction(() => {
+    router.refresh();
+    onClose();
+  });
+  const n = amount.trim() === "0" ? 0 : parseVndAmount(amount);
+  const gap = n === null ? null : n - wallet.balance;
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (n === null) return save.setError("Nhập số dư, ví dụ 25.000.814");
+    save.run(() => setSavingsBalance(wallet.id, n));
+  }
+
+  return (
+    <Sheet title={`Cập nhật số dư ${wallet.name}`} onClose={onClose} canDismiss={() => !save.pending}>
+      <form onSubmit={submit} noValidate>
+        <Field
+          label="Số dư thật hôm nay"
+          htmlFor={`${id}-a`}
+          hint={`App đang tính ${formatVnd(wallet.balance)}${wallet.rateBp ? ` (lãi ${rateText(wallet.rateBp)})` : ""}. Phần chênh được ghi là tiền lãi trong ví, không tính là thu nhập.`}
+        >
+          <MoneyInput
+            id={`${id}-a`}
+            autoFocus
+            placeholder={plain(wallet.balance)}
+            value={amount}
+            onValueChange={(v) => {
+              setAmount(v);
+              save.setError(null);
+            }}
+            className={`${inputCls} num`}
+          />
+        </Field>
+        {gap !== null && gap !== 0 && (
+          <p className="mt-2 text-body" data-testid="balance-gap">
+            {gap > 0 ? <span className="text-gain">Lãi +{formatVnd(gap)}</span> : <span className="text-accent-text">Điều chỉnh −{formatVnd(-gap)}</span>}
+          </p>
+        )}
+        <ErrorLine error={save.error} />
+        <Footer pending={save.pending} cancel={{ label: "Huỷ", onClick: onClose }} submit="Lưu" />
       </form>
     </Sheet>
   );

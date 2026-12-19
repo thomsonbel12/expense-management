@@ -117,7 +117,7 @@ const SavingsMoveSchema = z.object({
   id: uuid,
   ...owner,
   wallet_id: uuid,
-  direction: z.enum(["deposit", "withdraw"]),
+  direction: z.enum(["deposit", "withdraw", "interest", "adjust"]),
   amount: positiveDong.max(MAX_DONG),
   occurred_on: isoDate,
   note: text(300),

@@ -10,6 +10,7 @@ export type WalletView = {
   balance: number;
   goalAmount?: number | null;
   goalDate?: string | null;
+  rateBp?: number | null;
 };
 
 export type MoveRow = {

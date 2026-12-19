@@ -175,14 +175,14 @@ isOneToOne: false
                   ]
                 },"savings_moves": {
                   Row: {
-                    "amount": number,"created_at": string,"direction": string,"id": string,"note": string,"occurred_on": string,"user_id": string,"wallet_id": string
+                    "amount": number,"auto": boolean,"created_at": string,"direction": string,"id": string,"note": string,"occurred_on": string,"user_id": string,"wallet_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount": number,"created_at"?: string,"direction": string,"id"?: string,"note"?: string,"occurred_on": string,"user_id"?: string,"wallet_id": string
+                    "amount": number,"auto"?: boolean,"created_at"?: string,"direction": string,"id"?: string,"note"?: string,"occurred_on": string,"user_id"?: string,"wallet_id": string
                   }
                   Update: {
-                    "amount"?: number,"created_at"?: string,"direction"?: string,"id"?: string,"note"?: string,"occurred_on"?: string,"user_id"?: string,"wallet_id"?: string
+                    "amount"?: number,"auto"?: boolean,"created_at"?: string,"direction"?: string,"id"?: string,"note"?: string,"occurred_on"?: string,"user_id"?: string,"wallet_id"?: string
                   }
                   Relationships: [
                     {
@@ -227,14 +227,14 @@ isOneToOne: false
                   ]
                 },"wallets": {
                   Row: {
-                    "created_at": string,"goal_amount": number | null,"goal_date": string | null,"id": string,"kind": string,"name": string,"opened_on": string,"opening_balance": number,"user_id": string
+                    "accrued_on": string | null,"created_at": string,"goal_amount": number | null,"goal_date": string | null,"id": string,"kind": string,"name": string,"opened_on": string,"opening_balance": number,"rate_bp": number | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"goal_amount"?: number | null,"goal_date"?: string | null,"id"?: string,"kind": string,"name": string,"opened_on": string,"opening_balance": number,"user_id"?: string
+                    "accrued_on"?: string | null,"created_at"?: string,"goal_amount"?: number | null,"goal_date"?: string | null,"id"?: string,"kind": string,"name": string,"opened_on": string,"opening_balance": number,"rate_bp"?: number | null,"user_id"?: string
                   }
                   Update: {
-                    "created_at"?: string,"goal_amount"?: number | null,"goal_date"?: string | null,"id"?: string,"kind"?: string,"name"?: string,"opened_on"?: string,"opening_balance"?: number,"user_id"?: string
+                    "accrued_on"?: string | null,"created_at"?: string,"goal_amount"?: number | null,"goal_date"?: string | null,"id"?: string,"kind"?: string,"name"?: string,"opened_on"?: string,"opening_balance"?: number,"rate_bp"?: number | null,"user_id"?: string
                   }
                   Relationships: [
                     
