@@ -58,6 +58,9 @@ test("smoke: owner-like flow, then demo", async ({ page }) => {
   await page.goto("/lich");
   await expect(page.getByText("−35k").first()).toBeVisible();
   await shot(page, "lich");
+  // âm lịch in each cell: Tết Bính Ngọ is 17/2/2026
+  await page.goto("/lich?m=2026-02");
+  await expect(page.getByRole("link", { name: /^Ngày 17, .*âm lịch 1\/1$/ })).toContainText("1/1");
 
   // thống kê: average per day = month expense (35k, the loan is excluded) / days elapsed in VN
   const day = Number(new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh", day: "2-digit" }).format(new Date()));

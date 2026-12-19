@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CreditCard, Repeat } from "lucide-react";
 import { heatLevel, type GridCell } from "@/lib/calendar";
 import { formatVndShort } from "@/lib/money";
+import { lunarLabel, toLunar } from "@/lib/lunar";
 
 const WEEKDAYS = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
 
@@ -46,20 +47,27 @@ export default function MonthGrid({
             const isToday = c.date === today;
             const day = Number(c.date.slice(8));
             const cardDue = cardDueDays.includes(day);
+            const lunar = toLunar(c.date);
+            const marked = lunar.day === 1 || lunar.day === 15; // mùng 1 and rằm
             return (
               <div key={j} role="gridcell" aria-selected={isSelected}>
                 <Link
                   href={`/lich?m=${month}&d=${c.date}`}
                   scroll={false}
                   aria-current={isToday ? "date" : undefined}
-                  aria-label={`Ngày ${day}${c.expense ? `, chi ${formatVndShort(c.expense)}` : ""}${c.income ? `, thu ${formatVndShort(c.income)}` : ""}${cardDue ? ", thẻ đến hạn" : ""}`}
+                  aria-label={`Ngày ${day}${c.expense ? `, chi ${formatVndShort(c.expense)}` : ""}${c.income ? `, thu ${formatVndShort(c.income)}` : ""}${cardDue ? ", thẻ đến hạn" : ""}, âm lịch ${lunar.day}/${lunar.month}`}
                   className={`press-soft relative flex min-h-[4.75rem] flex-col px-1 pb-1 pt-1 focus-visible:-outline-offset-2 ${
                     isSelected ? "bg-accent-wash" : "hover:bg-accent-wash/50"
                   }`}
                 >
                   {isToday && <span aria-hidden className="absolute -top-px left-0 h-0.5 w-full bg-accent" />}
                   <span className={`flex items-center justify-between text-[1.0625rem] leading-6 ${isToday ? "text-accent-text" : "text-ink"}`}>
-                    {day}
+                    <span className="flex items-baseline gap-1">
+                      {day}
+                      <span data-testid="lunar" className={`num text-[0.5625rem] leading-none ${marked ? "text-accent-text" : "text-muted"}`}>
+                        {lunarLabel(lunar)}
+                      </span>
+                    </span>
                     {(c.dueIcons.length > 0 || cardDue) && (
                       <span className="ml-0.5 flex items-center gap-px">
                         {c.dueIcons.length > 0 && <Repeat aria-hidden size={11} strokeWidth={1.5} className="text-muted" />}
