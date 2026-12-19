@@ -32,4 +32,25 @@ describe("Sheet", () => {
     unmount();
     expect(connectedAtClose).toEqual([true]);
   });
+
+  it("sits on top of the on-screen keyboard and drops back when it closes", () => {
+    const vv = Object.assign(new EventTarget(), { height: 844, offsetTop: 0 });
+    Object.defineProperty(window, "visualViewport", { value: vv, configurable: true });
+    Object.defineProperty(window, "innerHeight", { value: 844, configurable: true });
+    const { getByRole } = render(
+      <Sheet title="Sửa danh mục" onClose={vi.fn()}>
+        <input aria-label="Tên" />
+      </Sheet>,
+    );
+    const dialog = getByRole("dialog", { hidden: true });
+    expect(dialog.style.bottom).toBe("");
+    vv.height = 500;
+    vv.dispatchEvent(new Event("resize"));
+    expect(dialog.style.bottom).toBe("344px");
+    expect(dialog.style.maxHeight).toBe("460px");
+    vv.height = 844;
+    vv.dispatchEvent(new Event("resize"));
+    expect(dialog.style.bottom).toBe("");
+    Reflect.deleteProperty(window, "visualViewport");
+  });
 });

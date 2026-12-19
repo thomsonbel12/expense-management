@@ -19,6 +19,7 @@ export default function Sheet({
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
   useSheetDrag(ref, onClose, canDismiss);
+  useKeyboardLift(ref);
   useEffect(() => {
     const el = ref.current;
     if (el && !el.open) el.showModal();
@@ -52,4 +53,35 @@ export default function Sheet({
       </div>
     </dialog>
   );
+}
+
+/**
+ * iOS lays the keyboard over the page without shrinking it, so a bottom sheet ends up under the keys.
+ * Follow the visual viewport instead: sit the sheet on top of the keyboard, cap its height to what is
+ * left, and keep the focused field in view.
+ */
+function useKeyboardLift(ref: React.RefObject<HTMLDialogElement | null>) {
+  useEffect(() => {
+    const el = ref.current;
+    const vv = window.visualViewport;
+    if (!el || !vv) return;
+    const fit = () => {
+      const covered = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+      el.style.bottom = covered ? `${covered}px` : "";
+      el.style.maxHeight = covered ? `${Math.round(vv.height * 0.92)}px` : "";
+    };
+    const reveal = (e: FocusEvent) => {
+      const t = e.target as HTMLElement;
+      if (t.matches("input, textarea, select")) setTimeout(() => t.scrollIntoView({ block: "nearest" }), 300);
+    };
+    vv.addEventListener("resize", fit);
+    vv.addEventListener("scroll", fit);
+    el.addEventListener("focusin", reveal);
+    fit();
+    return () => {
+      vv.removeEventListener("resize", fit);
+      vv.removeEventListener("scroll", fit);
+      el.removeEventListener("focusin", reveal);
+    };
+  }, [ref]);
 }
