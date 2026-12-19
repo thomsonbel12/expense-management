@@ -106,15 +106,13 @@ export default function DebtActions(p: DebtActionsProps) {
         </div>
       )}
       <div className="-ml-2 mt-4 flex flex-wrap gap-x-4">
-        {!p.hasEvents && (
-          <button
-            type="button"
-            onClick={() => setSheet("edit")}
-            className="label min-h-11 px-2 text-accent-text underline decoration-1 underline-offset-4"
-          >
-            Sửa khoản này
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={() => setSheet("edit")}
+          className="label min-h-11 px-2 text-accent-text underline decoration-1 underline-offset-4"
+        >
+          Sửa khoản này
+        </button>
         <button
           type="button"
           disabled={del.pending}

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import CardActions from "@/components/cards/CardActions";
 import HistoryList from "@/components/HistoryList";
@@ -87,12 +88,14 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         ) : (
           <ul>
             {items.map(({ debt, snap }) => (
-              <li key={debt.id} className="mx-6 flex min-h-16 items-start gap-3 border-b border-rule py-3 last:border-b-0">
+              <li key={debt.id} className="mx-6 border-b border-rule last:border-b-0">
+               <Link href={`/so-no/${debt.id}`} className="flex min-h-16 items-start gap-3 py-3">
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-row text-ink">{debt.note || `Mua ${formatVnd(debt.terms.principal)}`}</span>
                   <span className="label block">{dmy(debt.terms.startDate)}</span>
                 </span>
                 <Money amount={snap.totalOwed} kind="debt" className="pt-[0.1875rem]" />
+               </Link>
               </li>
             ))}
           </ul>

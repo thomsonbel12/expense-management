@@ -1,3 +1,4 @@
+import { bankContent } from "@/lib/bank/notification";
 import Link from "next/link";
 import PendingBanner from "@/components/PendingBanner";
 import ScreenHeader from "@/components/ui/ScreenHeader";
@@ -21,7 +22,7 @@ export default async function Page() {
     // interest on a debt is written by Sổ nợ, never picked by hand
     .filter((c) => c.system_key !== "lai_cho_muon" && c.system_key !== "lai_di_vay")
     .map((c) => ({ id: c.id, name: c.name, kind: c.kind as TxnKind, systemKey: c.system_key, icon: c.icon }));
-  const items = (pending.data ?? []).map((p) => ({ id: p.id, kind: p.kind as "income" | "expense", amount: p.amount, occurredOn: p.occurred_on, note: p.note, word: p.word }));
+  const items = (pending.data ?? []).map((p) => ({ id: p.id, kind: p.kind as "income" | "expense", amount: p.amount, occurredOn: p.occurred_on, note: bankContent(p.note) ?? p.note, word: p.word }));
 
   return (
     <>

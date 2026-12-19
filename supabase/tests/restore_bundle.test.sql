@@ -1,6 +1,6 @@
 -- restore_bundle: atomic replace of the caller's data from an export bundle.
 begin;
-select plan(16);
+select plan(17);
 
 -- A = 1111..., B = 2222..., D = demo
 insert into auth.users (id, email)
@@ -18,6 +18,9 @@ values ('cccccccc-0000-0000-0000-000000000001', '11111111-1111-1111-1111-1111111
 insert into public.debts (id, user_id, direction, person, principal, rate_bp, start_date)
 values ('dddddddd-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111',
         'lent', 'Tuấn', 2000000, 200, '2026-01-01');
+insert into public.debts (id, user_id, direction, person, principal, rate_bp, start_date, held)
+values ('dddddddd-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111',
+        'borrowed', 'Mẹ', 300000, 0, '2026-01-02', true);
 insert into public.debt_events (id, user_id, debt_id, kind, on_date, amount, interest_part, principal_part)
 values ('eeeeeeee-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111',
         'dddddddd-0000-0000-0000-000000000001', 'payment', '2026-02-01', 500000, 40000, 460000);
@@ -84,6 +87,8 @@ select lives_ok($$select public.restore_bundle(current_setting('test.bundle')::j
   'A restores the bundle');
 select is(public.test_snapshot(), current_setting('test.before'),
   'round trip restores the same rows, ids, links and budget');
+select is((select held from public.debts where id = 'dddddddd-0000-0000-0000-000000000002'), true,
+  'a held debt stays held after restore');
 select is((select count(*)::int from public.categories), 17, '16 system categories plus the custom one');
 select is((select count(*)::int from public.categories where name = 'Mới thêm'), 0,
   'a category added after the export is gone');

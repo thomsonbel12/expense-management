@@ -7,6 +7,7 @@ import { requireUser } from "@/lib/auth/session";
 import { createServerSupabase } from "@/lib/supabase/server";
 import type { Database, Json } from "@/lib/db/types";
 import { DebtError } from "@/lib/debt/debt";
+import { editableWithEvents } from "@/lib/debt/editable";
 import { interestCategoryIds, loadDebts, type StoredDebt } from "@/lib/debt/loadDebts";
 import { assertNotAfterToday, EntryError, planCommit, planWaiver, type CommitPlan } from "@/lib/entries/commit";
 import { historyGroups, planRewrite } from "@/lib/entries/rewrite";
@@ -133,7 +134,7 @@ const DebtPatchSchema = z.object({
 });
 export type DebtPatch = z.input<typeof DebtPatchSchema>;
 
-/** Sửa điều khoản: only while the debt has no events (history would no longer add up). */
+/** Sửa điều khoản. */
 export async function editDebt(debtId: string, patch: DebtPatch): Promise<DebtResult> {
   await requireUser();
   const parsed = DebtPatchSchema.safeParse(patch);
@@ -143,14 +144,16 @@ export async function editDebt(debtId: string, patch: DebtPatch): Promise<DebtRe
   try {
     const debt = await findDebt(supabase, debtId);
     if (!debt) return { ok: false, error: NOT_FOUND };
-    if (debt.events.length > 0) return { ok: false, error: "Khoản này đã có lần trả, không sửa được nữa" };
     if (debt.held && p.ratePercent > 0) return { ok: false, error: "Tiền giữ hộ không tính lãi" };
+    const rateBp = Math.round(p.ratePercent * 100);
+    const edit = editableWithEvents(debt, { principal: p.principal, rateBp, startDate: p.startDate });
+    if (edit) return { ok: false, error: edit };
     const { data, error } = await supabase
       .from("debts")
       .update({
         person: p.person,
         principal: p.principal,
-        rate_bp: Math.round(p.ratePercent * 100),
+        rate_bp: rateBp,
         start_date: p.startDate,
         note: p.note.trim(),
         cash: p.cash,
@@ -160,6 +163,14 @@ export async function editDebt(debtId: string, patch: DebtPatch): Promise<DebtRe
     if (error || data.length === 0) {
       if (error) console.error("editDebt", error);
       return { ok: false, error: SAVE_FAILED };
+    }
+    // a card purchase: its expense follows the debt
+    if (debt.purchaseTransactionId) {
+      const { error: txnError } = await supabase
+        .from("transactions")
+        .update({ amount: p.principal, occurred_on: p.startDate, note: p.note.trim() })
+        .eq("id", debt.purchaseTransactionId);
+      if (txnError) console.error("editDebt purchase", txnError);
     }
     revalidatePath("/", "layout");
     return { ok: true };

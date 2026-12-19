@@ -5,6 +5,7 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth/session";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { addMove } from "./vi/actions";
+import { bankContent } from "@/lib/bank/notification";
 
 /** Chờ xác nhận: a bank notice that mentioned a skip word, waiting for the user's call. */
 type Result = { ok: true } | { ok: false; error: string };
@@ -17,7 +18,8 @@ async function load(pendingId: string) {
   const supabase = await createServerSupabase();
   const { data, error } = await supabase.from("bank_pending").select("id, kind, amount, occurred_on, note").eq("id", pendingId).maybeSingle();
   if (error) throw error;
-  return { supabase, pending: data };
+  // rows held before notes were read plainly still carry the whole notice
+  return { supabase, pending: data && { ...data, note: bankContent(data.note) ?? data.note } };
 }
 
 async function remove(supabase: Awaited<ReturnType<typeof createServerSupabase>>, pendingId: string): Promise<Result> {

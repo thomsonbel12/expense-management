@@ -10,7 +10,7 @@ import { confirmPending, dismissPending, pendingToSavings } from "@/app/(app)/pe
 
 export type PendingItem = { id: string; kind: "income" | "expense"; amount: number; occurredOn: string; note: string; word: string };
 
-const CHIP = "press min-h-9 rounded-tag border border-rule-strong px-3 text-label text-ink hover:border-ink disabled:opacity-50";
+const CHIP = "press flex min-h-9 min-w-0 items-center rounded-tag border border-rule-strong px-3 text-left text-label text-ink hover:border-ink disabled:opacity-50";
 const dm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
 
 /**
@@ -55,24 +55,24 @@ export default function PendingBanner({
               {dm(item.occurredOn)}
               {item.word ? `, có chữ “${item.word}”` : ""}. Là {item.kind === "expense" ? "khoản chi" : "khoản thu"} thì chọn nhóm:
             </p>
-            <div role="group" aria-label="Chọn nhóm" className="mt-2.5 flex flex-wrap gap-2">
+            <div role="group" aria-label="Chọn nhóm" className="mt-2.5 grid grid-cols-3 gap-2">
               {categories
                 .filter((c) => c.kind === item.kind)
                 .map((c) => (
                   <button key={c.id} type="button" disabled={pending} onClick={() => run(item.id, () => confirmPending(item.id, c.id))} className={CHIP}>
-                    <span aria-hidden className="mr-1.5 inline-block size-2 rounded-full" style={{ background: categoryColor(c) }} />
-                    {c.name}
+                    <span aria-hidden className="mr-1.5 inline-block size-2 shrink-0 rounded-full" style={{ background: categoryColor(c) }} />
+                    <span className="truncate">{c.name}</span>
                   </button>
                 ))}
             </div>
-            <div className="mt-2.5 flex flex-wrap gap-2">
+            <div className="mt-2.5 grid grid-cols-2 gap-2">
               {savings.map((w) => (
                 <button key={w.id} type="button" disabled={pending} onClick={() => run(item.id, () => pendingToSavings(item.id, w.id))} className={CHIP}>
-                  <PiggyBank aria-hidden size={14} strokeWidth={1.5} className="mr-1.5 inline-block align-[-2px]" />
-                  {item.kind === "expense" ? `Gửi vào ${w.name}` : `Rút từ ${w.name}`}
+                  <PiggyBank aria-hidden size={14} strokeWidth={1.5} className="mr-1.5 shrink-0" />
+                  <span className="truncate">{item.kind === "expense" ? `Gửi vào ${w.name}` : `Rút từ ${w.name}`}</span>
                 </button>
               ))}
-              <button type="button" disabled={pending} onClick={() => run(item.id, () => dismissPending(item.id))} className={`${CHIP} text-muted`}>
+              <button type="button" disabled={pending} onClick={() => run(item.id, () => dismissPending(item.id))} className={`${CHIP} justify-center text-muted`}>
                 Bỏ qua
               </button>
             </div>
