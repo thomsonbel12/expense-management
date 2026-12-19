@@ -40,8 +40,9 @@ export async function POST(request: NextRequest) {
   try {
     const r = await ingestBankText(admin, owner.user_id, text, todayVN());
     if (!r.saved) {
+      if (r.reason === "pending") revalidatePath("/", "layout");
       const message =
-        r.reason === "duplicate" ? "Đã có khoản này, bỏ qua" : r.reason === "internal" ? `Chuyển nội bộ (“${r.word}”), bỏ qua` : "Không phải giao dịch, bỏ qua";
+        r.reason === "duplicate" ? "Đã có khoản này, bỏ qua" : r.reason === "pending" ? `Có chữ “${r.word}”: chờ bạn xác nhận trong app` : "Không phải giao dịch, bỏ qua";
       return NextResponse.json({ ok: true, saved: false, reason: r.reason, message });
     }
     revalidatePath("/", "layout");

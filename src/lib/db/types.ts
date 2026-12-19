@@ -37,6 +37,20 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"bank_pending": {
+                  Row: {
+                    "amount": number,"created_at": string,"id": string,"kind": string,"note": string,"occurred_on": string,"user_id": string,"word": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount": number,"created_at"?: string,"id"?: string,"kind": string,"note"?: string,"occurred_on": string,"user_id"?: string,"word"?: string
+                  }
+                  Update: {
+                    "amount"?: number,"created_at"?: string,"id"?: string,"kind"?: string,"note"?: string,"occurred_on"?: string,"user_id"?: string,"word"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"cards": {
                   Row: {
                     "created_at": string,"due_day": number | null,"id": string,"late_rate_bp": number,"name": string,"user_id": string

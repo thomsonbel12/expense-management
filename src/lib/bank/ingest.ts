@@ -3,7 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/db/types";
 import { getEntryParser } from "@/lib/ai/parse";
-import { bankContent, internalTransferWord, readBankNotification } from "./notification";
+import { bankContent, internalTransferWord, readBankNotification, type BankMovement } from "./notification";
 
 type Db = SupabaseClient<Database>;
 
@@ -13,12 +13,30 @@ export const newToken = () => randomBytes(24).toString("base64url");
 export type IngestResult =
   | { saved: true; kind: "expense" | "income"; amount: number; category: string }
   | { saved: false; reason: "not_transaction" | "duplicate" }
-  | { saved: false; reason: "internal"; word: string };
+  | { saved: false; reason: "pending"; word: string };
 
 // the same notice fired twice by the Shortcut
 const REPEAT_MS = 2 * 60_000;
 // the same spend already typed in by hand (or scanned) a little earlier
 const TYPED_MS = 6 * 3_600_000;
+
+/** A skip-word notice waits in Chờ xác nhận; the same notice fired twice in a row is kept once. */
+async function holdForReview(db: Db, userId: string, movement: BankMovement, note: string, word: string, today: string, now: number): Promise<IngestResult> {
+  const { data: recent, error } = await db
+    .from("bank_pending")
+    .select("created_at")
+    .eq("user_id", userId)
+    .eq("kind", movement.kind)
+    .eq("amount", movement.amount)
+    .eq("occurred_on", today);
+  if (error) throw new Error(`ingest pending check: ${error.message}`);
+  if (recent.some((p) => now - Date.parse(p.created_at) < REPEAT_MS)) return { saved: false, reason: "duplicate" };
+  const { error: insertError } = await db
+    .from("bank_pending")
+    .insert({ user_id: userId, kind: movement.kind, amount: movement.amount, occurred_on: today, note: note.slice(0, 300), word: word.slice(0, 60) });
+  if (insertError) throw new Error(`ingest pending insert: ${insertError.message}`);
+  return { saved: false, reason: "pending", word };
+}
 
 /**
  * Records one bank notification for `userId` with the service-role client (every query is filtered
@@ -33,7 +51,7 @@ export async function ingestBankText(db: Db, userId: string, text: string, today
   const { data: profile, error: profileError } = await db.from("profiles").select("ingest_skip_words").eq("user_id", userId).maybeSingle();
   if (profileError) throw new Error(`ingest profile: ${profileError.message}`);
   const word = internalTransferWord(text, profile?.ingest_skip_words ?? []);
-  if (word) return { saved: false, reason: "internal", word };
+  if (word) return holdForReview(db, userId, movement, bankContent(text) ?? text.slice(0, 300), word, today, now);
 
   const { data: recent, error: dupError } = await db
     .from("transactions")

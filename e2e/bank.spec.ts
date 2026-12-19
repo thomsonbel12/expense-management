@@ -8,7 +8,7 @@ async function wipe() {
   const sb = admin();
   const { data } = await sb.auth.admin.listUsers({ perPage: 1000 });
   const uid = data!.users.find((u) => u.email === process.env.E2E_EMAIL)!.id;
-  for (const t of ["transactions", "ingest_tokens", "ai_usage"] as const) await sb.from(t).delete().eq("user_id", uid);
+  for (const t of ["transactions", "ingest_tokens", "ai_usage", "bank_pending", "savings_moves", "wallets"] as const) await sb.from(t).delete().eq("user_id", uid);
   await sb.from("profiles").update({ ingest_skip_words: ["momo", "tiet kiem", "tat toan", "tien gui"] }).eq("user_id", uid);
 }
 
@@ -45,14 +45,14 @@ test("a bank notification sent by the Shortcut is recorded once; ads and wrong t
   expect(await res.json()).toMatchObject({ saved: false, reason: "duplicate" });
 
   res = await send("GD: -500,000VND 19/12/26|ND: NAP TIEN VI MoMo 0909xxx");
-  expect(await res.json()).toMatchObject({ saved: false, reason: "internal", message: expect.stringContaining("momo") });
+  expect(await res.json()).toMatchObject({ saved: false, reason: "pending", message: expect.stringContaining("momo") });
 
   // the user's own name, added in Cài đặt, marks a transfer to their other account
-  await section.getByLabel("Chuyển nội bộ: bỏ qua khi nội dung có").fill("momo, tiết kiệm, NGUYEN VAN A");
+  await section.getByLabel("Chuyển nội bộ: chờ xác nhận khi nội dung có").fill("momo, tiết kiệm, NGUYEN VAN A");
   await section.getByRole("button", { name: "Lưu", exact: true }).click();
   await expect(section.getByRole("button", { name: "Đã lưu" })).toBeVisible();
   res = await send("GD: -2,000,000VND|ND: Nguyễn Văn A chuyen sang TCB");
-  expect(await res.json()).toMatchObject({ saved: false, reason: "internal" });
+  expect(await res.json()).toMatchObject({ saved: false, reason: "pending" });
 
   res = await send("Ma OTP cua Quy khach la 123456 cho giao dich 50,000 VND.");
   expect(await res.json()).toMatchObject({ saved: false, reason: "not_transaction" });
@@ -71,6 +71,45 @@ test("a bank notification sent by the Shortcut is recorded once; ads and wrong t
   res = await send("TK 1 -10.000VND ND: x");
   expect(res.status()).toBe(401);
   await api.dispose();
+});
+
+test("Chờ xác nhận: a MoMo notice waits on Trang chính for a category, a savings wallet or Bỏ qua", async ({ page, playwright }) => {
+  const sb = admin();
+  const { data } = await sb.auth.admin.listUsers({ perPage: 1000 });
+  const uid = data!.users.find((u) => u.email === process.env.E2E_EMAIL)!.id;
+  await sb.from("wallets").insert({ user_id: uid, kind: "savings", name: "Túi Thần Tài", opening_balance: 0, opened_on: "2026-01-01" });
+  await login(page);
+  await page.goto("/cai-dat");
+  const section = page.getByRole("region", { name: "Tự ghi từ ngân hàng" });
+  await section.getByRole("button", { name: "Bật và tạo mã" }).click();
+  const auth = (await section.locator("code").nth(1).textContent())!;
+  const api = await playwright.request.newContext({ baseURL: page.url().replace(/\/cai-dat.*$/, "") });
+  const send = (text: string) => api.post("/api/ingest/bank", { headers: { authorization: auth }, data: { text } });
+  for (const [amount, id] of [["40,000", "A1"], ["500,000", "B2"], ["10,000", "C3"]]) {
+    const res = await send(`GD: -${amount}VND|ND: Ecom.EW${id}.MOMO.CashIn`);
+    expect(await res.json()).toMatchObject({ saved: false, reason: "pending" });
+  }
+  await api.dispose();
+
+  await page.goto("/");
+  await expect(page.getByRole("region", { name: /Chờ xác nhận \(3\)/ })).toBeVisible();
+  const box = page.getByRole("region", { name: /Chờ xác nhận/ });
+  const item = (id: string) => box.getByRole("listitem", { name: new RegExp(id) });
+
+  // a real payment through MoMo: pick its category
+  await item("A1").getByRole("button", { name: "Ăn uống" }).click();
+  await expect(page.getByRole("region", { name: /Chờ xác nhận \(2\)/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Ecom\.EWA1/ })).toBeVisible(); // now an ordinary entry
+
+  // a top-up of the savings pocket
+  await item("B2").getByRole("button", { name: "Gửi vào Túi Thần Tài" }).click();
+  await expect(page.getByRole("region", { name: /Chờ xác nhận \(1\)/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Gửi vào Túi Thần Tài/ })).toBeVisible();
+
+  // neither
+  await item("C3").getByRole("button", { name: "Bỏ qua" }).click();
+  await expect(page.getByRole("region", { name: /Chờ xác nhận/ })).toHaveCount(0);
+  expect((await sb.from("transactions").select("amount").eq("user_id", uid)).data).toEqual([{ amount: 40000 }]);
 });
 
 test("a short amount offers thousands, and 000 multiplies", async ({ page }) => {

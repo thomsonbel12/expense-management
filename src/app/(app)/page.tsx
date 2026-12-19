@@ -23,6 +23,7 @@ import { loadAccountFlows, loadWallets } from "@/lib/wallets-data";
 import { loadCardLinks, loadCards, type CardLink } from "@/lib/cards-data";
 import type { TxnCard } from "@/components/ConfirmCard";
 import CardDueBanner from "@/components/cards/CardDueBanner";
+import PendingBanner from "@/components/PendingBanner";
 import { cardSummaries, dueReminders, upcomingCharge, upcomingText } from "@/lib/cards";
 import { loadDebts } from "@/lib/debt/loadDebts";
 import { bookView } from "@/lib/debt/book";
@@ -36,7 +37,7 @@ type Goal = { id: string; name: string; percent: number; left: number };
 
 async function walletSummary(
   supabase: Awaited<ReturnType<typeof createServerSupabase>>,
-): Promise<{ account: number | null; savings: number | null; goals: Goal[]; cashRows: DebtCashRow[] } | null> {
+): Promise<{ account: number | null; savings: number | null; goals: Goal[]; cashRows: DebtCashRow[]; savingsWallets: { id: string; name: string }[] } | null> {
   try {
     const { wallets, moves } = await loadWallets(supabase);
     const account = wallets.find((w) => w.kind === "account");
@@ -52,6 +53,7 @@ async function walletSummary(
         const g = goalProgress(savingsBalance(w, moves), w.goalAmount, w.goalDate ?? null, todayVN());
         return [{ id: w.id, name: w.name, percent: g.percent, left: g.left }];
       }),
+      savingsWallets: savings.map((w) => ({ id: w.id, name: w.name })),
       cashRows: savingsCashRows(moves, new Map(savings.map((w) => [w.id, w.name]))),
     };
   } catch (e) {
@@ -70,7 +72,7 @@ export default async function Page() {
   const prevMonth = shiftMonth(month, -1);
   const monthEnd = `${month}-${String(lastDayOfMonth(month)).padStart(2, "0")}`;
 
-  const [cats, profile, monthTxns, recent, recurring, wallets, entryDates] = await Promise.all([
+  const [cats, profile, monthTxns, recent, recurring, wallets, entryDates, pendingBank] = await Promise.all([
     supabase.from("categories").select("id, name, kind, system_key, icon, monthly_budget").order("created_at"),
     supabase.from("profiles").select("monthly_budget").eq("user_id", user.id).maybeSingle(),
     // two months can pass the 1000-row cap of one select: read them page by page
@@ -99,7 +101,10 @@ export default async function Page() {
     walletSummary(supabase),
     // shortcut: the latest 1000 entries bound the streak (months of daily logging), page further if that ever binds
     supabase.from("transactions").select("occurred_on").lte("occurred_on", today).order("occurred_on", { ascending: false }).limit(1000),
+    supabase.from("bank_pending").select("id, kind, amount, occurred_on, note, word").order("created_at", { ascending: false }).limit(20),
   ]);
+  // Chờ xác nhận is a convenience: an error there must not take Trang chính down
+  if (pendingBank.error) console.error("home pending", pendingBank.error);
   for (const r of [cats, profile, recent, recurring, entryDates]) {
     if (r.error) throw new Error(`home: ${r.error.message}`);
   }
@@ -221,6 +226,11 @@ export default async function Page() {
         today={today}
       />
       <CardDueBanner items={cardsDue} today={today} />
+      <PendingBanner
+        items={(pendingBank.data ?? []).map((p) => ({ id: p.id, kind: p.kind as "income" | "expense", amount: p.amount, occurredOn: p.occurred_on, note: p.note, word: p.word }))}
+        categories={categories}
+        savings={wallets?.savingsWallets ?? []}
+      />
       {budgets.length > 0 && (
         <Meters
           title="Ngân sách tháng"

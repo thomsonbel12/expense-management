@@ -72,3 +72,19 @@ describe("claude parser", () => {
     expect(req).not.toHaveProperty("temperature");
   });
 });
+
+describe("dates across the new year", () => {
+  const jan = { ...ctx, today: "2027-01-02" };
+  it("a day/month the model put in the future means last year", async () => {
+    const { parser } = stub({ parsed_output: entry({ date: "2027-12-28" }) });
+    expect((await parser.parse({ text: "cà phê 28/12 35k" }, jan)).date).toBe("2026-12-28");
+  });
+  it("a date still ahead a year back becomes today", async () => {
+    const { parser } = stub({ parsed_output: entry({ date: "2028-03-01" }) });
+    expect((await parser.parse({ text: "abc" }, jan)).date).toBe("2027-01-02");
+  });
+  it("past dates are kept", async () => {
+    const { parser } = stub({ parsed_output: entry({ date: "2026-12-31" }) });
+    expect((await parser.parse({ text: "lương 31/12" }, jan)).date).toBe("2026-12-31");
+  });
+});

@@ -24,7 +24,7 @@ Quy tắc:
 - type "transaction": chi tiêu (kind "expense") hoặc thu nhập (kind "income"). categoryName phải chọn đúng một tên trong danh sách danh mục bên dưới, khớp với kind.
 - Ảnh hóa đơn: trả "transaction" kind "expense", amount là tổng tiền của hóa đơn, merchant là tên cửa hàng.
 - Cho vay / đi vay: "cho X mượn", "X vay" → type "debt_open", direction "lent", person X. "mượn X", "vay X" → type "debt_open", direction "borrowed". "X trả", "trả X" → type "debt_payment" với person tương ứng. monthlyRatePercent là lãi %/tháng nếu có nói, ngược lại null.
-- Ngày: "hôm nay", "hôm qua", "hôm kia", "thứ 2 tuần trước"... tính từ ngày hôm nay bên dưới; trả về dạng YYYY-MM-DD. Không nói ngày thì dùng hôm nay.
+- Ngày: "hôm nay", "hôm qua", "hôm kia", "thứ 2 tuần trước"... tính từ ngày hôm nay bên dưới; trả về dạng YYYY-MM-DD. Không nói ngày thì dùng hôm nay. Ngày ghi không kèm năm (như "28/12") là ngày gần nhất không ở tương lai, nên đầu tháng 1 thì "28/12" là tháng 12 năm trước.
 - Trường nào không chắc chắn thì liệt kê tên trường đó trong uncertainFields (ví dụ "amount", "categoryName", "person").
 - Nếu không hiểu hoặc không phải ghi chép tiền bạc: type "unclear" và đặt một câu hỏi ngắn trong question.
 - note là mô tả ngắn gọn; các trường không áp dụng để null.`;
@@ -73,6 +73,11 @@ export function postProcess(
     !Number.isNaN(Date.parse(`${out.date}T00:00:00Z`)) &&
     new Date(`${out.date}T00:00:00Z`).toISOString().slice(0, 10) === out.date;
   if (!validDate) out.date = ctx.today;
+  // "28/12" typed on 2/1 comes back with this year: nothing is logged ahead, so it means last year
+  if (out.date! > ctx.today) {
+    const lastYear = `${Number(out.date!.slice(0, 4)) - 1}${out.date!.slice(4)}`;
+    out.date = lastYear <= ctx.today && !lastYear.endsWith("-02-29") ? lastYear : ctx.today;
+  }
 
   if (out.type === "debt_payment") {
     const person = out.person?.trim().toLowerCase();

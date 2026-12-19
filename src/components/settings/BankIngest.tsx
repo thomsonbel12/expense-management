@@ -109,7 +109,7 @@ export default function BankIngest({ since, skipWords }: { since: string | null;
   );
 }
 
-/** "Chuyển nội bộ": a notice with one of these words is money between your own accounts, not recorded. */
+/** "Chuyển nội bộ": a notice with one of these words may be money between your own accounts; it waits in Chờ xác nhận. */
 function SkipWords({ initial }: { initial: string[] }) {
   const [value, setValue] = useState(initial.join(", "));
   const [saved, setSaved] = useState(false);
@@ -124,7 +124,7 @@ function SkipWords({ initial }: { initial: string[] }) {
       }}
     >
       <label htmlFor="skip-words" className="label block">
-        Chuyển nội bộ: bỏ qua khi nội dung có
+        Chuyển nội bộ: chờ xác nhận khi nội dung có
       </label>
       <textarea
         id="skip-words"
@@ -138,7 +138,7 @@ function SkipWords({ initial }: { initial: string[] }) {
         className={`${inputCls} resize-none py-2`}
       />
       <p className="mt-1.5 text-caption italic text-muted">
-        Cách nhau bằng dấu phẩy. Nạp MoMo, rút tiết kiệm, chuyển sang tài khoản khác của bạn (thêm tên bạn, ví dụ NGUYEN VAN A) không phải thu hay chi. Không phân biệt hoa thường, có dấu hay không.
+        Cách nhau bằng dấu phẩy. Nạp MoMo, rút tiết kiệm, chuyển sang tài khoản khác của bạn (thêm tên bạn, ví dụ NGUYEN VAN A) chưa chắc là thu hay chi: khoản đó không tự ghi mà nằm ở Chờ xác nhận trên Trang chính để bạn chọn nhóm, ví tiết kiệm hoặc Bỏ qua. Không phân biệt hoa thường, có dấu hay không.
       </p>
       <ErrorLine error={save.error} />
       <Button type="submit" variant="secondary" disabled={save.pending} className="mt-3">
