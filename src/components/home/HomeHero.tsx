@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Flame } from "lucide-react";
+import { Bell, Flame } from "lucide-react";
 import CountUp from "@/components/ui/CountUp";
 import { formatVndShort } from "@/lib/money";
 import { budgetStatus } from "@/lib/summary";
@@ -18,6 +18,8 @@ export type HeroData = {
   budget: number | null;
   /** days in a row with an entry (lib/streak) */
   streak: number;
+  /** bank notices waiting in Chờ xác nhận */
+  pending?: number;
 };
 
 const BUDGET_FILL = { ok: "bg-meter", warn: "bg-accent", over: "bg-accent" } as const;
@@ -34,7 +36,7 @@ function deltaLine(delta: NonNullable<HeroData["delta"]>): string {
  * every token here is the band's: ink is ivory, Vào is gold, the budget meter amber. All values come from monthSummary.
  */
 export default function HomeHero({ data }: { data: HeroData }) {
-  const { monthNumber, income, expense, net, delta, spark, budget, streak } = data;
+  const { monthNumber, income, expense, net, delta, spark, budget, streak, pending = 0 } = data;
   const status = budgetStatus(expense, budget);
   const percent = budget && budget > 0 ? Math.round((expense / budget) * 100) : 0;
 
@@ -51,6 +53,18 @@ export default function HomeHero({ data }: { data: HeroData }) {
             {streak}
           </p>
         )}
+        <Link
+          href="/cho-xac-nhan"
+          aria-label={pending > 0 ? `Chờ xác nhận: ${pending} khoản` : "Chờ xác nhận"}
+          className="relative -my-2 ml-auto grid size-11 shrink-0 place-items-center text-muted hover:text-ink focus-visible:-outline-offset-2"
+        >
+          <Bell aria-hidden size={20} strokeWidth={1.25} />
+          {pending > 0 && (
+            <span aria-hidden className="num absolute right-1 top-1 grid min-w-4 place-items-center rounded-full bg-accent px-1 text-[0.625rem] leading-4 text-paper">
+              {pending > 9 ? "9+" : pending}
+            </span>
+          )}
+        </Link>
       </div>
       <p className="figure mt-1 text-hero text-ink">
         <CountUp value={net} />

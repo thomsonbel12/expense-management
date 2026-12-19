@@ -206,6 +206,7 @@ export default async function Page() {
           net: summary.net,
           delta: spendDelta(summary.expense, prevSamePeriod.expense),
           spark: { values: cumulativeExpense(summary.byDay, month, day), daysInMonth: lastDayOfMonth(month), prev: prevRunning },
+          pending: pendingBank.data?.length ?? 0,
           streak: loggingStreak((entryDates.data ?? []).map((t) => t.occurred_on), today),
           budget: overallBudget((cats.data ?? []).filter((c) => c.kind === "expense").map((c) => c.monthly_budget), profile.data?.monthly_budget ?? null),
         }}
