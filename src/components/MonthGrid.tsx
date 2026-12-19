@@ -30,7 +30,7 @@ export default function MonthGrid({
 }) {
   const expenses = weeks.flat().map((c) => c.expense);
   return (
-    <div role="grid" aria-label={`Lịch tháng ${Number(month.slice(5, 7))}`} className="mx-6 mt-4">
+    <div role="grid" aria-label={`Lịch tháng ${Number(month.slice(5, 7))}`} className="mx-2 mt-4">
       <div role="row" className="grid grid-cols-7">
         {WEEKDAYS.map((d) => (
           <div key={d} role="columnheader" className="label pb-1.5 pl-1">
