@@ -9,6 +9,8 @@ const PIGMENT_NAMES: Record<Pigment, string> = {
   blue: "Xanh dương", indigo: "Chàm", plum: "Tím", rose: "Hồng", brown: "Nâu", slate: "Xám",
 };
 
+// a row that scrolls sideways under the sheet's padding, so the picker stays a few lines tall
+const STRIP = "-mx-6 mt-2 overflow-x-auto px-6 pb-1 [scrollbar-width:none]";
 const swatch = "press flex size-11 items-center justify-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-2";
 
 /**
@@ -36,12 +38,12 @@ export default function LookPicker({
     <>
       <div className="mt-5">
         <p className="label" id="look-colour">Màu</p>
-        <div role="group" aria-labelledby="look-colour" className="mt-2 flex flex-wrap gap-1.5">
+        <div role="group" aria-labelledby="look-colour" className={STRIP + " flex gap-1.5"}>
           <button
             type="button"
             aria-pressed={pigment === null}
             onClick={() => onChange(glyph, null)}
-            className={`${swatch} w-auto px-3 font-mono text-[0.75rem] ${pigment === null ? "bg-ink text-paper" : "border border-rule-strong text-muted"}`}
+            className={`${swatch} w-auto shrink-0 px-3 font-mono text-[0.75rem] ${pigment === null ? "bg-ink text-paper" : "border border-rule-strong text-muted"}`}
           >
             Tự động
           </button>
@@ -52,7 +54,7 @@ export default function LookPicker({
               aria-label={PIGMENT_NAMES[x]}
               aria-pressed={pigment === x}
               onClick={() => onChange(glyph, x)}
-              className={swatch}
+              className={`${swatch} shrink-0`}
               style={{ backgroundColor: `var(--cat-${x}-wash)`, color: `var(--cat-${x})`, boxShadow: pigment === x ? `inset 0 0 0 2px var(--cat-${x})` : undefined }}
             >
               <span aria-hidden className="block size-5 rounded-full" style={{ backgroundColor: `var(--cat-${x})` }}>
@@ -61,17 +63,16 @@ export default function LookPicker({
             </button>
           ))}
         </div>
-        {pigment === null && <p className="mt-1.5 text-caption italic text-muted">Không chọn thì danh mục giữ một màu cố định.</p>}
       </div>
       <div className="mt-5">
         <p className="label" id="look-glyph">Biểu tượng</p>
-        <div role="group" aria-labelledby="look-glyph" className="mt-2 grid grid-cols-6 gap-1.5">
+        <div role="group" aria-labelledby="look-glyph" className={STRIP + " grid grid-flow-col grid-rows-3 gap-1.5"}>
           <button
             type="button"
             aria-pressed={glyph === null}
             aria-label={Fallback ? "Mặc định" : "Không có, dùng chữ cái đầu"}
             onClick={() => onChange(null, pigment)}
-            className={`${swatch} w-full font-serif text-row italic`}
+            className={`${swatch} font-serif text-row italic`}
             style={glyph === null ? { backgroundColor: `var(--cat-${p}-wash)`, color: `var(--cat-${p})`, boxShadow: `inset 0 0 0 2px var(--cat-${p})` } : { color: "var(--muted)" }}
           >
             {Fallback ? <Fallback aria-hidden size={20} strokeWidth={1.5} /> : "Aa"}
@@ -86,7 +87,7 @@ export default function LookPicker({
                 aria-label={g}
                 aria-pressed={on}
                 onClick={() => onChange(g, pigment)}
-                className={`${swatch} w-full`}
+                className={swatch}
                 style={on ? { backgroundColor: `var(--cat-${p}-wash)`, color: `var(--cat-${p})`, boxShadow: `inset 0 0 0 2px var(--cat-${p})` } : { color: "var(--ink)" }}
               >
                 <Icon aria-hidden size={20} strokeWidth={1.5} />
