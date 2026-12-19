@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { parseVndAmount, extractAmount, formatVnd, formatVndShort, formatSignedVnd, formatAmountInput, caretAfterDigits } from "./money";
+import { amountSuggestions, parseVndAmount, extractAmount, formatVnd, formatVndShort, formatSignedVnd, formatAmountInput, caretAfterDigits } from "./money";
 
 describe("parseVndAmount", () => {
   it.each([
@@ -63,5 +63,18 @@ describe("formatSignedVnd", () => {
     expect(formatSignedVnd(-6525000)).toBe("−6.525.000đ");
     expect(formatSignedVnd(5475000)).toBe("5.475.000đ");
     expect(formatSignedVnd(0)).toBe("0đ");
+  });
+});
+
+describe("amountSuggestions", () => {
+  it("reads a short figure as thousands", () => {
+    expect(amountSuggestions("45")).toEqual([45_000, 450_000, 4_500_000]);
+    expect(amountSuggestions("5")).toEqual([5_000, 50_000, 500_000]);
+  });
+  it("leaves full amounts and zero alone", () => {
+    expect(amountSuggestions("4.500")).toEqual([]);
+    expect(amountSuggestions("4500")).toEqual([]);
+    expect(amountSuggestions("0")).toEqual([]);
+    expect(amountSuggestions("")).toEqual([]);
   });
 });

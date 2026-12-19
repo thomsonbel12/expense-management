@@ -94,3 +94,13 @@ export function caretAfterDigits(text: string, count: number): number {
   }
   return text.length;
 }
+
+/**
+ * Amounts a short typed figure most likely means: "45" → 45.000, 450.000, 4.500.000.
+ * Only for 1–3 plain digits (a full amount needs no help).
+ */
+export function amountSuggestions(typed: string): number[] {
+  if (!/^\d{1,3}$/.test(typed) || Number(typed) === 0) return [];
+  const n = Number(typed);
+  return [n * 1_000, n * 10_000, n * 100_000];
+}

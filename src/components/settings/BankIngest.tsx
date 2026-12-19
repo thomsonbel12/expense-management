@@ -1,0 +1,109 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { Copy } from "lucide-react";
+import Button from "@/components/ui/Button";
+import { createIngestToken, removeIngestToken } from "@/app/(app)/cai-dat/actions";
+import { ErrorLine, NETWORK_ERROR } from "./shared";
+
+/** One value with a copy button (the token is shown once, so copying matters). */
+function CopyLine({ label, value }: { label: string; value: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="mt-3">
+      <p className="label">{label}</p>
+      <div className="mt-1 flex items-center gap-2 border-b border-rule pb-1.5">
+        <code className="num min-w-0 flex-1 break-all text-label text-ink">{value}</code>
+        <button
+          type="button"
+          aria-label={`Chép ${label.toLowerCase()}`}
+          onClick={() => navigator.clipboard.writeText(value).then(() => setCopied(true))}
+          className="press flex min-h-11 shrink-0 items-center gap-1 px-2 font-mono text-[0.75rem] text-accent-text"
+        >
+          <Copy aria-hidden size={14} strokeWidth={1.5} />
+          {copied ? "Đã chép" : "Chép"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Cài đặt → Tự ghi từ ngân hàng: makes the token an iPhone Shortcut sends with each bank SMS or
+ * notification to /api/ingest/bank, and says how to set the Shortcut up.
+ */
+export default function BankIngest({ since }: { since: string | null }) {
+  const [token, setToken] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [armed, setArmed] = useState(false);
+  const [pending, start] = useTransition();
+  const url = typeof window === "undefined" ? "/api/ingest/bank" : `${window.location.origin}/api/ingest/bank`;
+
+  const run = (fn: () => Promise<void>) =>
+    start(async () => {
+      setError(null);
+      try {
+        await fn();
+      } catch {
+        setError(NETWORK_ERROR);
+      }
+    });
+  const make = () =>
+    run(async () => {
+      const r = await createIngestToken();
+      if (!r.ok) return setError(r.error);
+      setToken(r.token);
+      setArmed(false);
+    });
+  const off = () =>
+    run(async () => {
+      if (!armed) return setArmed(true);
+      const r = await removeIngestToken();
+      if (!r.ok) return setError(r.error);
+      setToken(null);
+      setArmed(false);
+    });
+
+  return (
+    <div className="mx-6">
+      {token ? (
+        <>
+          <p className="text-body text-ink">Chép hai dòng dưới vào Phím tắt. Mã chỉ hiện lần này.</p>
+          <CopyLine label="Địa chỉ" value={url} />
+          <CopyLine label="Mã" value={`Bearer ${token}`} />
+          <ol className="mt-4 list-decimal space-y-1.5 pl-5 text-body text-ink marker:text-muted">
+            <li>
+              Mở app <b>Phím tắt</b> → <b>Tự động hoá</b> → <b>+</b> → <b>Tin nhắn</b>, chọn người gửi là ngân hàng (hoặc tin có chữ “số dư”), chọn <b>Chạy ngay</b>.
+            </li>
+            <li>
+              Thêm tác vụ <b>Lấy nội dung của URL</b>: dán Địa chỉ; Phương thức <b>POST</b>; Tiêu đề thêm <b>Authorization</b> = Mã; Phần thân <b>JSON</b>, khoá <b>text</b> = <b>Tin nhắn</b> (nội dung tin).
+            </li>
+            <li>
+              Thêm <b>Lấy giá trị từ điển</b> với khoá <b>message</b>, rồi <b>Hiện thông báo</b> để biết đã ghi gì.
+            </li>
+          </ol>
+          <p className="mt-3 text-caption italic text-muted">
+            Ví điện tử không gửi tin nhắn thì có thể chép thông báo rồi chạy Phím tắt với nội dung đã chép. Tin khuyến mãi, OTP được bỏ qua; khoản bạn đã nhập tay trong vài giờ trước, cùng số tiền, cũng không bị ghi lần hai.
+          </p>
+        </>
+      ) : since ? (
+        <p className="text-body text-ink">
+          Đang bật từ {new Date(since).toLocaleDateString("vi-VN")}. Mã cũ chỉ hiện một lần; tạo mã mới thì Phím tắt cũ ngừng chạy.
+        </p>
+      ) : (
+        <p className="text-body text-muted">Chưa bật.</p>
+      )}
+      <ErrorLine error={error} />
+      <div className="mt-4 flex gap-3">
+        <Button onClick={make} disabled={pending} className="flex-1">
+          {pending && !armed ? "Đang tạo…" : since || token ? "Tạo mã mới" : "Bật và tạo mã"}
+        </Button>
+        {(since || token) && (
+          <Button variant="secondary" onClick={off} disabled={pending}>
+            {armed ? "Bấm lần nữa để tắt" : "Tắt"}
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}

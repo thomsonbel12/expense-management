@@ -111,6 +111,20 @@ isOneToOne: false
       referencedColumns: ["id","user_id"]
     }
                   ]
+                },"ingest_tokens": {
+                  Row: {
+                    "created_at": string,"token_hash": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"token_hash": string,"user_id"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"token_hash"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"month_notes": {
                   Row: {
                     "body": string,"created_at": string,"month": string,"user_id": string
@@ -239,6 +253,9 @@ isOneToOne: false
                            },
 "consume_ai_quota":
 { Args: { "p_bucket": string,"p_day": string }; Returns: boolean
+                           },
+"consume_bank_quota":
+{ Args: { "p_day": string,"p_user": string }; Returns: boolean
                            },
 "default_categories":
 { Args: Record<PropertyKey, never>; Returns: {

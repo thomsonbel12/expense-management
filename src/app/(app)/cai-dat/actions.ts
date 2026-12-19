@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth/session";
-import { DemoForbiddenError } from "@/lib/auth/demo";
+import { assertAllowed, DemoForbiddenError } from "@/lib/auth/demo";
+import { hashToken, newToken } from "@/lib/bank/ingest";
 import { MAX_RESTORE_BYTES, RestoreError, restoreBundle, validateBundle } from "@/lib/export";
 import { RESTORE_TOO_BIG } from "@/lib/restore-limit";
 import { parseVndAmount } from "@/lib/money";
@@ -233,5 +234,45 @@ export async function restoreFromFile(formData: FormData): Promise<SettingsResul
       return { ok: false, error: `${RESTORE_BAD_FILE} hoặc dữ liệu trong file bị lỗi. Dữ liệu hiện tại vẫn giữ nguyên.` };
     }
     return { ok: false, error: "Không khôi phục được, dữ liệu hiện tại vẫn giữ nguyên. Bạn thử lại nhé" };
+  }
+}
+
+// ------------------------------------------------------------------ bank notifications
+
+/**
+ * Makes (or replaces) the token the iPhone Shortcut sends to /api/ingest/bank. Only its hash is
+ * stored, so the token is returned this once; making a new one cuts the old Shortcut off.
+ */
+export async function createIngestToken(): Promise<{ ok: true; token: string } | { ok: false; error: string }> {
+  const user = await requireUser();
+  try {
+    assertAllowed(user, { forbidDemo: true });
+    const token = newToken();
+    const supabase = await createServerSupabase();
+    const { error } = await supabase.from("ingest_tokens").upsert({ user_id: user.id, token_hash: hashToken(token), created_at: new Date().toISOString() });
+    if (error) {
+      console.error("createIngestToken", error);
+      return { ok: false, error: SAVE_FAILED };
+    }
+    revalidatePath("/cai-dat");
+    return { ok: true, token };
+  } catch (e) {
+    if (e instanceof DemoForbiddenError) return { ok: false, error: e.message };
+    console.error("createIngestToken", e);
+    return { ok: false, error: SAVE_FAILED };
+  }
+}
+
+/** Turns bank recording off: the Shortcut's token stops working. */
+export async function removeIngestToken(): Promise<SettingsResult> {
+  const user = await requireUser();
+  try {
+    const supabase = await createServerSupabase();
+    const { error } = await supabase.from("ingest_tokens").delete().eq("user_id", user.id);
+    if (error) return fail("removeIngestToken", error);
+    revalidatePath("/cai-dat");
+    return { ok: true };
+  } catch (e) {
+    return fail("removeIngestToken", e as Error);
   }
 }

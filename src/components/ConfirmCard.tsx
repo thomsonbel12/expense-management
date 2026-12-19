@@ -13,7 +13,7 @@ import type { ParsedEntry } from "@/lib/ai/schema";
 import { normalizePerson, type EntryDraft, type TxnDraft, type TxnKind, type TxnSource } from "@/lib/entries/commit";
 import { monthOf } from "@/lib/dates";
 import { paidPurchaseMessage } from "@/lib/cards";
-import { formatVnd, parseVndAmount } from "@/lib/money";
+import { amountSuggestions, formatVnd, parseVndAmount } from "@/lib/money";
 import { surplusAfter, type MonthTotals } from "@/lib/surplus";
 import { NETWORK_ERROR, SAVE_UNSURE } from "@/lib/network";
 
@@ -45,6 +45,8 @@ export type SheetResult =
   | { saved: false; unsure?: boolean }
   /** receiptDropped: the entry was saved as a debt, which has no photo, so the upload is unused */
   | { saved: true; savedIds: string[]; message: string; receiptDropped?: boolean };
+
+const CHIP = "press num min-h-9 rounded-tag border border-rule-strong px-3 text-label text-ink hover:border-ink";
 
 type Mode = "expense" | "income" | "lend" | "borrow" | "repaid" | "repay";
 
@@ -416,6 +418,28 @@ export default function ConfirmCard({
               đ
             </span>
           </div>
+          {!paidLock && /^[\d.]+$/.test(form.amount) && (
+            // onMouseDown keeps the amount focused, so the keyboard stays up while picking
+            <div className="mt-2 flex flex-wrap gap-1.5" aria-label="Gợi ý" role="group">
+              {amountSuggestions(form.amount).map((n) => (
+                <button key={n} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => set("amount", amountText(n))} className={CHIP}>
+                  {amountText(n)}
+                </button>
+              ))}
+              <button
+                type="button"
+                aria-label="Thêm ba số 0"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  const n = parseVndAmount(form.amount);
+                  if (n !== null && n * 1000 <= 1_000_000_000_000) set("amount", amountText(n * 1000));
+                }}
+                className={CHIP}
+              >
+                000
+              </button>
+            </div>
+          )}
         </div>
 
         {isTxn && (

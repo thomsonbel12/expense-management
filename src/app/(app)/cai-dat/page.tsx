@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ChevronRight, Info, LogOut } from "lucide-react";
+import BankIngest from "@/components/settings/BankIngest";
 import BudgetForm from "@/components/settings/BudgetForm";
 import CategoryManager, { type SettingsCategory } from "@/components/settings/CategoryManager";
 import DataSection from "@/components/settings/DataSection";
@@ -16,7 +17,7 @@ import { overallBudget } from "@/lib/summary";
 export default async function Page() {
   const user = await requireUser();
   const supabase = await createServerSupabase();
-  const [profile, cats, recurring] = await Promise.all([
+  const [profile, cats, recurring, ingest] = await Promise.all([
     supabase.from("profiles").select("monthly_budget").eq("user_id", user.id).maybeSingle(),
     supabase.from("categories").select("id, name, kind, system_key, icon, monthly_budget").order("created_at").order("name"),
     supabase
@@ -24,8 +25,9 @@ export default async function Page() {
       .select("id, kind, category_id, amount, day_of_month, note, active")
       .order("day_of_month")
       .order("created_at"),
+    supabase.from("ingest_tokens").select("created_at").maybeSingle(),
   ]);
-  for (const r of [profile, cats, recurring]) {
+  for (const r of [profile, cats, recurring, ingest]) {
     if (r.error) throw new Error(`settings: ${r.error.message}`);
   }
 
@@ -94,6 +96,12 @@ export default async function Page() {
       <Section id="khoan-co-dinh" title="Khoản cố định" intro="Tiền nhà, lương, điện nước… Đến ngày, trang chính nhắc bạn ghi.">
         <RecurringManager items={items} categories={categories} />
       </Section>
+
+      {!user.isDemo && (
+        <Section id="ngan-hang" title="Tự ghi từ ngân hàng" intro="Phím tắt trên iPhone gửi tin biến động số dư về đây, app tự ghi khoản thu hoặc chi.">
+          <BankIngest since={ingest.data?.created_at ?? null} />
+        </Section>
+      )}
 
       {!user.isDemo && (
         <Section id="du-lieu" title="Dữ liệu" intro="Tải bản sao về máy, hoặc khôi phục từ một bản đã tải.">

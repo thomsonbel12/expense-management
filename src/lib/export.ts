@@ -41,7 +41,7 @@ const TransactionSchema = z.object({
   occurred_on: isoDate,
   note: text(5000),
   receipt_path: z.string().max(300).nullable(),
-  source: z.enum(["text", "receipt", "manual", "recurring", "debt"]),
+  source: z.enum(["text", "receipt", "manual", "recurring", "debt", "bank"]),
   recurring_item_id: uuid.nullable(),
   debt_event_id: uuid.nullable(),
   created_at: timestamp,
@@ -158,6 +158,7 @@ const SOURCE_LABEL: Record<string, string> = {
   manual: "Nhập tay",
   recurring: "Khoản cố định",
   debt: "Sổ nợ",
+  bank: "Ngân hàng",
 };
 
 /** RFC 4180 cell; a text cell that a spreadsheet would read as a formula gets a leading apostrophe. */
