@@ -41,7 +41,7 @@ export default function HomeHero({ data }: { data: HeroData }) {
   const percent = budget && budget > 0 ? Math.round((expense / budget) * 100) : 0;
 
   return (
-    <section aria-labelledby="hero-label" className="mx-6 pb-1 pt-5">
+    <section aria-labelledby="hero-label" className="mx-6 pb-0 pt-3">
       <div className="-mr-3 flex items-center justify-between gap-3">
         <h1 id="hero-label" className="label flex items-center gap-2">
           Số dư tháng {monthNumber}
@@ -66,12 +66,12 @@ export default function HomeHero({ data }: { data: HeroData }) {
           )}
         </Link>
       </div>
-      <p className="figure mt-1 text-hero text-ink">
+      <p className="figure text-hero text-ink [font-size:3.25rem] [line-height:3.75rem]">
         <CountUp value={net} />
       </p>
       {delta && <p className="mt-1 text-body italic text-muted">{deltaLine(delta)}</p>}
 
-      <div className="mt-4">
+      <div className="mt-2">
         <Sparkline
           values={spark.values}
           prev={spark.prev}
@@ -82,7 +82,7 @@ export default function HomeHero({ data }: { data: HeroData }) {
         />
       </div>
 
-      <dl className="mt-3 grid grid-cols-3 border-t border-rule [&>div+div]:border-l [&>div+div]:border-rule [&>div+div]:pl-3.5 [&>div]:pb-4 [&>div]:pt-3">
+      <dl className="mt-2 grid grid-cols-3 border-t border-rule [&>div+div]:border-l [&>div+div]:border-rule [&>div+div]:pl-3.5 [&>div]:pb-3 [&>div]:pt-2.5">
         <div>
           <dt className="label">Vào</dt>
           <dd className={`num mt-0.5 text-[1.0625rem] ${income > 0 ? "text-gain" : "text-ink"}`}>

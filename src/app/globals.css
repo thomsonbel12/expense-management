@@ -184,7 +184,7 @@
 /* Night scene on the band: faint stars, a moon top right, a pine ridge and its reflection in a still lake
    that fades into the page. Kept low (60px) so the list still shows. Files in public/sky/. */
 .band {
-  padding-bottom: 60px !important;
+  padding-bottom: 48px !important;
   background-image:
     url("/sky/moon.svg"),
     linear-gradient(to bottom, transparent, var(--sky-fade)),

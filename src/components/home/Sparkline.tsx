@@ -11,10 +11,10 @@ export function deltaShort(delta: NonNullable<Delta>): string {
 }
 
 const W = 312;
-const H = 128;
+const H = 110;
 const PAD = 4;
-const TOP = 18; // y of the top gridline
-const BASE = 98; // y of the baseline
+const TOP = 16; // y of the top gridline
+const BASE = 82; // y of the baseline
 const FONT = 11;
 
 /**
