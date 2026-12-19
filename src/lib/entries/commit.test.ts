@@ -359,6 +359,12 @@ describe("cash flag (Tiền đi qua tài khoản)", () => {
     expect(plan.inserts.debtEvents![0]).toMatchObject({ cash: false, interest_transaction: { off_balance: false } });
   });
 
+  it("a card debt with no purchase of its own (by hand, attached) is paid out of Tài khoản", () => {
+    const card = tuan({ person: "Thẻ", direction: "borrowed", cardId: "card-1", purchaseTransactionId: null });
+    const plan = planCommit({ type: "debt_payment", direction: "borrowed", person: "Thẻ", amount: 500_000, date: "2026-02-01", note: "", cash: false }, [card], cats);
+    expect(plan.inserts.debtEvents![0]).toMatchObject({ cash: true, interest_transaction: { off_balance: false } });
+  });
+
   it("a waiver never moves cash", () => {
     const plan = planWaiver(tuan(), "2026-02-01", { interest: 40_000, principal: 0 }, "");
     expect(plan.inserts.debtEvents![0].cash).toBe(false);

@@ -40,7 +40,7 @@ async function accountBalance(page: Page) {
   return page.getByTestId("balance-account").first();
 }
 
-test("a card: attach an old debt, buy with it, pay it; Tài khoản drops only when a purchase is paid", async ({ page }) => {
+test("a card: attach an old debt, buy with it, pay it; Tài khoản drops by what is paid on the card", async ({ page }) => {
   const sb = admin();
   const uid = await e2eUserId();
   await sb.from("wallets").insert({ user_id: uid, kind: "account", name: "Tài khoản", opening_balance: 10_000_000, opened_on: "2026-01-01" });
@@ -81,7 +81,7 @@ test("a card: attach an old debt, buy with it, pay it; Tài khoản drops only w
   await page.getByRole("tab", { name: /Đi mượn/ }).click();
   await expect(page.getByRole("tabpanel")).not.toContainText(/spaylater/i);
 
-  // Trả thẻ in full: only the purchase (not the attached old debt) comes out of Tài khoản
+  // Trả thẻ in full: the purchase and the attached old debt both come out of Tài khoản
   await cardRow.click();
   await expect(page.getByRole("heading", { name: "SPaylater" })).toBeVisible();
   await page.getByRole("button", { name: "Trả thẻ" }).click();
@@ -90,7 +90,7 @@ test("a card: attach an old debt, buy with it, pay it; Tài khoản drops only w
   await sheet.getByRole("button", { name: "Lưu", exact: true }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByText("Hết nợ")).toBeVisible();
-  await expect(await accountBalance(page)).toHaveText("9.049.060đ");
+  await expect(await accountBalance(page)).toHaveText("8.849.060đ");
 
   // the paid purchase is locked
   await page.goto("/");

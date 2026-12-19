@@ -63,7 +63,14 @@ export type OpenDebt = {
   events: DebtEvent[];
   /** set on card debts: they never take the cash flag (card payments reach the balance on their own) */
   cardId?: string | null;
+  /** null on a card debt added by hand or attached later: no expense of its own, so paying it takes money from Tài khoản */
+  purchaseTransactionId?: string | null;
 };
+
+/** Does a payment on this debt move Tài khoản? A card purchase never (its payment reaches the balance on its own). */
+function paidFromAccount(debt: OpenDebt, cash: boolean): boolean {
+  return debt.cardId ? debt.purchaseTransactionId === null : cash;
+}
 
 /** Rows handed to the `commit_entry` Postgres function (snake_case = column names). */
 export type PlannedTransaction = {
@@ -276,7 +283,7 @@ function planPaymentOn(
     const { debt, state } = matching.find((m) => m.debt.id === debtId)!;
     const { interestPart, principalPart } = splitPayment(state, debt.terms.rateBp, draft.date, amount);
     const lent = draft.direction === "lent";
-    const cash = draft.cash && !debt.cardId;
+    const cash = paidFromAccount(debt, draft.cash);
     return {
       debt_id: debtId,
       kind: "payment",
@@ -294,7 +301,7 @@ function planPaymentOn(
               amount: interestPart,
               occurred_on: draft.date,
               note: lent ? `Lãi ${person} trả` : `Lãi trả ${person}`,
-              off_balance: !draft.cash && !debt.cardId,
+              off_balance: !cash && !debt.cardId,
             }
           : null,
     };

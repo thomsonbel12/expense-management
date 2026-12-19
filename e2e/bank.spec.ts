@@ -66,8 +66,13 @@ test("a bank notification sent by the Shortcut is recorded once; ads and wrong t
 
   // a new token cuts the old Shortcut off
   await page.goto("/cai-dat");
-  await page.getByRole("region", { name: "Tự ghi từ ngân hàng" }).getByRole("button", { name: "Tạo mã mới" }).click();
-  await expect(page.getByRole("region", { name: "Tự ghi từ ngân hàng" }).locator("code").nth(1)).not.toHaveText(auth);
+  const region = page.getByRole("region", { name: "Tự ghi từ ngân hàng" });
+  // a click before hydration is ignored: press again until the new token shows
+  await expect(async () => {
+    await region.getByRole("button", { name: "Tạo mã mới" }).click();
+    await expect(region.locator("code").nth(1)).toBeVisible({ timeout: 3000 });
+  }).toPass();
+  await expect(region.locator("code").nth(1)).not.toHaveText(auth);
   res = await send("TK 1 -10.000VND ND: x");
   expect(res.status()).toBe(401);
   await api.dispose();
