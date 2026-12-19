@@ -375,3 +375,28 @@ test("savings interest: Cập nhật số dư records the gap inside the wallet,
   await page.goto("/");
   await expect(page.getByText("+2.589")).toHaveCount(0);
 });
+
+test("gửi and rút show in the history of Trang chính and Lịch", async ({ page }) => {
+  const sb = admin();
+  const uid = await e2eUserId();
+  const today = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
+  const { data } = await sb
+    .from("wallets")
+    .insert({ user_id: uid, kind: "savings", name: "Công trình", opening_balance: 1_000_000, opened_on: `${today.slice(0, 8)}01` })
+    .select("id")
+    .single();
+  await sb.from("savings_moves").insert([
+    { user_id: uid, wallet_id: data!.id, direction: "deposit", amount: 300_000, occurred_on: today, note: "" },
+    { user_id: uid, wallet_id: data!.id, direction: "withdraw", amount: 120_000, occurred_on: today, note: "Rút ruột" },
+  ]);
+  await login(page);
+  const deposit = page.getByRole("link", { name: /Gửi vào Công trình/ });
+  await expect(deposit).toBeVisible();
+  await expect(deposit).toContainText("Tiết kiệm, không tính vào thu chi");
+  await expect(page.getByRole("link", { name: /Rút từ Công trình/ })).toContainText("Rút ruột, không tính vào thu chi");
+
+  await page.goto("/lich");
+  await expect(page.getByRole("link", { name: /Gửi vào Công trình/ })).toBeVisible();
+  await page.getByRole("link", { name: /Rút từ Công trình/ }).click();
+  await expect(page).toHaveURL(/\/vi$/);
+});

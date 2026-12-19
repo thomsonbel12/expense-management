@@ -6,7 +6,7 @@ import EntryBar from "@/components/EntryBar";
 import HomeHero from "@/components/home/HomeHero";
 import RecurringBanner from "@/components/RecurringBanner";
 import TxnList, { type TxnRow } from "@/components/TxnList";
-import { debtCashRows } from "@/lib/debt/cash-rows";
+import { debtCashRows, savingsCashRows, type DebtCashRow } from "@/lib/debt/cash-rows";
 import WalletRow from "@/components/wallets/WalletRow";
 import { requireUser } from "@/lib/auth/session";
 import { lastDayOfMonth, monthOf, todayVN } from "@/lib/dates";
@@ -34,7 +34,9 @@ import { normalizePerson } from "@/lib/entries/commit";
  */
 type Goal = { id: string; name: string; percent: number; left: number };
 
-async function walletSummary(supabase: Awaited<ReturnType<typeof createServerSupabase>>): Promise<{ account: number | null; savings: number | null; goals: Goal[] } | null> {
+async function walletSummary(
+  supabase: Awaited<ReturnType<typeof createServerSupabase>>,
+): Promise<{ account: number | null; savings: number | null; goals: Goal[]; cashRows: DebtCashRow[] } | null> {
   try {
     const { wallets, moves } = await loadWallets(supabase);
     const account = wallets.find((w) => w.kind === "account");
@@ -50,6 +52,7 @@ async function walletSummary(supabase: Awaited<ReturnType<typeof createServerSup
         const g = goalProgress(savingsBalance(w, moves), w.goalAmount, w.goalDate ?? null, todayVN());
         return [{ id: w.id, name: w.name, percent: g.percent, left: g.left }];
       }),
+      cashRows: savingsCashRows(moves, new Map(savings.map((w) => [w.id, w.name]))),
     };
   } catch (e) {
     console.error("home wallets", e);
@@ -185,7 +188,7 @@ export default async function Page() {
   }));
   // Sổ nợ cash rows over the same days as the 30 recent transactions (all of them when there are fewer)
   const oldestShown = rows.length === 30 ? rows[rows.length - 1].occurredOn : "";
-  const debtRows = debtCashRows(debts).filter((r) => r.occurredOn >= oldestShown);
+  const debtRows = [...debtCashRows(debts), ...(wallets?.cashRows ?? [])].filter((r) => r.occurredOn >= oldestShown);
 
   const hideBalance = (await cookies()).get(HIDE_BALANCE_COOKIE)?.value === "1";
   return (

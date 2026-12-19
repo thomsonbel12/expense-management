@@ -2,7 +2,8 @@ import type { CategoryOption } from "@/components/ConfirmCard";
 import MonthGrid from "@/components/MonthGrid";
 import MonthStrip from "@/components/MonthStrip";
 import TxnList, { type TxnRow } from "@/components/TxnList";
-import { debtCashRows } from "@/lib/debt/cash-rows";
+import { debtCashRows, savingsCashRows } from "@/lib/debt/cash-rows";
+import { loadWallets } from "@/lib/wallets-data";
 import EmptyState from "@/components/ui/EmptyState";
 import ScreenHeader from "@/components/ui/ScreenHeader";
 import { requireUser } from "@/lib/auth/session";
@@ -33,7 +34,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
   const monthStart = `${month}-01`;
   const monthEnd = `${month}-${String(lastDayOfMonth(month)).padStart(2, "0")}`;
 
-  const [cats, txns, recurring, debts, cards] = await Promise.all([
+  const [cats, txns, recurring, debts, cards, wallets] = await Promise.all([
     supabase.from("categories").select("id, name, kind, system_key, icon").order("created_at"),
     supabase
       .from("transactions")
@@ -45,6 +46,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
     supabase.from("recurring_items").select("id, kind, category_id, amount, day_of_month, note, active").eq("active", true),
     loadDebts(supabase),
     loadCards(supabase),
+    loadWallets(supabase),
   ]);
   const cardNames = new Map(cards.map((c) => [c.id, c.name]));
   // the purchase each card debt came from (its debt is already loaded for the Sổ nợ line)
@@ -97,7 +99,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
     .filter((c) => c.owed > 0 && c.dueDay !== null)
     .map((c) => Math.min(c.dueDay!, lastDayOfMonth(month)));
   const dayRows = selected ? rows.filter((r) => r.occurredOn === selected) : [];
-  const monthDebtRows = debtCashRows(debts).filter((r) => r.occurredOn >= monthStart && r.occurredOn <= monthEnd);
+  const savingsRows = savingsCashRows(wallets.moves, new Map(wallets.wallets.map((w) => [w.id, w.name])));
+  const monthDebtRows = [...debtCashRows(debts), ...savingsRows].filter((r) => r.occurredOn >= monthStart && r.occurredOn <= monthEnd);
   const dayDebtRows = monthDebtRows.filter((r) => r.occurredOn === selected);
   const book = bookView(debts, today);
   const debtLines = [peopleLine("Đang cho mượn", book.lent), peopleLine("Đang mượn", book.borrowed)].filter(Boolean);

@@ -3,7 +3,7 @@ import EmptyState from "@/components/ui/EmptyState";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { HandCoins } from "lucide-react";
+import { HandCoins, PiggyBank } from "lucide-react";
 import type { DebtCashRow } from "@/lib/debt/cash-rows";
 import ConfirmCard, { type CardOption, type CategoryOption, type SheetRequest, type TxnCard } from "@/components/ConfirmCard";
 import CategoryIcon from "@/components/ui/CategoryIcon";
@@ -69,7 +69,7 @@ export default function TxnList({
   rows: TxnRow[];
   categories: CategoryOption[];
   cards?: CardOption[];
-  /** Sổ nợ entries that went through the account: listed, never added to the day's spend */
+  /** Sổ nợ entries that went through the account and savings moves: listed, never added to the day's spend */
   debtRows?: DebtCashRow[];
   today: string;
 }) {
@@ -183,15 +183,15 @@ export default function TxnList({
             {g.debts.map((d) => (
               <li key={d.key} className="relative after:absolute after:bottom-0 after:left-6 after:right-6 after:h-px after:bg-rule last:after:hidden">
                 <Link
-                  href={`/so-no/${d.debtId}`}
+                  href={d.href}
                   className="press-soft relative flex min-h-[4.25rem] w-full items-start gap-3.5 px-6 py-3 text-left hover:bg-accent-wash/60 focus-visible:-outline-offset-2"
                 >
                   <span aria-hidden className="-mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-md bg-rule/60 text-muted">
-                    <HandCoins size={18} strokeWidth={1.5} />
+                    {d.savings ? <PiggyBank size={18} strokeWidth={1.5} /> : <HandCoins size={18} strokeWidth={1.5} />}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-row text-ink">{d.label}</span>
-                    <span className="block truncate text-caption italic text-muted">Sổ nợ, không tính vào thu chi</span>
+                    <span className="block truncate text-caption italic text-muted">{d.caption}</span>
                   </span>
                   <Money amount={d.amount} kind={d.inflow ? "income" : "expense"} className="pt-[0.1875rem]" />
                 </Link>
