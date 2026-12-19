@@ -196,3 +196,39 @@ test("Tiền đi qua tài khoản: lending moves Tài khoản, a repayment in ki
   await page.getByRole("link", { name: /tuan trả/i }).click();
   await expect(page).toHaveURL(/\/so-no\/[0-9a-f-]{36}$/);
 });
+
+test("a card: add an item by hand, edit it from the card page, delete it", async ({ page }) => {
+  const sb = admin();
+  await sb.from("cards").insert({ user_id: await e2eUserId(), name: "TheTest", due_day: null, late_rate_bp: 0 });
+  await login(page);
+  await page.goto("/so-no");
+  await page.getByRole("link", { name: /TheTest/ }).click();
+
+  await page.getByRole("button", { name: "Thêm món nợ" }).click();
+  let sheet = page.getByRole("dialog");
+  await expect(async () => {
+    await sheet.getByLabel("Số tiền").fill("");
+    await sheet.getByLabel("Số tiền").fill("300000");
+    await expect(sheet.getByLabel("Số tiền")).toHaveValue("300.000");
+  }).toPass();
+  await sheet.getByLabel("Ghi chú").fill("Phí cũ");
+  await sheet.getByRole("button", { name: "Lưu", exact: true }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  // tap the item: the debt page has Sửa and Xoá
+  await page.getByRole("link", { name: /Phí cũ/ }).click();
+  await page.getByRole("button", { name: "Sửa khoản này" }).click();
+  sheet = page.getByRole("dialog");
+  await expect(async () => {
+    await sheet.getByLabel("Số tiền gốc").fill("");
+    await sheet.getByLabel("Số tiền gốc").fill("350000");
+    await expect(sheet.getByLabel("Số tiền gốc")).toHaveValue("350.000");
+  }).toPass();
+  await sheet.getByRole("button", { name: "Lưu", exact: true }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByText("350.000").first()).toBeVisible();
+
+  await page.getByRole("button", { name: "Xoá cả khoản nợ" }).click();
+  await page.getByRole("button", { name: "Bấm lần nữa để xoá cả khoản" }).click();
+  await expect(page).toHaveURL(/\/so-no$/);
+});

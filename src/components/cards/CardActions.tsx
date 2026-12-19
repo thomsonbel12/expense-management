@@ -8,9 +8,9 @@ import { useAction } from "@/components/DebtActions";
 import { deleteCard } from "@/app/(app)/so-no/the/actions";
 import { cardPhrase, type Card } from "@/lib/cards";
 import CardSheet from "./CardSheet";
-import PayCardSheet from "./PayCardSheet";
+import PayCardSheet, { AddItemSheet } from "./PayCardSheet";
 
-type Open = "pay" | "fee" | "edit" | null;
+type Open = "pay" | "add" | "fee" | "edit" | null;
 
 /** The card page's buttons: Trả thẻ, Ghi lãi / phí, Sửa thẻ, Xoá thẻ (only once nothing is owed). */
 export default function CardActions({
@@ -46,6 +46,9 @@ export default function CardActions({
             Trả thẻ
           </Button>
         )}
+        <Button variant="secondary" onClick={() => setOpen("add")} fullWidth>
+          Thêm món nợ
+        </Button>
         <Button variant="secondary" onClick={() => setOpen("fee")} fullWidth>
           Ghi lãi / phí
         </Button>
@@ -74,6 +77,7 @@ export default function CardActions({
       )}
 
       {open === "pay" && <PayCardSheet card={{ id: card.id, name: card.name, owed }} today={today} onClose={() => setOpen(null)} onDone={done} />}
+      {open === "add" && <AddItemSheet card={{ id: card.id, name: card.name }} today={today} onClose={() => setOpen(null)} onDone={done} />}
       {open === "edit" && <CardSheet card={card} onClose={() => setOpen(null)} onDone={done} />}
       {open === "fee" && (
         <ConfirmCard

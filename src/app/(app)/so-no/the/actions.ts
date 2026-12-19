@@ -223,3 +223,27 @@ export async function editCardPayment(
     return planError(e);
   }
 }
+
+/** Thêm món nợ thẻ: an item on the card with no expense behind it (a charge made before the app, a fee…). */
+export async function addCardItem(cardId: string, amountVnd: number, date: string, noteText: string): Promise<CardResult> {
+  await requireUser();
+  const parsed = z.object({ cardId: id, amountVnd: money, date: isoDate, noteText: note }).safeParse({ cardId, amountVnd, date, noteText });
+  if (!parsed.success) return { ok: false, error: BAD_INPUT };
+  const v = parsed.data;
+  const supabase = await createServerSupabase();
+  try {
+    assertNotAfterToday(v.date, todayVN());
+    const card = await findCard(supabase, v.cardId);
+    if (!card) return { ok: false, error: NOT_FOUND };
+    const debts = [{ direction: "borrowed", person: card.name.trim(), principal: v.amountVnd, rate_bp: 0, start_date: v.date, note: v.noteText.trim(), card_id: card.id, cash: false }];
+    const { error } = await supabase.rpc("commit_entry", { p_plan: { debts } as unknown as Json });
+    if (error) {
+      console.error("addCardItem", error);
+      return { ok: false, error: SAVE_FAILED };
+    }
+    revalidatePath("/", "layout");
+    return { ok: true };
+  } catch (e) {
+    return planError(e);
+  }
+}
