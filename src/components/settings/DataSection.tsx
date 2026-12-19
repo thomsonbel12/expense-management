@@ -33,6 +33,9 @@ export default function DataSection() {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const csvHref = `/api/export?format=csv${from ? `&from=${from}` : ""}${to ? `&to=${to}` : ""}`;
   const [notice, setNotice] = useState<string | null>(null);
   const [pickError, setPickError] = useState<string | null>(null);
   const restore = useSettingsAction(() => {
@@ -71,12 +74,25 @@ export default function DataSection() {
           </a>
         </li>
         <li className="border-b border-rule">
-          <a href="/api/export?format=csv" download className={rowCls}>
+          <a href={csvHref} download className={rowCls}>
             <RowIcon>
               <FileSpreadsheet size={18} strokeWidth={1.25} />
             </RowIcon>
-            <RowText title="Xuất CSV" caption="Danh sách giao dịch, mở bằng Excel hoặc Google Sheets." />
+            <RowText
+              title="Xuất CSV (Excel)"
+              caption={from || to ? `Giao dịch ${from ? `từ ${from.split("-").reverse().join("/")}` : ""} ${to ? `đến ${to.split("-").reverse().join("/")}` : "đến nay"}`.trim() : "Mọi giao dịch, mở bằng Excel hoặc Google Sheets."}
+            />
           </a>
+          <div className="grid grid-cols-2 gap-3 pb-3 pl-[2.125rem]">
+            <label className="text-caption italic text-muted">
+              Xuất từ ngày
+              <input type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} className="mt-1 block min-h-10 w-full rounded-tag border border-rule-strong bg-paper px-2 text-body not-italic text-ink" />
+            </label>
+            <label className="text-caption italic text-muted">
+              Xuất đến ngày
+              <input type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} className="mt-1 block min-h-10 w-full rounded-tag border border-rule-strong bg-paper px-2 text-body not-italic text-ink" />
+            </label>
+          </div>
         </li>
         <li>
           <button type="button" onClick={() => input.current?.click()} className={rowCls}>

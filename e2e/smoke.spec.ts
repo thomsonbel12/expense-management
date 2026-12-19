@@ -104,6 +104,21 @@ test("smoke: owner-like flow, then demo", async ({ page }) => {
   const csv = await page.request.get("/api/export?format=csv");
   expect(csv.status()).toBe(200);
   expect(await csv.text()).toContain("Trà sữa");
+  // a date range from Cài đặt: nothing logged in 2020
+  await page.goto("/cai-dat");
+  const csvLink = page.getByRole("link", { name: /Xuất CSV \(Excel\)/ });
+  // the inputs only count once the page has hydrated
+  await expect(async () => {
+    await page.getByLabel("Xuất từ ngày").fill(""); // a value set before hydration is not seen by React
+    await page.getByLabel("Xuất từ ngày").fill("2020-01-01");
+    await expect(csvLink).toContainText("từ 01/01/2020", { timeout: 1000 });
+  }).toPass();
+  await page.getByLabel("Xuất đến ngày").fill("2020-12-31");
+  const href = (await page.getByRole("link", { name: /Xuất CSV \(Excel\)/ }).getAttribute("href"))!;
+  expect(href).toBe("/api/export?format=csv&from=2020-01-01&to=2020-12-31");
+  const empty = await page.request.get(href);
+  expect(await empty.text()).not.toContain("Trà sữa");
+  expect(empty.headers()["content-disposition"]).toContain("2020-01-01_2020-12-31");
 
   // logout, then demo
   await page.goto("/cai-dat");
