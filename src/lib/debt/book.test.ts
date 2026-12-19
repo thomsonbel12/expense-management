@@ -90,3 +90,21 @@ describe("planWaiver", () => {
     }
   });
 });
+
+describe("bookView with Giữ hộ", () => {
+  it("lists held money on its own, out of Mình nợ họ", () => {
+    const v = bookView(
+      [
+        { ...debt("h1", "borrowed", 500_000, 0, "2026-01-01T00:00:00Z"), held: true },
+        { ...debt("h2", "borrowed", 200_000, 0, "2026-01-02T00:00:00Z", [payAll(200_000)]), held: true },
+        debt("b1", "borrowed", 1_000_000, 0, "2026-01-03T00:00:00Z"),
+      ],
+      "2026-12-19",
+    );
+    expect(v.held.map((r) => r.id)).toEqual(["h1"]);
+    expect(v.closedHeld.map((r) => r.id)).toEqual(["h2"]);
+    expect(v.totalHeld).toBe(500_000);
+    expect(v.borrowed.map((r) => r.id)).toEqual(["b1"]);
+    expect(v.totalIOwe).toBe(1_000_000);
+  });
+});

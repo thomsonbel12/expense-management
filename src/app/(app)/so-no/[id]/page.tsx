@@ -51,7 +51,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
 
       <section aria-label="Điều khoản" className="mx-6 mt-6">
         <p className="text-body text-ink">
-          {lent ? `Cho ${debt.person} mượn` : `Mượn ${debt.person}`} {formatVnd(debt.terms.principal)} từ {dmy(debt.terms.startDate)}, {rate}.
+          {lent ? `Cho ${debt.person} mượn` : debt.held ? `Giữ hộ ${debt.person}` : `Mượn ${debt.person}`} {formatVnd(debt.terms.principal)} từ {dmy(debt.terms.startDate)}, {rate}.
         </p>
         {debt.note && <p className="mt-1 border-l-2 border-rule-strong pl-3 text-body italic text-muted">{debt.note}</p>}
         <dl className="mt-4 border-t border-rule">
@@ -84,7 +84,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         <h2 id="history" className="border-b border-rule px-6 pb-2 text-section">
           Lịch sử
         </h2>
-        <HistoryList rows={history} owner={{ debtId: debt.id }} payLabel={lent ? "Nhận trả" : "Trả"} today={today} cashBox={debt.cardId === null} />
+        <HistoryList rows={history} owner={{ debtId: debt.id }} payLabel={lent ? "Nhận trả" : debt.held ? "Trả lại" : "Trả"} today={today} cashBox={debt.cardId === null} />
       </section>
     </>
   );

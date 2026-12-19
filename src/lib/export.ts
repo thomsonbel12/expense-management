@@ -63,6 +63,8 @@ const DebtSchema = z.object({
   card_id: uuid.nullable().optional(),
   purchase_transaction_id: uuid.nullable().optional(),
   cash: z.boolean().optional(),
+  // shortcut: added with Giữ hộ (0016); restore_bundle does not read it yet, so a restored held debt comes back as Đi mượn. Teach restore_bundle when it is next rewritten.
+  held: z.boolean().optional(),
 });
 
 const CardSchema = z.object({

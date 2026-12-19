@@ -14,6 +14,8 @@ export type StoredDebt = OpenDebt & {
   events: StoredEvent[];
   /** Tiền đi qua tài khoản when it was opened */
   cash: boolean;
+  /** Giữ hộ: someone else's money you are keeping (borrowed, no interest) */
+  held?: boolean;
   /** the card this debt belongs to (migration 0008) */
   cardId: string | null;
   /** the expense that created it, when it is a card purchase */
@@ -25,7 +27,7 @@ export async function loadDebts(supabase: Db): Promise<StoredDebt[]> {
   const { data, error } = await supabase
     .from("debts")
     .select(
-      "id, person, direction, principal, rate_bp, start_date, note, created_at, card_id, purchase_transaction_id, cash, debt_events (id, kind, on_date, amount, interest_part, principal_part, note, created_at, cash)",
+      "id, person, direction, principal, rate_bp, start_date, note, created_at, card_id, purchase_transaction_id, cash, held, debt_events (id, kind, on_date, amount, interest_part, principal_part, note, created_at, cash)",
     )
     .order("start_date")
     .order("created_at");
@@ -38,6 +40,7 @@ export async function loadDebts(supabase: Db): Promise<StoredDebt[]> {
     createdAt: d.created_at,
     cardId: d.card_id,
     cash: d.cash,
+    held: d.held,
     purchaseTransactionId: d.purchase_transaction_id,
     terms: { principal: d.principal, rateBp: d.rate_bp, startDate: d.start_date },
     events: [...d.debt_events]

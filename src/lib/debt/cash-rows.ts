@@ -15,11 +15,11 @@ export function debtCashRows(debts: StoredDebt[]): DebtCashRow[] {
     const lent = d.direction === "lent";
     return [
       ...(d.cash
-        ? [{ key: `open-${d.id}`, href: `/so-no/${d.id}`, caption: DEBT_CAPTION, occurredOn: d.terms.startDate, label: lent ? `Cho ${d.person} mượn` : `Mượn ${d.person}`, amount: d.terms.principal, inflow: !lent }]
+        ? [{ key: `open-${d.id}`, href: `/so-no/${d.id}`, caption: DEBT_CAPTION, occurredOn: d.terms.startDate, label: lent ? `Cho ${d.person} mượn` : d.held ? `Giữ hộ ${d.person}` : `Mượn ${d.person}`, amount: d.terms.principal, inflow: !lent }]
         : []),
       ...(d.events as StoredEvent[])
         .filter((e) => e.cash && e.kind === "payment" && e.principalPart > 0)
-        .map((e) => ({ key: e.id, href: `/so-no/${d.id}`, caption: DEBT_CAPTION, occurredOn: e.onDate, label: lent ? `${d.person} trả` : `Trả ${d.person}`, amount: e.principalPart, inflow: lent })),
+        .map((e) => ({ key: e.id, href: `/so-no/${d.id}`, caption: DEBT_CAPTION, occurredOn: e.onDate, label: lent ? `${d.person} trả` : d.held ? `Trả lại ${d.person}` : `Trả ${d.person}`, amount: e.principalPart, inflow: lent })),
     ];
   });
 }

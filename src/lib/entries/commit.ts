@@ -38,6 +38,8 @@ export type EntryDraft =
       note: string;
       /** Tiền đi qua tài khoản: the principal moves the account balance */
       cash: boolean;
+      /** Giữ hộ (borrowed only, no interest) */
+      held?: boolean;
     }
   | {
       type: "debt_payment";
@@ -206,10 +208,11 @@ export function planCommit(
               direction: draft.direction,
               person: draft.person.trim(),
               principal: draft.principal,
-              rate_bp: Math.round(draft.ratePercent * 100),
+              rate_bp: draft.held ? 0 : Math.round(draft.ratePercent * 100),
               start_date: draft.date,
               note: draft.note.trim(),
               cash: draft.cash,
+              ...(draft.held && draft.direction === "borrowed" ? { held: true } : {}),
             },
           ],
         },

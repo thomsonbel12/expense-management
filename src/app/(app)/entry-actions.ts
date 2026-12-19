@@ -164,6 +164,7 @@ const EntryDraftSchema = z.discriminatedUnion("type", [
     date: isoDate,
     note,
     cash: z.boolean(),
+    held: z.boolean().optional(),
   }),
   z.object({
     type: z.literal("debt_payment"),

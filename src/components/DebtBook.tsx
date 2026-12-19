@@ -13,16 +13,28 @@ export type BookData = {
   borrowed: BookRow[];
   closedLent: BookRow[];
   closedBorrowed: BookRow[];
+  held: BookRow[];
+  closedHeld: BookRow[];
+  totalHeld: number;
   totalOwedToMe: number;
   totalIOwe: number;
 };
 
-type Tab = "lent" | "borrowed";
+type Tab = "lent" | "borrowed" | "held";
 
 const TABS: { value: Tab; label: string }[] = [
   { value: "lent", label: "Cho mượn" },
   { value: "borrowed", label: "Đi mượn" },
+  { value: "held", label: "Giữ hộ" },
 ];
+
+const OPEN = { lent: "lent", borrowed: "borrowed", held: "held" } as const;
+const CLOSED = { lent: "closedLent", borrowed: "closedBorrowed", held: "closedHeld" } as const;
+const EMPTY: Record<Tab, string> = {
+  lent: "Chưa ai đang nợ bạn. Gõ thử “cho Tuấn mượn 2tr” ở trang chính.",
+  borrowed: "Bạn chưa mượn ai. Gõ thử “mượn Lan 1tr” ở trang chính.",
+  held: "Tiền người khác gửi bạn cầm, ví dụ bạn chuyển để trả thẻ giùm. Gõ thử “giữ hộ Nam 500k” ở trang chính.",
+};
 
 function facts(r: BookRow): string {
   const rate = r.ratePercent > 0 ? `${String(r.ratePercent).replace(".", ",")}%/th` : "không lãi";
@@ -62,7 +74,7 @@ function Rows({ rows, closed = false, panel = true }: { rows: BookRow[]; closed?
   );
 }
 
-/** Two tabs (Cho mượn / Đi mượn), a collapsed "Đã xong" list, and both totals at the foot. */
+/** Three tabs (Cho mượn / Đi mượn / Giữ hộ), a collapsed "Đã xong" list, and both totals at the foot. */
 export default function DebtBook({
   data,
   cards,
@@ -75,9 +87,9 @@ export default function DebtBook({
 }) {
   const [tab, setTab] = useState<Tab>("lent");
   const id = useId();
-  const open = tab === "lent" ? data.lent : data.borrowed;
-  const closed = tab === "lent" ? data.closedLent : data.closedBorrowed;
-  const total = data.lent.length + data.borrowed.length + data.closedLent.length + data.closedBorrowed.length;
+  const open = data[OPEN[tab]];
+  const closed = data[CLOSED[tab]];
+  const total = (["lent", "borrowed", "closedLent", "closedBorrowed", "held", "closedHeld"] as const).reduce((n, k) => n + data[k].length, 0);
 
   if (total === 0 && !hasCards) {
     return (
@@ -95,6 +107,9 @@ export default function DebtBook({
         <Total label="Họ nợ mình" amount={data.totalOwedToMe} />
         <Total label="Mình nợ họ" amount={data.totalIOwe} />
       </dl>
+      {data.totalHeld > 0 && (
+        <p className="mx-6 mt-2 text-caption italic text-muted">Đang giữ hộ {formatVndShort(data.totalHeld)}: tiền của người khác, không tính là nợ hay thu chi.</p>
+      )}
 
       {cards}
 
@@ -112,7 +127,7 @@ export default function DebtBook({
           >
             {t.label}
             <span className="num ml-1.5 text-label text-muted">
-              {(t.value === "lent" ? data.lent : data.borrowed).length}
+              {data[OPEN[t.value]].length}
             </span>
           </button>
         ))}
@@ -123,9 +138,7 @@ export default function DebtBook({
           <Rows rows={open} />
         ) : (
           <p className="border-t border-rule px-6 py-5 text-body italic text-muted">
-            {tab === "lent"
-              ? "Chưa ai đang nợ bạn. Gõ thử “cho Tuấn mượn 2tr” ở trang chính."
-              : "Bạn chưa mượn ai. Gõ thử “mượn Lan 1tr” ở trang chính."}
+            {EMPTY[tab]}
           </p>
         )}
 

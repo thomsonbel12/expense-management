@@ -48,13 +48,14 @@ export type SheetResult =
 
 const CHIP = "press num min-h-9 rounded-tag border border-rule-strong px-3 text-label text-ink hover:border-ink";
 
-type Mode = "expense" | "income" | "lend" | "borrow" | "repaid" | "repay";
+type Mode = "expense" | "income" | "lend" | "borrow" | "hold" | "repaid" | "repay";
 
 const MODES: { value: Mode; label: string }[] = [
   { value: "expense", label: "Chi" },
   { value: "income", label: "Thu" },
   { value: "lend", label: "Cho mượn" },
   { value: "borrow", label: "Đi mượn" },
+  { value: "hold", label: "Giữ hộ" },
   { value: "repaid", label: "Nhận trả nợ" },
   { value: "repay", label: "Trả nợ" },
 ];
@@ -111,6 +112,10 @@ function initialForm(req: SheetRequest, categories: CategoryOption[], today: str
   }
   const e = req.entry;
   const empty: Form = { mode: "expense", amount: "", categoryId: "", person: "", rate: "0", date: today, note: "", cardId: req.cardId ?? "", cash: !IN_KIND.test(req.typed ?? "") };
+  // "giữ hộ Nam 500k": someone's money you keep, whatever the model made of it
+  if (HOLD.test(req.typed ?? "") && e?.type !== "debt_payment") {
+    return { ...empty, mode: "hold", amount: amountText(e?.amount), person: e?.person ?? "", date: e?.date ?? today, note: e?.note ?? "" };
+  }
   if (!e || e.type === "unclear") return empty;
   const base = { ...empty, amount: amountText(e.amount), date: e.date ?? today, note: e.note ?? e.merchant ?? "", person: e.person ?? "" };
   if (e.type === "transaction") {
@@ -128,6 +133,8 @@ function initialForm(req: SheetRequest, categories: CategoryOption[], today: str
   return { ...base, mode: e.direction === "borrowed" ? "repay" : "repaid" };
 }
 
+const HOLD = /gi[uữ]\s+h[oộ]/i;
+
 function parseRate(s: string): number | null {
   const t = s.trim().replace("%", "").replace(",", ".");
   if (t === "") return 0;
@@ -140,6 +147,7 @@ const SAVED_MESSAGE: Record<Mode, string> = {
   income: "Đã lưu",
   lend: "Đã lưu khoản cho mượn",
   borrow: "Đã lưu khoản đi mượn",
+  hold: "Đã lưu khoản giữ hộ",
   repaid: "Đã ghi nhận trả nợ",
   repay: "Đã ghi trả nợ",
 };
@@ -181,7 +189,7 @@ export default function ConfirmCard({
   const typed = request.mode === "create" ? request.typed : undefined;
 
   const isTxn = form.mode === "expense" || form.mode === "income";
-  const isDebtOpen = form.mode === "lend" || form.mode === "borrow";
+  const isDebtOpen = form.mode === "lend" || form.mode === "borrow" || form.mode === "hold";
   const personOptions = debtPeople && !isTxn && !isDebtOpen ? debtPeople[form.mode === "repaid" ? "lent" : "borrowed"] : null;
   // what the AI read ("tuan") matched to the name in Sổ nợ ("Tuấn")
   const pickedPerson = personOptions?.find((n) => normalizePerson(n) === normalizePerson(form.person)) ?? "";
@@ -252,10 +260,10 @@ export default function ConfirmCard({
     const person = personOptions ? pickedPerson : form.person.trim();
     if (!person) return { error: personOptions ? "Chọn người" : "Nhập tên người" };
     if (isDebtOpen) {
-      const ratePercent = parseRate(form.rate);
+      const ratePercent = form.mode === "hold" ? 0 : parseRate(form.rate);
       if (ratePercent === null) return { error: "Lãi suất là số %/tháng, ví dụ 2 hoặc 1,5" };
       const direction = form.mode === "lend" ? "lent" : "borrowed";
-      return { draft: { type: "debt_open", direction, person, principal: amount, ratePercent, date: form.date, note, cash: form.cash } };
+      return { draft: { type: "debt_open", direction, person, principal: amount, ratePercent, date: form.date, note, cash: form.cash, ...(form.mode === "hold" ? { held: true } : {}) } };
     }
     const direction = form.mode === "repaid" ? "lent" : "borrowed";
     return { draft: { type: "debt_payment", direction, person, amount, date: form.date, note, cash: form.cash } };
@@ -521,7 +529,7 @@ export default function ConfirmCard({
                 )}
               </div>
             </div>
-            {isDebtOpen && (
+            {isDebtOpen && form.mode !== "hold" && (
               <div className="w-32 shrink-0">
                 {label("rate", "Lãi %/tháng", `${id}-rate`)}
                 <div {...check("rate")} className="field">

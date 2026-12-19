@@ -101,14 +101,14 @@ isOneToOne: false
                   ]
                 },"debts": {
                   Row: {
-                    "card_id": string | null,"cash": boolean,"created_at": string,"direction": string,"id": string,"note": string,"person": string,"principal": number,"purchase_transaction_id": string | null,"rate_bp": number,"start_date": string,"user_id": string
+                    "card_id": string | null,"cash": boolean,"created_at": string,"direction": string,"held": boolean,"id": string,"note": string,"person": string,"principal": number,"purchase_transaction_id": string | null,"rate_bp": number,"start_date": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "card_id"?: string | null,"cash"?: boolean,"created_at"?: string,"direction": string,"id"?: string,"note"?: string,"person": string,"principal": number,"purchase_transaction_id"?: string | null,"rate_bp"?: number,"start_date": string,"user_id"?: string
+                    "card_id"?: string | null,"cash"?: boolean,"created_at"?: string,"direction": string,"held"?: boolean,"id"?: string,"note"?: string,"person": string,"principal": number,"purchase_transaction_id"?: string | null,"rate_bp"?: number,"start_date": string,"user_id"?: string
                   }
                   Update: {
-                    "card_id"?: string | null,"cash"?: boolean,"created_at"?: string,"direction"?: string,"id"?: string,"note"?: string,"person"?: string,"principal"?: number,"purchase_transaction_id"?: string | null,"rate_bp"?: number,"start_date"?: string,"user_id"?: string
+                    "card_id"?: string | null,"cash"?: boolean,"created_at"?: string,"direction"?: string,"held"?: boolean,"id"?: string,"note"?: string,"person"?: string,"principal"?: number,"purchase_transaction_id"?: string | null,"rate_bp"?: number,"start_date"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {

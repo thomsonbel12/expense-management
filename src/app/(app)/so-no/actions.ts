@@ -144,6 +144,7 @@ export async function editDebt(debtId: string, patch: DebtPatch): Promise<DebtRe
     const debt = await findDebt(supabase, debtId);
     if (!debt) return { ok: false, error: NOT_FOUND };
     if (debt.events.length > 0) return { ok: false, error: "Khoản này đã có lần trả, không sửa được nữa" };
+    if (debt.held && p.ratePercent > 0) return { ok: false, error: "Tiền giữ hộ không tính lãi" };
     const { data, error } = await supabase
       .from("debts")
       .update({

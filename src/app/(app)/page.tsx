@@ -176,7 +176,7 @@ export default async function Page() {
   const uniqueNames = (names: string[]) => [...new Map(names.map((n) => [normalizePerson(n), n.trim()])).values()];
   const debtPeople = {
     lent: uniqueNames(book.lent.map((r) => r.person)),
-    borrowed: uniqueNames([...book.borrowed.map((r) => r.person), ...cardTotals.filter((c) => c.owed > 0).map((c) => c.name)]),
+    borrowed: uniqueNames([...book.borrowed.map((r) => r.person), ...book.held.map((r) => r.person), ...cardTotals.filter((c) => c.owed > 0).map((c) => c.name)]),
   };
   const cardOptions = cards.map((c) => ({ id: c.id, name: c.name }));
 

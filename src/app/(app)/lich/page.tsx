@@ -103,7 +103,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
   const monthDebtRows = [...debtCashRows(debts), ...savingsRows].filter((r) => r.occurredOn >= monthStart && r.occurredOn <= monthEnd);
   const dayDebtRows = monthDebtRows.filter((r) => r.occurredOn === selected);
   const book = bookView(debts, today);
-  const debtLines = [peopleLine("Đang cho mượn", book.lent), peopleLine("Đang mượn", book.borrowed)].filter(Boolean);
+  const debtLines = [peopleLine("Đang cho mượn", book.lent), peopleLine("Đang mượn", book.borrowed), peopleLine("Đang giữ hộ", book.held)].filter(Boolean);
   const year = month.slice(0, 4);
 
   return (
