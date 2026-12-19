@@ -52,7 +52,8 @@ export default function PendingBanner({
               <Money amount={item.amount} kind={item.kind} />
             </div>
             <p className="mt-0.5 text-caption italic text-muted">
-              {dm(item.occurredOn)}, có chữ “{item.word}”. Là {item.kind === "expense" ? "khoản chi" : "khoản thu"} thì chọn nhóm:
+              {dm(item.occurredOn)}
+              {item.word ? `, có chữ “${item.word}”` : ""}. Là {item.kind === "expense" ? "khoản chi" : "khoản thu"} thì chọn nhóm:
             </p>
             <div role="group" aria-label="Chọn nhóm" className="mt-2.5 flex flex-wrap gap-2">
               {categories

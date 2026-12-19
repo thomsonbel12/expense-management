@@ -279,6 +279,20 @@ export async function removeIngestToken(): Promise<SettingsResult> {
 }
 
 /** "Chuyển nội bộ": words that make the Shortcut's notice a transfer between own accounts (skipped). */
+/** "Luôn chờ xác nhận": every bank notice waits for the user instead of being recorded. */
+export async function saveIngestReviewAll(on: boolean): Promise<SettingsResult> {
+  const user = await requireUser();
+  if (typeof on !== "boolean") return { ok: false, error: BAD_INPUT };
+  try {
+    const supabase = await createServerSupabase();
+    const { data, error } = await supabase.from("profiles").update({ ingest_review_all: on }).eq("user_id", user.id).select("user_id");
+    if (error || data.length === 0) return fail("saveIngestReviewAll", error);
+    return done();
+  } catch (e) {
+    return fail("saveIngestReviewAll", e as Error);
+  }
+}
+
 export async function saveIngestSkipWords(input: string): Promise<SettingsResult> {
   const user = await requireUser();
   if (typeof input !== "string" || input.length > 2000) return { ok: false, error: BAD_INPUT };

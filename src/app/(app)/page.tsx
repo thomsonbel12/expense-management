@@ -225,18 +225,6 @@ export default async function Page() {
         today={today}
       />
       <CardDueBanner items={cardsDue} today={today} />
-      {(pendingBank.data?.length ?? 0) > 0 && (
-        <Link
-          href="/cho-xac-nhan"
-          className="press-soft mx-6 mt-5 flex min-h-14 items-center gap-3 border-y border-rule border-l-2 border-l-accent pl-4 text-left hover:bg-accent-wash/50 focus-visible:-outline-offset-2"
-        >
-          <span className="min-w-0 flex-1">
-            <span className="block text-row text-ink">Chờ xác nhận ({pendingBank.data!.length})</span>
-            <span className="block text-caption italic text-muted">Thông báo ngân hàng có chữ như MoMo, tiết kiệm: chọn nhóm hoặc bỏ qua</span>
-          </span>
-          <ChevronRight aria-hidden size={18} strokeWidth={1.25} className="mr-1 shrink-0 text-muted" />
-        </Link>
-      )}
       {budgets.length > 0 && (
         <Meters
           title="Ngân sách tháng"
@@ -272,6 +260,18 @@ export default async function Page() {
             color: categoryColor({ id: b.categoryId, systemKey: catOf.get(b.categoryId)?.system_key ?? null, icon: catOf.get(b.categoryId)?.icon }),
           }))}
         />
+      )}
+      {(pendingBank.data?.length ?? 0) > 0 && (
+        <Link
+          href="/cho-xac-nhan"
+          className="press-soft mx-6 mt-5 flex min-h-14 items-center gap-3 border-y border-rule border-l-2 border-l-accent pl-4 text-left hover:bg-accent-wash/50 focus-visible:-outline-offset-2"
+        >
+          <span className="min-w-0 flex-1">
+            <span className="block text-row text-ink">Chờ xác nhận ({pendingBank.data!.length})</span>
+            <span className="block text-caption italic text-muted">Thông báo ngân hàng có chữ như MoMo, tiết kiệm: chọn nhóm hoặc bỏ qua</span>
+          </span>
+          <ChevronRight aria-hidden size={18} strokeWidth={1.25} className="mr-1 shrink-0 text-muted" />
+        </Link>
       )}
       {wallets && wallets.goals.length > 0 && (
         <Meters

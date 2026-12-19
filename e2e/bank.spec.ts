@@ -9,7 +9,7 @@ async function wipe() {
   const { data } = await sb.auth.admin.listUsers({ perPage: 1000 });
   const uid = data!.users.find((u) => u.email === process.env.E2E_EMAIL)!.id;
   for (const t of ["transactions", "ingest_tokens", "ai_usage", "bank_pending", "savings_moves", "wallets"] as const) await sb.from(t).delete().eq("user_id", uid);
-  await sb.from("profiles").update({ ingest_skip_words: ["momo", "tiet kiem", "tat toan", "tien gui"] }).eq("user_id", uid);
+  await sb.from("profiles").update({ ingest_skip_words: ["momo", "tiet kiem", "tat toan", "tien gui"], ingest_review_all: false }).eq("user_id", uid);
 }
 
 test.beforeEach(wipe);
@@ -121,6 +121,32 @@ test("Chờ xác nhận: a MoMo notice waits on Trang chính for a category, a s
   await expect(page.getByRole("link", { name: "Chờ xác nhận", exact: true })).toBeVisible(); // the bell stays, with no count
   await expect(page.getByRole("link", { name: /Gửi vào Túi Thần Tài/ })).toBeVisible();
   expect((await sb.from("transactions").select("amount").eq("user_id", uid)).data).toEqual([{ amount: 40000 }]);
+});
+
+test("Luôn chờ xác nhận: with the box ticked, even an ordinary notice waits", async ({ page, playwright }) => {
+  await login(page);
+  await page.goto("/cai-dat");
+  const section = page.getByRole("region", { name: "Tự ghi từ ngân hàng" });
+  await section.getByRole("button", { name: "Bật và tạo mã" }).click();
+  const auth = (await section.locator("code").nth(1).textContent())!;
+  const box = section.getByRole("checkbox", { name: /Luôn chờ xác nhận/ });
+  await expect(box).not.toBeChecked();
+  await box.check();
+  await expect(box).toBeEnabled(); // disabled while it saves
+  await page.waitForLoadState("networkidle");
+  await page.reload();
+  await expect(page.getByRole("region", { name: "Tự ghi từ ngân hàng" }).getByRole("checkbox", { name: /Luôn chờ xác nhận/ })).toBeChecked();
+
+  const api = await playwright.request.newContext({ baseURL: page.url().replace(/\/cai-dat.*$/, "") });
+  const res = await api.post("/api/ingest/bank", { headers: { authorization: auth }, data: { text: "TK 07xxx|GD: -43.000VND|ND: com trua" } });
+  expect(await res.json()).toMatchObject({ saved: false, reason: "pending", message: "Chờ bạn xác nhận trong app" });
+  await api.dispose();
+
+  await page.goto("/cho-xac-nhan");
+  const item = page.getByRole("listitem").filter({ hasText: "com trua" });
+  await expect(item).not.toContainText("có chữ");
+  await item.getByRole("button", { name: "Ăn uống" }).click();
+  await expect(page.getByText("Không còn khoản nào chờ.")).toBeVisible();
 });
 
 test("a short amount offers thousands, and 000 multiplies", async ({ page }) => {

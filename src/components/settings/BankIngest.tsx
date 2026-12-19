@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { Copy } from "lucide-react";
 import Button from "@/components/ui/Button";
-import { createIngestToken, removeIngestToken, saveIngestSkipWords } from "@/app/(app)/cai-dat/actions";
+import { createIngestToken, removeIngestToken, saveIngestReviewAll, saveIngestSkipWords } from "@/app/(app)/cai-dat/actions";
 import { ErrorLine, NETWORK_ERROR, inputCls, useSettingsAction } from "./shared";
 
 /** One value with a copy button (the token is shown once, so copying matters). */
@@ -32,7 +32,7 @@ function CopyLine({ label, value }: { label: string; value: string }) {
  * Cài đặt → Tự ghi từ ngân hàng: makes the token an iPhone Shortcut sends with each bank SMS or
  * notification to /api/ingest/bank, and says how to set the Shortcut up.
  */
-export default function BankIngest({ since, skipWords }: { since: string | null; skipWords: string[] }) {
+export default function BankIngest({ since, skipWords, reviewAll }: { since: string | null; skipWords: string[]; reviewAll: boolean }) {
   const [token, setToken] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [armed, setArmed] = useState(false);
@@ -104,7 +104,42 @@ export default function BankIngest({ since, skipWords }: { since: string | null;
           </Button>
         )}
       </div>
+      {(since || token) && <ReviewAll initial={reviewAll} />}
       {(since || token) && <SkipWords initial={skipWords} />}
+    </div>
+  );
+}
+
+/** "Luôn chờ xác nhận": saved as soon as it is ticked. */
+function ReviewAll({ initial }: { initial: boolean }) {
+  const [on, setOn] = useState(initial);
+  const save = useSettingsAction();
+  return (
+    <div className="mt-6">
+      <label className="flex min-h-11 cursor-pointer items-start gap-3">
+        <input
+          type="checkbox"
+          checked={on}
+          disabled={save.pending}
+          onChange={(e) => {
+            const next = e.target.checked;
+            setOn(next);
+            save.run(async () => {
+              const res = await saveIngestReviewAll(next);
+              if (!res.ok) setOn(!next);
+              return res;
+            });
+          }}
+          className="mt-1 size-5 shrink-0 accent-[var(--accent)]"
+        />
+        <span>
+          <span className="block text-row text-ink">Luôn chờ xác nhận</span>
+          <span className="block text-caption italic text-muted">
+            Mọi thông báo ngân hàng vào Chờ xác nhận (chuông trên Trang chính) để bạn chọn nhóm, không tự ghi nữa.
+          </span>
+        </span>
+      </label>
+      <ErrorLine error={save.error} />
     </div>
   );
 }

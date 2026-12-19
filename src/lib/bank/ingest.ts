@@ -48,10 +48,10 @@ export async function ingestBankText(db: Db, userId: string, text: string, today
   if (!movement) return { saved: false, reason: "not_transaction" };
 
   // money moved between the user's own accounts (MoMo top-up, savings) is neither spent nor earned
-  const { data: profile, error: profileError } = await db.from("profiles").select("ingest_skip_words").eq("user_id", userId).maybeSingle();
+  const { data: profile, error: profileError } = await db.from("profiles").select("ingest_skip_words, ingest_review_all").eq("user_id", userId).maybeSingle();
   if (profileError) throw new Error(`ingest profile: ${profileError.message}`);
   const word = internalTransferWord(text, profile?.ingest_skip_words ?? []);
-  if (word) return holdForReview(db, userId, movement, bankContent(text) ?? text.slice(0, 300), word, today, now);
+  if (word || profile?.ingest_review_all) return holdForReview(db, userId, movement, bankContent(text) ?? text.slice(0, 300), word ?? "", today, now);
 
   const { data: recent, error: dupError } = await db
     .from("transactions")
