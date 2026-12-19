@@ -45,7 +45,7 @@ export default function RecurringManager({ items, categories }: { items: Setting
                 onClick={() => setEditing(i)}
                 className={`flex min-h-16 min-w-0 flex-1 items-center gap-3.5 py-2 pr-2 text-left hover:bg-accent-wash/50 focus-visible:-outline-offset-2 ${i.active ? "" : "opacity-55"}`}
               >
-                <CategoryIcon systemKey={cat?.systemKey ?? null} name={catName} />
+                <CategoryIcon id={cat?.id} systemKey={cat?.systemKey ?? null} icon={cat?.icon} name={catName} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-row">{i.note || catName}</span>
                   <span className="label block">

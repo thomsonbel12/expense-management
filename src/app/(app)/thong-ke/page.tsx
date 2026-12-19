@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Equal, TrendingDown, TrendingUp } from "lucide-react";
 import CategoryChart from "@/components/CategoryChart";
-import CategoryIcon from "@/components/ui/CategoryIcon";
+import CategoryIcon, { categoryColor } from "@/components/ui/CategoryIcon";
 import EmptyState from "@/components/ui/EmptyState";
 import MonthsChart from "@/components/MonthsChart";
 import ViewSwitch from "@/components/ViewSwitch";
@@ -29,7 +29,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
   const to = `${month}-${String(lastDayOfMonth(month)).padStart(2, "0")}`;
 
   const [cats, note, txns] = await Promise.all([
-    supabase.from("categories").select("id, name, system_key, monthly_budget"),
+    supabase.from("categories").select("id, name, system_key, icon, monthly_budget"),
     supabase.from("month_notes").select("body, created_at").eq("month", month).maybeSingle(),
     // six months can pass the 1000-row cap of one select: read them page by page
     readAll(
@@ -63,7 +63,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
   const catById = new Map((cats.data ?? []).map((c) => [c.id, c]));
   const bars = categoryShares(summary.expenseByCategory).map((s) => {
     const c = catById.get(s.categoryId);
-    return { id: s.categoryId, name: c?.name ?? "Khác", systemKey: c?.system_key ?? null, amount: s.amount, percent: s.percent };
+    return { id: s.categoryId, name: c?.name ?? "Khác", systemKey: c?.system_key ?? null, icon: c?.icon, amount: s.amount, percent: s.percent };
   });
   const average = averagePerDay(summary.expense, month, todayVN());
   const isEmpty = !Object.keys(summary.byDay).length;
@@ -72,6 +72,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
     summary.expenseByCategory,
     (cats.data ?? []).flatMap((c) => (c.monthly_budget ? [{ categoryId: c.id, budget: c.monthly_budget }] : [])),
   );
+  // ok bars in the category's pigment; near or over the budget they turn accent
+  const budgetColor = (id: string) => categoryColor({ id, systemKey: catById.get(id)?.system_key ?? null, icon: catById.get(id)?.icon });
   const outside = unbudgetedSpend(summary.expenseByCategory, budgets.map((b) => b.categoryId));
 
   return (
@@ -121,7 +123,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
               </h2>
               <div className="mt-auto flex items-start gap-3 pt-3">
                 <span>
-                  <CategoryIcon systemKey={top.systemKey} name={top.name} />
+                  <CategoryIcon id={top.id} systemKey={top.systemKey} icon={top.icon} name={top.name} />
                 </span>
                 <div className="min-w-0">
                   <p className="truncate text-row text-ink">{top.name}</p>
@@ -163,7 +165,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
                   </span>
                 </div>
                 <div aria-hidden className="mt-2 h-1.5 overflow-hidden rounded-full bg-rule">
-                  <div className={`h-full ${b.status === "ok" ? "bg-ink" : "bg-accent"}`} style={{ width: `${Math.min(b.percent, 100)}%` }} />
+                  <div
+                    className={`h-full ${b.status === "ok" ? "" : "bg-accent"}`}
+                    style={{ width: `${Math.min(b.percent, 100)}%`, ...(b.status === "ok" ? { backgroundColor: budgetColor(b.categoryId) } : {}) }}
+                  />
                 </div>
                 {b.status === "over" && <p className="mt-1 text-caption italic text-accent-text">Vượt {formatVndShort(b.spent - b.budget)}</p>}
               </li>

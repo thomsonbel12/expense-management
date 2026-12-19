@@ -1,91 +1,46 @@
 import {
-  BookOpen,
-  Fuel,
-  Gamepad2,
-  Gift,
-  HandCoins,
-  House,
-  Lightbulb,
-  Package,
-  Percent,
-  PiggyBank,
-  Pill,
-  Plus,
-  ShoppingCart,
-  Users,
-  Utensils,
-  Wallet,
+  Baby, Beer, Bike, BookOpen, Briefcase, Bus, Camera, Car, Cigarette, Coffee, CupSoda, Droplet, Dumbbell, Film,
+  Flower2, Fuel, Gamepad2, Gem, Gift, Glasses, GraduationCap, HandCoins, Heart, House, IceCreamCone, Landmark,
+  Laptop, Lightbulb, Music, Package, Palette, ParkingMeter, PawPrint, Percent, PiggyBank, Pill, Pizza, Plane, Plus,
+  Receipt, Sandwich, Scissors, Shield, Shirt, ShoppingBag, ShoppingCart, Smartphone, Sparkles, Stethoscope, Ticket,
+  TrainFront, TreePine, Tv, Umbrella, Users, Utensils, Wallet, Wifi, Wine, Wrench,
   type LucideIcon,
 } from "lucide-react";
+import { categoryLook, type Glyph } from "@/lib/category-look";
 
-// system_key of the default categories → lucide icon (DESIGN.md "Icons")
-const ICONS: Record<string, LucideIcon> = {
-  an_uong: Utensils,
-  di_lai: Fuel,
-  mua_sam: ShoppingCart,
-  nha_o: House,
-  dien_nuoc: Lightbulb,
-  gia_dinh: Users,
-  giai_tri: Gamepad2,
-  suc_khoe: Pill,
-  hoc_tap: BookOpen,
-  lai_di_vay: Percent,
-  khac_chi: Package,
-  luong: Wallet,
-  lai_tiet_kiem: PiggyBank,
-  lai_cho_muon: HandCoins,
-  thuong: Gift,
-  khac_thu: Plus,
+export const GLYPH_ICONS: Record<Glyph, LucideIcon> = {
+  Utensils, Coffee, CupSoda, Pizza, Sandwich, IceCreamCone, Beer, Wine,
+  Fuel, Car, Bike, Bus, TrainFront, Plane, ParkingMeter,
+  ShoppingCart, ShoppingBag, Shirt, Gem, Glasses, Scissors, Sparkles,
+  House, Lightbulb, Droplet, Wifi, Smartphone, Tv, Wrench, Receipt,
+  Users, Baby, Heart, PawPrint, Flower2, TreePine, Umbrella,
+  Gamepad2, Film, Music, Ticket, Camera, Palette,
+  Pill, Stethoscope, Dumbbell, Cigarette,
+  BookOpen, GraduationCap, Briefcase, Laptop,
+  Gift, Percent, Package, Wallet, PiggyBank, HandCoins, Landmark, Shield, Plus,
 };
 
-// system_key → the pigment its mark is drawn in (DESIGN.md "Category colours"); tokens cat-<name> and cat-<name>-wash
-const PIGMENT: Record<string, string> = {
-  an_uong: "red",
-  di_lai: "blue",
-  mua_sam: "plum",
-  nha_o: "brown",
-  dien_nuoc: "amber",
-  gia_dinh: "rose",
-  giai_tri: "indigo",
-  suc_khoe: "teal",
-  hoc_tap: "blue",
-  lai_di_vay: "red",
-  khac_chi: "brown",
-  luong: "green",
-  lai_tiet_kiem: "green",
-  lai_cho_muon: "teal",
-  thuong: "amber",
-  khac_thu: "green",
-};
+export type CategoryLookInput = { id?: string; systemKey: string | null; icon?: string | null };
 
-export function categoryPigment(systemKey: string | null): string | null {
-  return (systemKey && PIGMENT[systemKey]) || null;
+/** CSS colour of a category's pigment, for its bars (Thống kê, ngân sách). */
+export function categoryColor(c: CategoryLookInput): string {
+  return `var(--cat-${categoryLook(c).pigment})`;
 }
 
 /**
  * Category mark in the ledger's left gutter: an 18px glyph in its category's pigment on a small tile of the
- * same pigment's wash. Custom categories (no system key) get their first letter in serif italic, in muted
- * ink on a rule-coloured tile.
+ * same pigment's wash. A category with no glyph (custom, none picked) shows its first letter in serif italic.
  */
-export default function CategoryIcon({ systemKey, name }: { systemKey: string | null; name: string }) {
-  const Icon = systemKey ? ICONS[systemKey] : undefined;
-  const pigment = categoryPigment(systemKey);
-  const tile = "flex size-8 shrink-0 items-center justify-center rounded-md";
-  if (Icon) {
-    return (
-      <span
-        aria-hidden
-        className={tile}
-        style={pigment ? { color: `var(--cat-${pigment})`, backgroundColor: `var(--cat-${pigment}-wash)` } : undefined}
-      >
-        <Icon size={18} strokeWidth={1.5} />
-      </span>
-    );
-  }
-  const letter = name.trim().charAt(0).toLocaleUpperCase("vi") || "?";
+export default function CategoryIcon({ id, systemKey, name, icon }: CategoryLookInput & { name: string }) {
+  const { glyph, pigment } = categoryLook({ id, systemKey, icon });
+  const Icon = glyph ? GLYPH_ICONS[glyph] : undefined;
   return (
-    <span aria-hidden className={`${tile} bg-rule/60 text-row italic leading-none text-muted`}>
-      {letter}
+    <span
+      aria-hidden
+      className="flex size-8 shrink-0 items-center justify-center rounded-md text-row italic leading-none"
+      style={{ color: `var(--cat-${pigment})`, backgroundColor: `var(--cat-${pigment}-wash)` }}
+    >
+      {Icon ? <Icon size={18} strokeWidth={1.5} /> : name.trim().charAt(0).toLocaleUpperCase("vi") || "?"}
     </span>
   );
 }

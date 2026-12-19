@@ -1,3 +1,4 @@
+import { categoryColor } from "@/components/ui/CategoryIcon";
 import { ChevronDown } from "lucide-react";
 import type { CategoryOption } from "@/components/ConfirmCard";
 import EntryBar from "@/components/EntryBar";
@@ -66,7 +67,7 @@ export default async function Page() {
   const monthEnd = `${month}-${String(lastDayOfMonth(month)).padStart(2, "0")}`;
 
   const [cats, profile, monthTxns, recent, recurring, wallets] = await Promise.all([
-    supabase.from("categories").select("id, name, kind, system_key, monthly_budget").order("created_at"),
+    supabase.from("categories").select("id, name, kind, system_key, icon, monthly_budget").order("created_at"),
     supabase.from("profiles").select("monthly_budget").eq("user_id", user.id).maybeSingle(),
     // two months can pass the 1000-row cap of one select: read them page by page
     readAll(
@@ -102,6 +103,7 @@ export default async function Page() {
     name: c.name,
     kind: c.kind as TxnKind,
     systemKey: c.system_key,
+    icon: c.icon,
   }));
 
   const twoMonths: Txn[] = monthTxns.map((t) => ({
@@ -114,6 +116,7 @@ export default async function Page() {
   // monthSummary keeps only the given month's rows
   const summary = monthSummary(twoMonths, month);
   const nameOf = new Map((cats.data ?? []).map((c) => [c.id, c.name]));
+  const catOf = new Map((cats.data ?? []).map((c) => [c.id, c]));
   // every category with a budget, fullest first
   const budgets = categoryBudgets(
     summary.expenseByCategory,
@@ -243,6 +246,7 @@ export default async function Page() {
             percent: b.percent,
             tone: b.status === "ok" ? "ink" : "accent",
             note: b.status === "over" ? `Vượt ${shortDong(b.spent - b.budget)}` : null,
+            color: categoryColor({ id: b.categoryId, systemKey: catOf.get(b.categoryId)?.system_key ?? null, icon: catOf.get(b.categoryId)?.icon }),
           }))}
         />
       )}
@@ -271,7 +275,7 @@ function cardOf(link: CardLink | undefined): TxnCard | null {
   return link ? { id: link.cardId, name: link.cardName, paid: link.paid } : null;
 }
 
-type MeterRow = { id: string; name: string; figure: string; percent: number; tone: "ink" | "accent" | "gain"; note: string | null };
+type MeterRow = { id: string; name: string; figure: string; percent: number; tone: "ink" | "accent" | "gain"; note: string | null; /** bar colour while the tone is ink */ color?: string };
 
 const METER_BAR = { ink: "bg-ink", accent: "bg-accent", gain: "bg-gain" };
 
@@ -283,7 +287,10 @@ function MeterLine({ r }: { r: MeterRow }) {
         <span className={`num shrink-0 text-label ${r.tone === "accent" ? "text-accent-text" : "text-muted"}`}>{r.figure}</span>
       </span>
       <span aria-hidden className="mt-1 block h-1 overflow-hidden rounded-full bg-rule">
-        <span className={`block h-full ${METER_BAR[r.tone]}`} style={{ width: `${Math.min(r.percent, 100)}%` }} />
+        <span
+          className={`block h-full ${r.color && r.tone === "ink" ? "" : METER_BAR[r.tone]}`}
+          style={{ width: `${Math.min(r.percent, 100)}%`, ...(r.color && r.tone === "ink" ? { backgroundColor: r.color } : {}) }}
+        />
       </span>
       {r.note && <span className={`mt-0.5 block text-caption italic ${r.tone === "accent" ? "text-accent-text" : "text-muted"}`}>{r.note}</span>}
     </>

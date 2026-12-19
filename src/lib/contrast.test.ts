@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { contrastRatio } from "./contrast";
 import { TOKENS } from "./theme-tokens";
+import { PIGMENTS } from "./category-look";
 import type { Theme } from "./theme";
 
 describe("contrastRatio", () => {
@@ -51,7 +52,6 @@ const BAND_PAIRS: Pair[] = BAND_SURFACES.flatMap((bg): Pair[] => [
 ]);
 
 // Category marks: the glyph on its own wash tile, and the pigment as a bar on the page (non-text UI).
-const PIGMENTS = ["red", "blue", "plum", "brown", "amber", "rose", "indigo", "teal", "green"];
 const CAT_PAIRS: Pair[] = PIGMENTS.flatMap((p): Pair[] => [
   [`cat-${p}`, `cat-${p}-wash`, 3, "category glyph on its tile"],
   [`cat-${p}`, "paper", 3, "category bar in Thống kê"],

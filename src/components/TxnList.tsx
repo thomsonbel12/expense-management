@@ -120,7 +120,7 @@ export default function TxnList({
               const body = (
                 <>
                   <span className="-mt-0.5">
-                    <CategoryIcon systemKey={cat?.systemKey ?? null} name={catName} />
+                    <CategoryIcon id={cat?.id} systemKey={cat?.systemKey ?? null} icon={cat?.icon} name={catName} />
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-row text-ink">{r.note || catName}</span>

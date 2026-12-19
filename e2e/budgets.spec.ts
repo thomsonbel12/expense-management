@@ -29,7 +29,7 @@ test("a category budget shows on Thống kê and warns on Trang chính; the AI m
   await login(page);
 
   await page.goto("/cai-dat");
-  await page.getByRole("button", { name: "Đổi tên Ăn uống" }).click();
+  await page.getByRole("button", { name: "Sửa Ăn uống" }).click();
   let sheet = page.getByRole("dialog");
   await sheet.getByLabel("Ngân sách/tháng").fill("30000");
   await sheet.getByRole("button", { name: "Lưu", exact: true }).click();
@@ -113,4 +113,25 @@ test("three or more budgets fold to one total line on Trang chính and open on t
   // the month's budget is now the sum of the three
   await page.goto("/cai-dat");
   await expect(page.locator("#ngan-sach")).toContainText("330.000đ mỗi tháng");
+});
+
+test("a new category keeps the icon and colour picked for it", async ({ page }) => {
+  await login(page);
+  await page.goto("/cai-dat");
+  await page.getByRole("button", { name: "Thêm danh mục chi" }).click();
+  let sheet = page.getByRole("dialog");
+  await sheet.getByLabel("Tên danh mục").fill("Thú cưng");
+  await sheet.getByRole("button", { name: "PawPrint" }).click();
+  await sheet.getByRole("button", { name: "Xanh ngọc" }).click();
+  await sheet.getByRole("button", { name: "Thêm", exact: true }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  await page.reload();
+  await page.getByRole("button", { name: "Sửa Thú cưng" }).click();
+  sheet = page.getByRole("dialog");
+  await expect(sheet.getByRole("button", { name: "PawPrint" })).toHaveAttribute("aria-pressed", "true");
+  await expect(sheet.getByRole("button", { name: "Xanh ngọc" })).toHaveAttribute("aria-pressed", "true");
+  await sheet.getByRole("button", { name: "Bấm lần nữa để xoá danh mục này" }).or(sheet.getByRole("button", { name: "Xoá danh mục" })).click();
+  await sheet.getByRole("button", { name: "Bấm lần nữa để xoá danh mục này" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 });

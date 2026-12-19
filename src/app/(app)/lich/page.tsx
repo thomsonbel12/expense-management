@@ -34,7 +34,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
   const monthEnd = `${month}-${String(lastDayOfMonth(month)).padStart(2, "0")}`;
 
   const [cats, txns, recurring, debts, cards] = await Promise.all([
-    supabase.from("categories").select("id, name, kind, system_key").order("created_at"),
+    supabase.from("categories").select("id, name, kind, system_key, icon").order("created_at"),
     supabase
       .from("transactions")
       .select("id, kind, category_id, amount, occurred_on, note, source, receipt_path")
@@ -64,6 +64,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
     name: c.name,
     kind: c.kind as TxnKind,
     systemKey: c.system_key,
+    icon: c.icon,
   }));
   const rows: TxnRow[] = (txns.data ?? []).map((t) => ({
     id: t.id,

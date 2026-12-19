@@ -17,7 +17,7 @@ import { formatVnd, parseVndAmount } from "@/lib/money";
 import { surplusAfter, type MonthTotals } from "@/lib/surplus";
 import { NETWORK_ERROR, SAVE_UNSURE } from "@/lib/network";
 
-export type CategoryOption = { id: string; name: string; kind: TxnKind; systemKey: string | null };
+export type CategoryOption = { id: string; name: string; kind: TxnKind; systemKey: string | null; icon?: string };
 
 /** A card or pay-later wallet an expense can be paid with ("Trả bằng"). */
 export type CardOption = { id: string; name: string };
@@ -423,7 +423,7 @@ export default function ConfirmCard({
             {label("category", "Danh mục", `${id}-cat`)}
             <div {...check("category")} className={`flex items-center gap-3 field`}>
               {selectedCat ? (
-                <CategoryIcon systemKey={selectedCat.systemKey} name={selectedCat.name} />
+                <CategoryIcon id={selectedCat.id} systemKey={selectedCat.systemKey} icon={selectedCat.icon} name={selectedCat.name} />
               ) : (
                 <span aria-hidden className="size-8 shrink-0" />
               )}

@@ -44,6 +44,12 @@
   --cat-teal-wash: #d8eeec;
   --cat-green: #17663f;
   --cat-green-wash: #d9ede0;
+  --cat-orange: #a5500c;
+  --cat-orange-wash: #f6e2cd;
+  --cat-olive: #5d6a14;
+  --cat-olive-wash: #e7ead2;
+  --cat-slate: #4c5766;
+  --cat-slate-wash: #e1e5ea;
   --grain-opacity: 0.045;
   --sky-fade: #f3ecdc; /* the page paper outside .band, where the lake fades to */
   --sheet-shadow: 0 -24px 60px rgba(18, 18, 17, 0.18);
@@ -97,6 +103,12 @@
   --cat-teal-wash: #0f2b2a;
   --cat-green: #6fcf97;
   --cat-green-wash: #11291b;
+  --cat-orange: #f5a05a;
+  --cat-orange-wash: #33200e;
+  --cat-olive: #b9c860;
+  --cat-olive-wash: #22270e;
+  --cat-slate: #a9b4c3;
+  --cat-slate-wash: #1c2128;
   --grain-opacity: 0.06;
   --sheet-shadow: 0 -30px 80px rgba(0, 0, 0, 0.6);
   --scrim: rgb(0 0 0 / 0.6);

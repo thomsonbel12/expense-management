@@ -24,7 +24,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const [cards, debts, cats] = await Promise.all([
     loadCards(supabase),
     loadDebts(supabase),
-    supabase.from("categories").select("id, name, kind, system_key").order("created_at"),
+    supabase.from("categories").select("id, name, kind, system_key, icon").order("created_at"),
   ]);
   if (cats.error) throw new Error(`card page: ${cats.error.message}`);
   const card = cards.find((c) => c.id === id);
@@ -41,7 +41,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
     .filter((g) => g.kind === "payment")
     .reverse()
     .map((g) => ({ id: g.ids[0], kind: g.kind, date: g.date, amount: g.amount, interest: g.interest, principal: g.principal, note: g.note, cash: g.cash }));
-  const categories: CategoryOption[] = (cats.data ?? []).map((c) => ({ id: c.id, name: c.name, kind: c.kind as TxnKind, systemKey: c.system_key }));
+  const categories: CategoryOption[] = (cats.data ?? []).map((c) => ({ id: c.id, name: c.name, kind: c.kind as TxnKind, systemKey: c.system_key, icon: c.icon }));
   const feeCategory = categories.find((c) => c.systemKey === "lai_di_vay");
 
   return (
