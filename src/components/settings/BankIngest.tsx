@@ -3,8 +3,8 @@
 import { useState, useTransition } from "react";
 import { Copy } from "lucide-react";
 import Button from "@/components/ui/Button";
-import { createIngestToken, removeIngestToken } from "@/app/(app)/cai-dat/actions";
-import { ErrorLine, NETWORK_ERROR } from "./shared";
+import { createIngestToken, removeIngestToken, saveIngestSkipWords } from "@/app/(app)/cai-dat/actions";
+import { ErrorLine, NETWORK_ERROR, inputCls, useSettingsAction } from "./shared";
 
 /** One value with a copy button (the token is shown once, so copying matters). */
 function CopyLine({ label, value }: { label: string; value: string }) {
@@ -32,7 +32,7 @@ function CopyLine({ label, value }: { label: string; value: string }) {
  * Cài đặt → Tự ghi từ ngân hàng: makes the token an iPhone Shortcut sends with each bank SMS or
  * notification to /api/ingest/bank, and says how to set the Shortcut up.
  */
-export default function BankIngest({ since }: { since: string | null }) {
+export default function BankIngest({ since, skipWords }: { since: string | null; skipWords: string[] }) {
   const [token, setToken] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [armed, setArmed] = useState(false);
@@ -104,6 +104,46 @@ export default function BankIngest({ since }: { since: string | null }) {
           </Button>
         )}
       </div>
+      {(since || token) && <SkipWords initial={skipWords} />}
     </div>
+  );
+}
+
+/** "Chuyển nội bộ": a notice with one of these words is money between your own accounts, not recorded. */
+function SkipWords({ initial }: { initial: string[] }) {
+  const [value, setValue] = useState(initial.join(", "));
+  const [saved, setSaved] = useState(false);
+  const save = useSettingsAction(() => setSaved(true));
+  return (
+    <form
+      noValidate
+      className="mt-6"
+      onSubmit={(e) => {
+        e.preventDefault();
+        save.run(() => saveIngestSkipWords(value));
+      }}
+    >
+      <label htmlFor="skip-words" className="label block">
+        Chuyển nội bộ: bỏ qua khi nội dung có
+      </label>
+      <textarea
+        id="skip-words"
+        rows={2}
+        value={value}
+        onChange={(e) => {
+          setValue(e.target.value);
+          setSaved(false);
+          save.setError(null);
+        }}
+        className={`${inputCls} resize-none py-2`}
+      />
+      <p className="mt-1.5 text-caption italic text-muted">
+        Cách nhau bằng dấu phẩy. Nạp MoMo, rút tiết kiệm, chuyển sang tài khoản khác của bạn (thêm tên bạn, ví dụ NGUYEN VAN A) không phải thu hay chi. Không phân biệt hoa thường, có dấu hay không.
+      </p>
+      <ErrorLine error={save.error} />
+      <Button type="submit" variant="secondary" disabled={save.pending} className="mt-3">
+        {save.pending ? "Đang lưu…" : saved ? "Đã lưu" : "Lưu"}
+      </Button>
+    </form>
   );
 }

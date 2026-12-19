@@ -51,3 +51,20 @@ export function bankContent(text: string): string | null {
   const m = /(?:\bND|Nội dung(?: giao dịch| chuyển khoản)?|Noi dung(?: giao dich| chuyen khoan)?|Description|Mô tả|Mo ta)\s*[:：]\s*(.+?)(?:\s*[|\n]|$)/iu.exec(text);
   return m ? m[1].trim().slice(0, 120) || null : null;
 }
+
+/** Lower case, no Vietnamese marks, đ → d: "Tiết Kiệm" and "TIET KIEM" read the same. */
+export function plainVi(s: string): string {
+  return s.normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/giu, "d").toLowerCase().replace(/\s+/g, " ");
+}
+
+/** The first of the user's words found in the notice (a transfer between their own accounts), or null. */
+export function internalTransferWord(text: string, words: string[]): string | null {
+  const plain = plainVi(text);
+  return words.find((w) => plainVi(w).trim() !== "" && plain.includes(plainVi(w).trim())) ?? null;
+}
+
+/** "momo, Tiết kiệm\nNGUYEN VAN A" → ["momo", "tiết kiệm", "nguyen van a"]: trimmed, lower case, unique, at most 30. */
+export function parseSkipWords(input: string): string[] {
+  const words = input.split(/[,\n;]/).map((w) => w.trim().toLowerCase().replace(/\s+/g, " ")).filter((w) => w.length >= 2 && w.length <= 40);
+  return [...new Set(words)].slice(0, 30);
+}

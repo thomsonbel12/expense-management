@@ -40,7 +40,9 @@ export async function POST(request: NextRequest) {
   try {
     const r = await ingestBankText(admin, owner.user_id, text, todayVN());
     if (!r.saved) {
-      return NextResponse.json({ ok: true, saved: false, reason: r.reason, message: r.reason === "duplicate" ? "Đã có khoản này, bỏ qua" : "Không phải giao dịch, bỏ qua" });
+      const message =
+        r.reason === "duplicate" ? "Đã có khoản này, bỏ qua" : r.reason === "internal" ? `Chuyển nội bộ (“${r.word}”), bỏ qua` : "Không phải giao dịch, bỏ qua";
+      return NextResponse.json({ ok: true, saved: false, reason: r.reason, message });
     }
     revalidatePath("/", "layout");
     return NextResponse.json({ ok: true, saved: true, message: `Đã ghi ${r.kind === "expense" ? "−" : "+"}${formatVnd(r.amount)} · ${r.category}` });

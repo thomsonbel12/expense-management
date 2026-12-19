@@ -5,6 +5,7 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth/session";
 import { assertAllowed, DemoForbiddenError } from "@/lib/auth/demo";
 import { hashToken, newToken } from "@/lib/bank/ingest";
+import { parseSkipWords } from "@/lib/bank/notification";
 import { MAX_RESTORE_BYTES, RestoreError, restoreBundle, validateBundle } from "@/lib/export";
 import { RESTORE_TOO_BIG } from "@/lib/restore-limit";
 import { parseVndAmount } from "@/lib/money";
@@ -274,5 +275,23 @@ export async function removeIngestToken(): Promise<SettingsResult> {
     return { ok: true };
   } catch (e) {
     return fail("removeIngestToken", e as Error);
+  }
+}
+
+/** "Chuyển nội bộ": words that make the Shortcut's notice a transfer between own accounts (skipped). */
+export async function saveIngestSkipWords(input: string): Promise<SettingsResult> {
+  const user = await requireUser();
+  if (typeof input !== "string" || input.length > 2000) return { ok: false, error: BAD_INPUT };
+  try {
+    const supabase = await createServerSupabase();
+    const { data, error } = await supabase
+      .from("profiles")
+      .update({ ingest_skip_words: parseSkipWords(input) })
+      .eq("user_id", user.id)
+      .select("user_id");
+    if (error || data.length === 0) return fail("saveIngestSkipWords", error);
+    return done();
+  } catch (e) {
+    return fail("saveIngestSkipWords", e as Error);
   }
 }

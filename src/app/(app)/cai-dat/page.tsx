@@ -18,7 +18,7 @@ export default async function Page() {
   const user = await requireUser();
   const supabase = await createServerSupabase();
   const [profile, cats, recurring, ingest] = await Promise.all([
-    supabase.from("profiles").select("monthly_budget").eq("user_id", user.id).maybeSingle(),
+    supabase.from("profiles").select("monthly_budget, ingest_skip_words").eq("user_id", user.id).maybeSingle(),
     supabase.from("categories").select("id, name, kind, system_key, icon, monthly_budget").order("created_at").order("name"),
     supabase
       .from("recurring_items")
@@ -99,7 +99,7 @@ export default async function Page() {
 
       {!user.isDemo && (
         <Section id="ngan-hang" title="Tự ghi từ ngân hàng" intro="Phím tắt trên iPhone gửi tin biến động số dư về đây, app tự ghi khoản thu hoặc chi.">
-          <BankIngest since={ingest.data?.created_at ?? null} />
+          <BankIngest since={ingest.data?.created_at ?? null} skipWords={profile.data?.ingest_skip_words ?? []} />
         </Section>
       )}
 

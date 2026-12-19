@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bankContent, readBankNotification } from "./notification";
+import { bankContent, internalTransferWord, parseSkipWords, readBankNotification } from "./notification";
 
 describe("readBankNotification", () => {
   it.each([
@@ -32,5 +32,19 @@ describe("bankContent", () => {
     expect(bankContent("So tien: +12,500,000 VND\nND: LUONG THANG 12\nSo du: 1")).toBe("LUONG THANG 12");
     expect(bankContent("Bạn vừa thanh toán 45.000đ")).toBeNull();
     expect(bankContent("Số tiền: 50,000 VND\nNội dung giao dịch: tien dien T12\nSố dư: 1")).toBe("tien dien T12");
+  });
+});
+
+describe("internal transfers", () => {
+  const words = ["momo", "tiết kiệm", "NGUYEN VAN A"];
+  it("matches without case or marks", () => {
+    expect(internalTransferWord("GD: -500,000VND|ND: NAP TIEN VI MoMo 0909", words)).toBe("momo");
+    expect(internalTransferWord("So tien: +5,000,000 VND\nND: tat toan TK TIET KIEM", words)).toBe("tiết kiệm");
+    expect(internalTransferWord("GD: -1,000,000VND|ND: Nguyễn Văn A chuyen tien", words)).toBe("NGUYEN VAN A");
+    expect(internalTransferWord("GD: -43,000VND|ND: com trua", words)).toBeNull();
+    expect(internalTransferWord("GD: -43,000VND", ["", " "])).toBeNull();
+  });
+  it("reads the settings box", () => {
+    expect(parseSkipWords("momo, Tiết  kiệm\nmomo;NGUYEN VAN A, x")).toEqual(["momo", "tiết kiệm", "nguyen van a"]);
   });
 });

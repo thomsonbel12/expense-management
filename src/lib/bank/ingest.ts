@@ -3,7 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/db/types";
 import { getEntryParser } from "@/lib/ai/parse";
-import { bankContent, readBankNotification } from "./notification";
+import { bankContent, internalTransferWord, readBankNotification } from "./notification";
 
 type Db = SupabaseClient<Database>;
 
@@ -12,7 +12,8 @@ export const newToken = () => randomBytes(24).toString("base64url");
 
 export type IngestResult =
   | { saved: true; kind: "expense" | "income"; amount: number; category: string }
-  | { saved: false; reason: "not_transaction" | "duplicate" };
+  | { saved: false; reason: "not_transaction" | "duplicate" }
+  | { saved: false; reason: "internal"; word: string };
 
 // the same notice fired twice by the Shortcut
 const REPEAT_MS = 2 * 60_000;
@@ -27,6 +28,12 @@ const TYPED_MS = 6 * 3_600_000;
 export async function ingestBankText(db: Db, userId: string, text: string, today: string, now = Date.now()): Promise<IngestResult> {
   const movement = readBankNotification(text);
   if (!movement) return { saved: false, reason: "not_transaction" };
+
+  // money moved between the user's own accounts (MoMo top-up, savings) is neither spent nor earned
+  const { data: profile, error: profileError } = await db.from("profiles").select("ingest_skip_words").eq("user_id", userId).maybeSingle();
+  if (profileError) throw new Error(`ingest profile: ${profileError.message}`);
+  const word = internalTransferWord(text, profile?.ingest_skip_words ?? []);
+  if (word) return { saved: false, reason: "internal", word };
 
   const { data: recent, error: dupError } = await db
     .from("transactions")

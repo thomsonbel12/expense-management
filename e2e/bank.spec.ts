@@ -9,6 +9,7 @@ async function wipe() {
   const { data } = await sb.auth.admin.listUsers({ perPage: 1000 });
   const uid = data!.users.find((u) => u.email === process.env.E2E_EMAIL)!.id;
   for (const t of ["transactions", "ingest_tokens", "ai_usage"] as const) await sb.from(t).delete().eq("user_id", uid);
+  await sb.from("profiles").update({ ingest_skip_words: ["momo", "tiet kiem", "tat toan", "tien gui"] }).eq("user_id", uid);
 }
 
 test.beforeEach(wipe);
@@ -42,6 +43,16 @@ test("a bank notification sent by the Shortcut is recorded once; ads and wrong t
 
   res = await send(notice);
   expect(await res.json()).toMatchObject({ saved: false, reason: "duplicate" });
+
+  res = await send("GD: -500,000VND 19/12/26|ND: NAP TIEN VI MoMo 0909xxx");
+  expect(await res.json()).toMatchObject({ saved: false, reason: "internal", message: expect.stringContaining("momo") });
+
+  // the user's own name, added in Cài đặt, marks a transfer to their other account
+  await section.getByLabel("Chuyển nội bộ: bỏ qua khi nội dung có").fill("momo, tiết kiệm, NGUYEN VAN A");
+  await section.getByRole("button", { name: "Lưu", exact: true }).click();
+  await expect(section.getByRole("button", { name: "Đã lưu" })).toBeVisible();
+  res = await send("GD: -2,000,000VND|ND: Nguyễn Văn A chuyen sang TCB");
+  expect(await res.json()).toMatchObject({ saved: false, reason: "internal" });
 
   res = await send("Ma OTP cua Quy khach la 123456 cho giao dich 50,000 VND.");
   expect(await res.json()).toMatchObject({ saved: false, reason: "not_transaction" });
