@@ -67,8 +67,8 @@ export default function MonthGrid({
                       </span>
                     )}
                   </span>
-                  {c.expense > 0 && <span className="num text-[0.625rem] leading-4 tracking-[-0.03em] min-[380px]:text-[0.65625rem] min-[380px]:tracking-normal text-ink">−{formatVndShort(c.expense)}</span>}
-                  {c.income > 0 && <span className="num text-[0.625rem] leading-4 tracking-[-0.03em] min-[380px]:text-[0.65625rem] min-[380px]:tracking-normal text-muted">+{formatVndShort(c.income)}</span>}
+                  {c.expense > 0 && <span className="num text-[0.625rem] leading-4 tracking-[-0.03em] min-[380px]:text-[0.65625rem] min-[380px]:tracking-normal text-accent-text">−{formatVndShort(c.expense)}</span>}
+                  {c.income > 0 && <span className="num text-[0.625rem] leading-4 tracking-[-0.03em] min-[380px]:text-[0.65625rem] min-[380px]:tracking-normal text-gain">+{formatVndShort(c.income)}</span>}
                   {level > 0 && <span aria-hidden className={`mt-auto h-0.5 bg-ink ${HEAT[level]}`} />}
                 </Link>
               </div>

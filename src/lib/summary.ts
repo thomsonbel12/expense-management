@@ -13,17 +13,19 @@ export type MonthSummary = {
   expense: number;
   net: number;
   expenseByCategory: Record<string, number>;
+  incomeByCategory: Record<string, number>;
   byDay: Record<string, { income: number; expense: number }>;
 };
 
 export function monthSummary(txns: Txn[], month: string): MonthSummary {
-  const s: MonthSummary = { income: 0, expense: 0, net: 0, expenseByCategory: {}, byDay: {} };
+  const s: MonthSummary = { income: 0, expense: 0, net: 0, expenseByCategory: {}, incomeByCategory: {}, byDay: {} };
   for (const t of txns) {
     if (monthOf(t.occurredOn) !== month) continue;
     const day = (s.byDay[t.occurredOn] ??= { income: 0, expense: 0 });
     if (t.kind === "income") {
       s.income += t.amount;
       day.income += t.amount;
+      s.incomeByCategory[t.categoryId] = (s.incomeByCategory[t.categoryId] ?? 0) + t.amount;
     } else {
       s.expense += t.amount;
       day.expense += t.amount;

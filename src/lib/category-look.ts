@@ -34,10 +34,10 @@ const SYSTEM: Record<string, [Glyph, Pigment]> = {
   lai_di_vay: ["Percent", "orange"],
   khac_chi: ["Package", "slate"],
   luong: ["Wallet", "green"],
-  lai_tiet_kiem: ["PiggyBank", "green"],
+  lai_tiet_kiem: ["PiggyBank", "blue"],
   lai_cho_muon: ["HandCoins", "teal"],
   thuong: ["Gift", "amber"],
-  khac_thu: ["Plus", "green"],
+  khac_thu: ["Plus", "slate"],
 };
 
 const isGlyph = (s: string): s is Glyph => (GLYPHS as readonly string[]).includes(s);

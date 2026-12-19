@@ -17,13 +17,14 @@ describe("monthSummary", () => {
     expect(s.expense).toBe(155_000);
     expect(s.net).toBe(345_000);
     expect(s.expenseByCategory).toEqual({ food: 55_000, rent: 100_000 });
+    expect(Object.values(s.incomeByCategory)).toEqual([500_000]);
     expect(s.byDay).toEqual({
       "2026-12-01": { income: 0, expense: 55_000 },
       "2026-12-15": { income: 500_000, expense: 100_000 },
     });
   });
   it("is zero for an empty month", () => {
-    expect(monthSummary(txns, "2026-10")).toEqual({ income: 0, expense: 0, net: 0, expenseByCategory: {}, byDay: {} });
+    expect(monthSummary(txns, "2026-10")).toEqual({ income: 0, expense: 0, net: 0, expenseByCategory: {}, incomeByCategory: {}, byDay: {} });
   });
 });
 

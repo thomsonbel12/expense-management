@@ -14,7 +14,7 @@ export type CategoryBar = {
  * Expense by category, sorted by amount: ruled rows with a 2px bar under each name in the category's
  * pigment, and the share in mono at the end of the bar.
  */
-export default function CategoryChart({ rows }: { rows: CategoryBar[] }) {
+export default function CategoryChart({ rows, kind = "expense" }: { rows: CategoryBar[]; kind?: "expense" | "income" }) {
   const max = rows[0]?.amount ?? 1;
   return (
     <ul className="mt-2">
@@ -26,7 +26,7 @@ export default function CategoryChart({ rows }: { rows: CategoryBar[] }) {
           <div className="min-w-0 flex-1">
             <div className="flex items-baseline justify-between gap-3">
               <span className="truncate text-row">{r.name}</span>
-              <Money amount={r.amount} kind="expense" />
+              <Money amount={r.amount} kind={kind} />
             </div>
             <div className="mt-2 flex items-center gap-3">
               <div className="h-0.5 flex-1 bg-rule">

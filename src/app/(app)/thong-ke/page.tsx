@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Equal, TrendingDown, TrendingUp } from "lucide-react";
-import CategoryChart from "@/components/CategoryChart";
+import CategoryBreakdown from "@/components/CategoryBreakdown";
 import CategoryIcon, { categoryColor } from "@/components/ui/CategoryIcon";
 import EmptyState from "@/components/ui/EmptyState";
 import MonthsChart from "@/components/MonthsChart";
@@ -61,10 +61,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
   const insight = expenseInsight(summary.expense, prevExpense);
   const delta = spendDelta(summary.expense, prevExpense);
   const catById = new Map((cats.data ?? []).map((c) => [c.id, c]));
-  const bars = categoryShares(summary.expenseByCategory).map((s) => {
-    const c = catById.get(s.categoryId);
-    return { id: s.categoryId, name: c?.name ?? "Khác", systemKey: c?.system_key ?? null, icon: c?.icon, amount: s.amount, percent: s.percent };
-  });
+  const toBars = (byCategory: Record<string, number>) =>
+    categoryShares(byCategory).map((s) => {
+      const c = catById.get(s.categoryId);
+      return { id: s.categoryId, name: c?.name ?? "Khác", systemKey: c?.system_key ?? null, icon: c?.icon, amount: s.amount, percent: s.percent };
+    });
+  const bars = toBars(summary.expenseByCategory);
+  const incomeBars = toBars(summary.incomeByCategory);
   const average = averagePerDay(summary.expense, month, todayVN());
   const isEmpty = !Object.keys(summary.byDay).length;
   const top = bars[0];
@@ -140,12 +143,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
       {isEmpty ? (
         <EmptyMonth />
       ) : (
-        bars.length > 0 && (
+        (bars.length > 0 || incomeBars.length > 0) && (
           <section aria-labelledby="by-cat" className="px-6 pt-8">
             <h2 id="by-cat" className="text-section">
-              Chi theo nhóm
+              Theo nhóm
             </h2>
-            <CategoryChart rows={bars} />
+            <CategoryBreakdown expense={bars} income={incomeBars} />
           </section>
         )
       )}

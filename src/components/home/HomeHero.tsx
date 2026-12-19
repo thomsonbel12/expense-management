@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Flame } from "lucide-react";
 import CountUp from "@/components/ui/CountUp";
 import { formatVndShort } from "@/lib/money";
 import { budgetStatus } from "@/lib/summary";
@@ -15,6 +16,8 @@ export type HeroData = {
   /** running expense, one value per day so far */
   spark: { values: number[]; daysInMonth: number; /** last month's running expense per day, null when it had no spend */ prev: number[] | null };
   budget: number | null;
+  /** days in a row with an entry (lib/streak) */
+  streak: number;
 };
 
 const BUDGET_FILL = { ok: "bg-meter", warn: "bg-accent", over: "bg-accent" } as const;
@@ -31,15 +34,24 @@ function deltaLine(delta: NonNullable<HeroData["delta"]>): string {
  * every token here is the band's: ink is ivory, Vào is gold, the budget meter amber. All values come from monthSummary.
  */
 export default function HomeHero({ data }: { data: HeroData }) {
-  const { monthNumber, income, expense, net, delta, spark, budget } = data;
+  const { monthNumber, income, expense, net, delta, spark, budget, streak } = data;
   const status = budgetStatus(expense, budget);
   const percent = budget && budget > 0 ? Math.round((expense / budget) * 100) : 0;
 
   return (
     <section aria-labelledby="hero-label" className="mx-6 pb-1 pt-5">
-      <h1 id="hero-label" className="label">
-        Số dư tháng {monthNumber}
-      </h1>
+      <div className="flex items-center justify-between gap-3 pr-14">
+        <h1 id="hero-label" className="label flex items-center gap-2">
+          Số dư tháng {monthNumber}
+          {net < 0 && <span className="rounded-tag bg-accent-wash px-1.5 py-0.5 normal-case text-accent-text">Cháy ví</span>}
+        </h1>
+        {streak > 1 && (
+          <p className="label flex items-center gap-1 normal-case text-gain" aria-label={`Ghi chép ${streak} ngày liên tiếp`}>
+            <Flame aria-hidden size={14} strokeWidth={1.5} />
+            {streak}
+          </p>
+        )}
+      </div>
       <p className="figure mt-1 text-hero text-ink">
         <CountUp value={net} />
       </p>

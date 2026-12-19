@@ -1,3 +1,4 @@
+import { loggingStreak } from "@/lib/streak";
 import { categoryColor } from "@/components/ui/CategoryIcon";
 import { ChevronDown } from "lucide-react";
 import type { CategoryOption } from "@/components/ConfirmCard";
@@ -66,7 +67,7 @@ export default async function Page() {
   const prevMonth = shiftMonth(month, -1);
   const monthEnd = `${month}-${String(lastDayOfMonth(month)).padStart(2, "0")}`;
 
-  const [cats, profile, monthTxns, recent, recurring, wallets] = await Promise.all([
+  const [cats, profile, monthTxns, recent, recurring, wallets, entryDates] = await Promise.all([
     supabase.from("categories").select("id, name, kind, system_key, icon, monthly_budget").order("created_at"),
     supabase.from("profiles").select("monthly_budget").eq("user_id", user.id).maybeSingle(),
     // two months can pass the 1000-row cap of one select: read them page by page
@@ -93,8 +94,10 @@ export default async function Page() {
       .select("id, kind, category_id, amount, day_of_month, note, active")
       .eq("active", true),
     walletSummary(supabase),
+    // shortcut: the latest 1000 entries bound the streak (months of daily logging), page further if that ever binds
+    supabase.from("transactions").select("occurred_on").lte("occurred_on", today).order("occurred_on", { ascending: false }).limit(1000),
   ]);
-  for (const r of [cats, profile, recent, recurring]) {
+  for (const r of [cats, profile, recent, recurring, entryDates]) {
     if (r.error) throw new Error(`home: ${r.error.message}`);
   }
 
@@ -197,6 +200,7 @@ export default async function Page() {
           net: summary.net,
           delta: spendDelta(summary.expense, prevSamePeriod.expense),
           spark: { values: cumulativeExpense(summary.byDay, month, day), daysInMonth: lastDayOfMonth(month), prev: prevRunning },
+          streak: loggingStreak((entryDates.data ?? []).map((t) => t.occurred_on), today),
           budget: overallBudget((cats.data ?? []).filter((c) => c.kind === "expense").map((c) => c.monthly_budget), profile.data?.monthly_budget ?? null),
         }}
       />
