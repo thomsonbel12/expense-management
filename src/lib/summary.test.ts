@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { monthSummary, monthlyTotals, budgetStatus, categoryBudgets, overallBudget, unbudgetedSpend, type Txn } from "./summary";
+import { monthSummary, monthlyTotals, budgetStatus, budgetAlertText, categoryBudgets, overallBudget, unbudgetedSpend, type Txn } from "./summary";
 
 const t = (id: string, kind: Txn["kind"], categoryId: string, amount: number, occurredOn: string): Txn => ({ id, kind, categoryId, amount, occurredOn });
 const txns: Txn[] = [
@@ -83,5 +83,15 @@ describe("unbudgetedSpend", () => {
       { categoryId: "mua", spent: 80 },
       { categoryId: "vui", spent: 50 },
     ]);
+  });
+});
+
+describe("budgetAlertText", () => {
+  const short = (n: number) => `${n / 1000}k`;
+  it("warns at 80%, flags the overrun, stays quiet otherwise", () => {
+    expect(budgetAlertText("Ăn uống", 850_000, 1_000_000, short)).toBe("Ăn uống: đã dùng 85% ngân sách tháng");
+    expect(budgetAlertText("Ăn uống", 1_120_000, 1_000_000, short)).toBe("Ăn uống vượt ngân sách 120k");
+    expect(budgetAlertText("Ăn uống", 500_000, 1_000_000, short)).toBeNull();
+    expect(budgetAlertText("Ăn uống", 500_000, null, short)).toBeNull();
   });
 });

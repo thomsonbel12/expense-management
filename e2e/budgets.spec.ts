@@ -43,6 +43,8 @@ test("a category budget shows on Thống kê and warns on Trang chính; the AI m
   await sheet.getByRole("button", { name: "Lưu", exact: true }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Ngân sách tháng" })).toContainText("Ăn uống25k / 30k");
+  // 25k of 30k is past 80%: the "Đã ghi" line says so
+  await expect(page.getByText("Ăn uống: đã dùng 83% ngân sách tháng")).toBeVisible();
   await page.getByLabel("Ghi một khoản").fill("tiền trọ 40k");
   await page.getByRole("button", { name: "Gửi" }).click();
   sheet = page.getByRole("dialog");

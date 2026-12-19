@@ -8,7 +8,8 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import type { Database, Json } from "@/lib/db/types";
 import { monthOf, todayVN } from "@/lib/dates";
 import { readAll } from "@/lib/db/read-all";
-import { monthSummary } from "@/lib/summary";
+import { budgetAlertText, monthSummary } from "@/lib/summary";
+import { shortDong } from "@/lib/wallets";
 import type { MonthTotals } from "@/lib/surplus";
 import { DebtError, snapshot } from "@/lib/debt/debt";
 import { interestCategoryIds, loadDebts } from "@/lib/debt/loadDebts";
@@ -404,5 +405,26 @@ export async function monthTotals(month: string): Promise<({ ok: true } & MonthT
   } catch (e) {
     console.error("monthTotals", e);
     return { ok: false };
+  }
+}
+
+/** After saving an expense: a warning when its category is at 80% of its month budget or over it, else null. */
+export async function budgetAlert(categoryId: string, date: string): Promise<string | null> {
+  await requireUser();
+  if (!z.uuid().safeParse(categoryId).success || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+  const month = date.slice(0, 7);
+  const supabase = await createServerSupabase();
+  try {
+    const { data: cat } = await supabase.from("categories").select("name, kind, monthly_budget").eq("id", categoryId).maybeSingle();
+    if (!cat || cat.kind !== "expense" || !cat.monthly_budget) return null;
+    const rows = await readAll(
+      (a, b) =>
+        supabase.from("transactions").select("id, amount").eq("category_id", categoryId).eq("kind", "expense").gte("occurred_on", `${month}-01`).lte("occurred_on", `${month}-31`).order("id").range(a, b),
+      "budget alert",
+    );
+    return budgetAlertText(cat.name, rows.reduce((n, r) => n + Number(r.amount), 0), cat.monthly_budget, shortDong);
+  } catch (e) {
+    console.error("budgetAlert", e);
+    return null;
   }
 }

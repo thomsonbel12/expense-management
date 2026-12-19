@@ -8,7 +8,7 @@ import Money from "@/components/ui/Money";
 import MoneyInput from "@/components/ui/MoneyInput";
 import { useSheetDrag } from "@/components/ui/useSheetDrag";
 import CashToggle from "@/components/ui/CashToggle";
-import { commitEntry, deleteTransaction, monthTotals, receiptUrl, updateTransaction } from "@/app/(app)/entry-actions";
+import { budgetAlert, commitEntry, deleteTransaction, monthTotals, receiptUrl, updateTransaction } from "@/app/(app)/entry-actions";
 import type { ParsedEntry } from "@/lib/ai/schema";
 import { normalizePerson, type EntryDraft, type TxnDraft, type TxnKind, type TxnSource } from "@/lib/entries/commit";
 import { monthOf } from "@/lib/dates";
@@ -305,10 +305,11 @@ export default function ConfirmCard({
         return setError(SAVE_UNSURE);
       }
       if (!res.ok) return setError(res.error);
+      const alert = draft.type === "transaction" && draft.kind === "expense" ? await Promise.resolve().then(() => budgetAlert(draft.categoryId, draft.date)).catch(() => null) : null;
       close({
         saved: true,
         savedIds: res.savedIds,
-        message: SAVED_MESSAGE[form.mode],
+        message: alert ? `${SAVED_MESSAGE[form.mode]}. ${alert}` : SAVED_MESSAGE[form.mode],
         receiptDropped: Boolean(request.receiptPath) && draft.type !== "transaction",
       });
     });

@@ -76,3 +76,11 @@ export function unbudgetedSpend(expenseByCategory: Record<string, number>, budge
     .map(([categoryId, spent]) => ({ categoryId, spent }))
     .sort((a, b) => b.spent - a.spent);
 }
+
+/** "Ăn uống: đã dùng 85% ngân sách tháng" / "Ăn uống vượt ngân sách 120k"; null while it is fine or has no budget. */
+export function budgetAlertText(name: string, spent: number, budget: number | null, short: (n: number) => string): string | null {
+  const status = budgetStatus(spent, budget);
+  if (status === "over") return `${name} vượt ngân sách ${short(spent - budget!)}`;
+  if (status === "warn") return `${name}: đã dùng ${Math.round((spent * 100) / budget!)}% ngân sách tháng`;
+  return null;
+}
