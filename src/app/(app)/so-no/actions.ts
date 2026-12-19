@@ -131,6 +131,7 @@ const DebtPatchSchema = z.object({
   startDate: isoDate,
   note,
   cash: z.boolean(),
+  dueDate: isoDate.nullable().optional(),
 });
 export type DebtPatch = z.input<typeof DebtPatchSchema>;
 
@@ -157,6 +158,7 @@ export async function editDebt(debtId: string, patch: DebtPatch): Promise<DebtRe
         start_date: p.startDate,
         note: p.note.trim(),
         cash: p.cash,
+        due_date: p.dueDate === undefined ? debt.dueDate : p.dueDate,
       })
       .eq("id", debtId)
       .select("id");

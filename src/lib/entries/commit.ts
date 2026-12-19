@@ -40,6 +40,8 @@ export type EntryDraft =
       cash: boolean;
       /** Giữ hộ (borrowed only, no interest) */
       held?: boolean;
+      /** hạn trả (optional) */
+      dueDate?: string;
     }
   | {
       type: "debt_payment";
@@ -96,6 +98,7 @@ export type PlannedDebt = {
   /** 0-based index of the plan's transaction this debt is the card purchase of */
   purchase_ref?: number;
   cash?: boolean;
+  due_date?: string;
 };
 
 export type PlannedInterestTransaction = {
@@ -220,6 +223,7 @@ export function planCommit(
               note: draft.note.trim(),
               cash: draft.cash,
               ...(draft.held && draft.direction === "borrowed" ? { held: true } : {}),
+              ...(draft.dueDate ? { due_date: draft.dueDate } : {}),
             },
           ],
         },

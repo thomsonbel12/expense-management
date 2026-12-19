@@ -1,6 +1,6 @@
 -- commit_entry: atomic insert of a planCommit plan, under the caller's RLS.
 begin;
-select plan(19);
+select plan(20);
 
 insert into auth.users (id, email)
 values ('11111111-1111-1111-1111-111111111111', 'a@test.local'),
@@ -40,8 +40,9 @@ select results_eq(
 
 select lives_ok(
   $$select public.commit_entry('{"debts":[{"direction":"lent","person":" Tuấn ","principal":2000000,
-    "rate_bp":200,"start_date":"2026-01-01","note":""}]}')$$,
+    "rate_bp":200,"start_date":"2026-01-01","note":"","due_date":"2026-06-30"}]}')$$,
   'A opens a debt');
+select is((select due_date from public.debts where person = 'Tuấn'), '2026-06-30'::date, 'debt keeps its due date');
 select results_eq(
   $$select person, principal, rate_bp from public.debts$$,
   $$values ('Tuấn', 2000000::bigint, 200)$$,

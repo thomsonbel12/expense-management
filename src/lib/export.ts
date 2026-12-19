@@ -64,6 +64,7 @@ const DebtSchema = z.object({
   purchase_transaction_id: uuid.nullable().optional(),
   cash: z.boolean().optional(),
   held: z.boolean().optional(),
+  due_date: z.string().nullable().optional(),
 });
 
 const CardSchema = z.object({

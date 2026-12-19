@@ -53,6 +53,11 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         <p className="text-body text-ink">
           {lent ? `Cho ${debt.person} mượn` : debt.held ? `Giữ hộ ${debt.person}` : `Mượn ${debt.person}`} {formatVnd(debt.terms.principal)} từ {dmy(debt.terms.startDate)}, {rate}.
         </p>
+        {debt.dueDate && (
+          <p className={`mt-1 text-body ${snap.status === "open" && debt.dueDate < today ? "text-accent-text" : "text-ink"}`}>
+            {snap.status === "open" && debt.dueDate < today ? "Đã quá hạn trả" : "Hạn trả"} {dmy(debt.dueDate)}.
+          </p>
+        )}
         {debt.note && <p className="mt-1 border-l-2 border-rule-strong pl-3 text-body italic text-muted">{debt.note}</p>}
         <dl className="mt-4 border-t border-rule">
           <div className="flex items-baseline justify-between gap-3 border-b border-rule py-2.5">
@@ -76,7 +81,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         interest={snap.runningInterest}
         totalOwed={snap.totalOwed}
         hasEvents={debt.events.length > 0}
-        terms={{ principal: debt.terms.principal, ratePercent: debt.terms.rateBp / 100, startDate: debt.terms.startDate, note: debt.note, cash: debt.cash }}
+        terms={{ principal: debt.terms.principal, ratePercent: debt.terms.rateBp / 100, startDate: debt.terms.startDate, note: debt.note, cash: debt.cash, dueDate: debt.dueDate ?? "" }}
         isCard={debt.cardId !== null}
       />
 

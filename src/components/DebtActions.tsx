@@ -20,7 +20,7 @@ export type DebtActionsProps = {
   interest: number;
   totalOwed: number;
   hasEvents: boolean;
-  terms: { principal: number; ratePercent: number; startDate: string; note: string; cash: boolean };
+  terms: { principal: number; ratePercent: number; startDate: string; note: string; cash: boolean; dueDate: string };
   /** a card debt: the account follows the card's payments, so no "Tiền đi qua tài khoản" box */
   isCard: boolean;
 };
@@ -239,6 +239,7 @@ function EditSheet({ debtId, person, terms, isCard, onClose, onDone }: SheetProp
   const [date, setDate] = useState(terms.startDate);
   const [note, setNote] = useState(terms.note);
   const [cash, setCash] = useState(terms.cash);
+  const [due, setDue] = useState(terms.dueDate);
   const { error, setError, pending, run } = useAction(onDone);
 
   function submit(e: React.FormEvent) {
@@ -249,7 +250,7 @@ function EditSheet({ debtId, person, terms, isCard, onClose, onDone }: SheetProp
     if (n === null) return setError("Nhập số tiền gốc, ví dụ 2tr");
     if (!Number.isFinite(r) || r < 0 || r > 100) return setError("Lãi suất là số %/tháng, ví dụ 2 hoặc 1,5");
     if (!date) return setError("Chọn ngày");
-    run(() => editDebt(debtId, { person: name.trim(), principal: n, ratePercent: r, startDate: date, note: note.trim(), cash }));
+    run(() => editDebt(debtId, { person: name.trim(), principal: n, ratePercent: r, startDate: date, note: note.trim(), cash, dueDate: due || null }));
   }
   return (
     <Sheet title="Sửa khoản này" onClose={onClose} canDismiss={() => !pending}>
@@ -273,6 +274,11 @@ function EditSheet({ debtId, person, terms, isCard, onClose, onDone }: SheetProp
           <div>
             <Field label="Ngày bắt đầu" htmlFor={`${id}-d`}>
               <input id={`${id}-d`} type="date" value={date} onChange={(e) => setDate(e.target.value)} className={inputCls} />
+            </Field>
+          </div>
+          <div>
+            <Field label="Hạn trả (tuỳ chọn)" htmlFor={`${id}-due`}>
+              <input id={`${id}-due`} type="date" min={date} value={due} onChange={(e) => setDue(e.target.value)} className={inputCls} />
             </Field>
           </div>
           <div className="min-w-0 flex-1">

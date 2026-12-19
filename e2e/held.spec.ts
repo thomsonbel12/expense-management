@@ -52,3 +52,32 @@ test("giữ hộ: someone's money you keep sits in its own tab, not in Mình n�
   await page.goto("/so-no");
   await expect(page.getByText("Đang giữ hộ")).toHaveCount(0);
 });
+
+test("hạn trả: set when lending, shown in Sổ nợ and on the debt, changed from Sửa khoản này", async ({ page }) => {
+  await login(page);
+  await page.getByLabel("Ghi một khoản").fill("cho Lan mượn 1tr");
+  await page.getByRole("button", { name: "Gửi" }).click();
+  const sheet = page.getByRole("dialog");
+  await sheet.getByPlaceholder("Tên người").fill("Lan");
+  await expect(async () => {
+    await sheet.getByLabel("Hạn trả (tuỳ chọn)").fill("2099-01-20");
+    await expect(sheet.getByLabel("Hạn trả (tuỳ chọn)")).toHaveValue("2099-01-20");
+  }).toPass();
+  await sheet.getByRole("button", { name: "Lưu", exact: true }).click();
+  await expect(sheet).toBeHidden();
+
+  await page.goto("/so-no");
+  await expect(page.getByRole("tabpanel")).toContainText("hạn 20/01");
+  await page.getByRole("link", { name: /Lan/ }).click();
+  await expect(page.getByText("Hạn trả 20/01/2099.")).toBeVisible();
+
+  await page.getByRole("button", { name: "Sửa khoản này" }).click();
+  await expect(async () => {
+    await sheet.getByLabel("Hạn trả (tuỳ chọn)").fill("");
+    await sheet.getByLabel("Hạn trả (tuỳ chọn)").fill("2099-02-10");
+    await expect(sheet.getByLabel("Hạn trả (tuỳ chọn)")).toHaveValue("2099-02-10");
+  }).toPass();
+  await sheet.getByRole("button", { name: "Lưu", exact: true }).click();
+  await expect(sheet).toBeHidden();
+  await expect(page.getByText("Hạn trả 10/02/2099.")).toBeVisible();
+});

@@ -83,6 +83,8 @@ type Form = {
   person: string;
   rate: string;
   date: string;
+  /** hạn trả of a debt ("" = none) */
+  due: string;
   note: string;
   /** "" = Tài khoản */
   cardId: string;
@@ -105,13 +107,14 @@ function initialForm(req: SheetRequest, categories: CategoryOption[], today: str
       person: "",
       rate: "0",
       date: t.date,
+      due: "",
       note: t.note,
       cardId: t.card?.id ?? "",
       cash: false,
     };
   }
   const e = req.entry;
-  const empty: Form = { mode: "expense", amount: "", categoryId: "", person: "", rate: "0", date: today, note: "", cardId: req.cardId ?? "", cash: !IN_KIND.test(req.typed ?? "") };
+  const empty: Form = { mode: "expense", amount: "", categoryId: "", person: "", rate: "0", date: today, due: "", note: "", cardId: req.cardId ?? "", cash: !IN_KIND.test(req.typed ?? "") };
   // "giữ hộ Nam 500k": someone's money you keep, whatever the model made of it
   if (HOLD.test(req.typed ?? "") && e?.type !== "debt_payment") {
     return { ...empty, mode: "hold", amount: amountText(e?.amount), person: e?.person ?? "", date: e?.date ?? today, note: e?.note ?? "" };
@@ -263,7 +266,7 @@ export default function ConfirmCard({
       const ratePercent = form.mode === "hold" ? 0 : parseRate(form.rate);
       if (ratePercent === null) return { error: "Lãi suất là số %/tháng, ví dụ 2 hoặc 1,5" };
       const direction = form.mode === "lend" ? "lent" : "borrowed";
-      return { draft: { type: "debt_open", direction, person, principal: amount, ratePercent, date: form.date, note, cash: form.cash, ...(form.mode === "hold" ? { held: true } : {}) } };
+      return { draft: { type: "debt_open", direction, person, principal: amount, ratePercent, date: form.date, note, cash: form.cash, ...(form.mode === "hold" ? { held: true } : {}), ...(form.due ? { dueDate: form.due } : {}) } };
     }
     const direction = form.mode === "repaid" ? "lent" : "borrowed";
     return { draft: { type: "debt_payment", direction, person, amount, date: form.date, note, cash: form.cash } };
@@ -545,6 +548,14 @@ export default function ConfirmCard({
                 </div>
               </div>
             )}
+          </div>
+        )}
+        {(form.mode === "lend" || form.mode === "borrow" || form.mode === "hold") && (
+          <div className="mt-5">
+            {label("date", "Hạn trả (tuỳ chọn)", `${id}-due`)}
+            <div className="field">
+              <input id={`${id}-due`} type="date" min={form.date} value={form.due} onChange={(e) => set("due", e.target.value)} className={`${input} num`} />
+            </div>
           </div>
         )}
         {!isTxn && <CashToggle id={`${id}-cash`} checked={form.cash} onChange={(v) => set("cash", v)} />}

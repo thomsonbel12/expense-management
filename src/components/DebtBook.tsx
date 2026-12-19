@@ -39,7 +39,8 @@ const EMPTY: Record<Tab, string> = {
 function facts(r: BookRow): string {
   const rate = r.ratePercent > 0 ? `${String(r.ratePercent).replace(".", ",")}%/th` : "không lãi";
   const interest = r.runningInterest > 0 ? `lãi đang chạy ${formatVndShort(r.runningInterest)}` : null;
-  return [`gốc còn ${formatVndShort(r.principal)}`, interest, rate].filter(Boolean).join(", ");
+  const due = r.dueDate ? `${r.overdue ? "quá hạn" : "hạn"} ${r.dueDate.slice(8, 10)}/${r.dueDate.slice(5, 7)}` : null;
+  return [`gốc còn ${formatVndShort(r.principal)}`, interest, rate, due].filter(Boolean).join(", ");
 }
 
 /** Ruled rows: an initial in a hairline circle, the person in serif, the terms in mono, the total owed. */
@@ -63,7 +64,7 @@ function Rows({ rows, closed = false, panel = true }: { rows: BookRow[]; closed?
             </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-row text-ink">{r.person}</span>
-              <span className="label block">{closed ? "đã xong" : facts(r)}</span>
+              <span className={`label block ${!closed && r.overdue ? "text-accent-text" : ""}`}>{closed ? "đã xong" : facts(r)}</span>
             </span>
             {!closed && <Money amount={r.totalOwed} kind="debt" />}
             <ChevronRight aria-hidden size={16} strokeWidth={1.25} className="-mr-1 shrink-0 text-muted" />

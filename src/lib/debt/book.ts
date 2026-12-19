@@ -7,6 +7,9 @@ export type BookRow = {
   runningInterest: number;
   ratePercent: number;
   totalOwed: number;
+  /** hạn trả, and whether it has passed while something is still owed */
+  dueDate: string | null;
+  overdue: boolean;
 };
 
 export type BookDebt = {
@@ -20,6 +23,7 @@ export type BookDebt = {
   cardId?: string | null;
   /** Giữ hộ: listed on its own, not in "Mình đang nợ" */
   held?: boolean;
+  dueDate?: string | null;
 };
 
 export type BookView = {
@@ -47,6 +51,8 @@ export function bookView(debts: BookDebt[], asOf: string): BookView {
       runningInterest: s.runningInterest,
       ratePercent: d.terms.rateBp / 100,
       totalOwed: s.totalOwed,
+      dueDate: d.dueDate ?? null,
+      overdue: s.status === "open" && !!d.dueDate && d.dueDate < asOf,
     };
     const lent = d.direction === "lent";
     if (d.cardId) {
