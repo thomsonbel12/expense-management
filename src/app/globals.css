@@ -194,7 +194,8 @@
     url("/sky/stars.svg");
   background-repeat: no-repeat, no-repeat, repeat-x, repeat-x, no-repeat, repeat;
   background-size: 240px 120px, 100% 24px, 320px 24px, 320px 36px, 100% 100%, 240px 240px;
-  background-position: right top, left bottom, left bottom, left bottom 24px, 0 0, 0 0;
+  /* the moon sits left of the corner: Trang chính keeps its Chờ xác nhận bell there */
+  background-position: right 40px top, left bottom, left bottom, left bottom 24px, 0 0, 0 0;
 }
 
 /* The lakeshore at the foot of every page: a boat with a lantern, the moon's reflection, reeds, fireflies. */

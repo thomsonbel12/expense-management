@@ -42,7 +42,7 @@ export default function HomeHero({ data }: { data: HeroData }) {
 
   return (
     <section aria-labelledby="hero-label" className="mx-6 pb-1 pt-5">
-      <div className="flex items-center justify-between gap-3 pr-14">
+      <div className="-mr-3 flex items-center justify-between gap-3">
         <h1 id="hero-label" className="label flex items-center gap-2">
           Số dư tháng {monthNumber}
           {net < 0 && <span className="rounded-tag bg-accent-wash px-1.5 py-0.5 normal-case text-accent-text">Cháy ví</span>}
