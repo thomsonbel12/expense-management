@@ -23,7 +23,7 @@ const PAIRS: Pair[] = [
   ...SURFACES.flatMap((bg): Pair[] => [
     ["ink", bg, 4.5, "body text, titles, amounts"],
     ["muted", bg, 4.5, "labels, captions, placeholders, inactive tabs"],
-    ["accent-text", bg, 4.5, "links, errors, over-budget, expense and loss amounts, Sắp trừ"],
+    ["accent-text", bg, 4.5, "links, errors, over-budget, expense and loss amounts, Đang nợ"],
     ["rule-strong", bg, 3, "field underlines and outlined buttons (non-text UI, 1.4.11)"],
     ["accent", bg, 3, "focus ring, active tab tick, today marker (non-text UI)"],
     ["gain", bg, 4.5, "income amounts"],

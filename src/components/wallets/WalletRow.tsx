@@ -20,7 +20,7 @@ export default function WalletRow({
 }: {
   account: number | null;
   savings: number | null;
-  /** "Sắp trừ …" of the cards, shown under the account while balances are visible */
+  /** "Đang nợ …" of the cards, shown under the account while balances are visible */
   upcoming?: string | null;
   initialHidden?: boolean;
 }) {

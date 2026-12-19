@@ -27,7 +27,7 @@ export default function WalletBlocks({
   account: WalletView | null;
   savings: WalletView[];
   today: string;
-  /** "Sắp trừ …" of the cards */
+  /** "Đang nợ …" of the cards */
   upcoming?: string | null;
 }) {
   const [open, setOpen] = useState<Open>(null);

@@ -33,7 +33,7 @@ All colours are CSS variables in `src/app/globals.css` (`:root` light, `[data-th
 
 **Category colours.** Every category has a glyph and one of 12 pigments (`lib/category-look.ts`). The user picks both in Cài đặt → Danh mục (stored in `categories.icon` as `"<glyph>:<pigment>"`); unpicked, a system category keeps its default (an_uong red, di_lai blue, hoc_tap olive, …) and a custom one gets a pigment hashed from its id, so it never changes between loads, and its serif initial. The glyph is drawn in `cat-<pigment>` on a 32px tile of `cat-<pigment>-wash` (6px corners); its bars in Thống kê and the budget meters take the same pigment (a budget near or over its limit turns `accent`).
 
-**Money in and out.** Expense amounts (rows, day totals, Ra, Sắp trừ) are `accent-text`, income is `gain`, debt stays `ink`; the sign (`+`, a true `−`) still says which, so colour is never the only cue. A loss (negative surplus, over budget) is `accent-text` too.
+**Money in and out.** Expense amounts (rows, day totals, Ra, Đang nợ) are `accent-text`, income is `gain`, debt stays `ink`; the sign (`+`, a true `−`) still says which, so colour is never the only cue. A loss (negative surplus, over budget) is `accent-text` too.
 
 **Grain.** A fixed `body::after` with one static SVG noise tile (opacity `.045` light, `.06` dark), rasterised once, no per-frame filter, so it is cheap on mobile GPUs. Hidden under `prefers-reduced-transparency` and `prefers-contrast: more`.
 

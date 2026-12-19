@@ -150,7 +150,7 @@ describe("upcomingCharge", () => {
     expect(upcomingCharge([s(0, "2027-01-10")])).toBeNull();
   });
   it("reads as one line", () => {
-    expect(upcomingText({ amount: 500_000, due: "2027-01-05" })).toBe("Sắp trừ 500.000đ · hạn 05/01");
-    expect(upcomingText({ amount: 500_000, due: null })).toBe("Sắp trừ 500.000đ");
+    expect(upcomingText({ amount: 500_000, due: "2027-01-05" })).toBe("Đang nợ 500.000đ · hạn 05/01");
+    expect(upcomingText({ amount: 500_000, due: null })).toBe("Đang nợ 500.000đ");
   });
 });

@@ -110,7 +110,7 @@ export function upcomingCharge(cards: CardSummary[]): { amount: number; due: str
   return { amount: owing.reduce((s, c) => s + c.owed, 0), due: dues[0] ?? null };
 }
 
-/** "Sắp trừ 500.000đ · hạn 05/01" */
+/** "Đang nợ 500.000đ · hạn 05/01" */
 export function upcomingText(u: { amount: number; due: string | null }): string {
-  return `Sắp trừ ${formatVnd(u.amount)}${u.due ? ` · hạn ${u.due.slice(8)}/${u.due.slice(5, 7)}` : ""}`;
+  return `Đang nợ ${formatVnd(u.amount)}${u.due ? ` · hạn ${u.due.slice(8)}/${u.due.slice(5, 7)}` : ""}`;
 }
