@@ -66,7 +66,7 @@ export default function HomeHero({ data }: { data: HeroData }) {
         </div>
         <div>
           <dt className="label">Ra</dt>
-          <dd className="num mt-0.5 text-[1.0625rem] text-ink">
+          <dd className={`num mt-0.5 text-[1.0625rem] ${expense > 0 ? "text-accent-text" : "text-ink"}`}>
             {expense > 0 ? "−" : ""}
             {formatVndShort(expense)}
           </dd>

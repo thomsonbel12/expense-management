@@ -22,7 +22,7 @@ const PAIRS: Pair[] = [
   ...SURFACES.flatMap((bg): Pair[] => [
     ["ink", bg, 4.5, "body text, titles, amounts"],
     ["muted", bg, 4.5, "labels, captions, placeholders, inactive tabs"],
-    ["accent-text", bg, 4.5, "links, errors, over-budget, loss amounts"],
+    ["accent-text", bg, 4.5, "links, errors, over-budget, expense and loss amounts, Sắp trừ"],
     ["rule-strong", bg, 3, "field underlines and outlined buttons (non-text UI, 1.4.11)"],
     ["accent", bg, 3, "focus ring, active tab tick, today marker (non-text UI)"],
     ["gain", bg, 4.5, "income amounts"],
@@ -41,9 +41,9 @@ describe.each(["light", "dark"] as Theme[])("%s theme pairs meet WCAG AA", (them
 // The navy band on Trang chính (.band swaps these in for paper, ink, …): the same rules, on the band.
 const BAND_SURFACES = ["band-paper", "band-raised", "band-accent-wash"] as const;
 const BAND_PAIRS: Pair[] = BAND_SURFACES.flatMap((bg): Pair[] => [
-  ["band-ink", bg, 4.5, "hero figure, title, Ra"],
+  ["band-ink", bg, 4.5, "hero figure, title"],
   ["band-muted", bg, 4.5, "labels and the comparison line"],
-  ["band-accent-text", bg, 4.5, "over budget, Đặt"],
+  ["band-accent-text", bg, 4.5, "over budget, Đặt, Ra"],
   ["band-gain", bg, 4.5, "Vào"],
   ["band-rule-strong", bg, 3, "budget rule on the sparkline (non-text UI)"],
   ["band-accent", bg, 3, "today dot, spend line (non-text UI)"],

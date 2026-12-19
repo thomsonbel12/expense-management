@@ -104,7 +104,7 @@ export default function TxnList({
           >
             <span>{dayLabel(g.date, today)}</span>
             {spent > 0 && (
-              <span className="num">
+              <span className="num text-accent-text">
                 <span className="sr-only">chi </span>−{formatVndShort(spent)}
               </span>
             )}

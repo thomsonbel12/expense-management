@@ -6,11 +6,11 @@ import Money from "./Money";
 afterEach(cleanup);
 
 describe("Money", () => {
-  it("shows an expense with a true minus sign in ink", () => {
+  it("shows an expense with a true minus sign in the accent", () => {
     const { container } = render(<Money amount={35000} kind="expense" />);
     const el = container.firstElementChild!;
     expect(el.textContent).toBe("−35.000đ");
-    expect(el.className).toContain("text-ink");
+    expect(el.className).toContain("text-accent-text");
   });
 
   it("shows income with a plus sign, in the gain ink", () => {

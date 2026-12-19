@@ -65,7 +65,7 @@ export default function WalletRow({
                 <span className={`num text-[1.0625rem] ${account < 0 && !hidden ? "text-accent-text" : "text-ink"}`}>{shown(account)}</span>
               </span>
             )}
-            {account !== null && upcoming && !hidden && <span className="text-right text-caption italic text-muted">{upcoming}</span>}
+            {account !== null && upcoming && !hidden && <span className="text-right text-caption italic text-accent-text">{upcoming}</span>}
             {savings !== null && (
               <span className="flex items-baseline justify-between gap-3">
                 <span className="label">Tiết kiệm</span>

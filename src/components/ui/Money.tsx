@@ -12,9 +12,9 @@ const SIGN: Record<MoneyKind, string> = {
 };
 
 // The sign says in or out; income is also set in the gain ink (green on the page, gold on the navy band),
-// and a loss (a month that ends below zero) takes the accent.
+// money going out (an expense, or a month that ends below zero) takes the accent.
 const COLOR: Record<MoneyKind, string> = {
-  expense: "text-ink",
+  expense: "text-accent-text",
   income: "text-gain",
   debt: "text-ink",
   neutral: "text-ink",

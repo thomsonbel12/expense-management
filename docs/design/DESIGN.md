@@ -18,7 +18,7 @@ All colours are CSS variables in `src/app/globals.css` (`:root` light, `[data-th
 |---|---|---|---|
 | `paper` | `#F3ECDC` | `#0C0C0B` | the page; html background, theme-color, manifest |
 | `raised` | `#F8F3E8` | `#161615` | sheets and the chart tooltip, the only lifted surfaces |
-| `ink` | `#231D15` | `#ECE8DF` | text, expense and debt amounts, bars, selected segments |
+| `ink` | `#231D15` | `#ECE8DF` | text, debt amounts, bars, selected segments |
 | `muted` | `#5F5445` | `#9C988E` | secondary text, labels, the đ of an amount, glyphs |
 | `rule` | `#DCCFB4` | `#2B2A27` | hairlines between rows and sections; skeleton bars |
 | `rule-strong` | `#85765C` | `#6A675F` | lines that carry meaning: field underlines, outlined buttons, switch off |
@@ -33,7 +33,7 @@ All colours are CSS variables in `src/app/globals.css` (`:root` light, `[data-th
 
 **Category colours.** Each system category has a pigment (`CategoryIcon.tsx`: an_uong red, di_lai and hoc_tap blue, mua_sam plum, nha_o and khac_chi brown, dien_nuoc and thuong amber, gia_dinh rose, giai_tri indigo, suc_khoe and lai_cho_muon teal, lai_di_vay red, luong, lai_tiet_kiem and khac_thu green). Its glyph is drawn in `cat-<pigment>` on a 32px tile of `cat-<pigment>-wash` (6px corners), and its bar in Thống kê takes the same pigment. Custom categories keep their serif initial, muted, on a `rule` tile, and an ink bar.
 
-**Money is nearly monochrome.** Expense and debt are `ink`, income is `gain`; the sign (`+`, a true `−`) still says which, so colour is never the only cue. A loss (negative surplus, over budget) turns `accent-text`.
+**Money in and out.** Expense amounts (rows, day totals, Ra, Sắp trừ) are `accent-text`, income is `gain`, debt stays `ink`; the sign (`+`, a true `−`) still says which, so colour is never the only cue. A loss (negative surplus, over budget) is `accent-text` too.
 
 **Grain.** A fixed `body::after` with one static SVG noise tile (opacity `.045` light, `.06` dark), rasterised once, no per-frame filter, so it is cheap on mobile GPUs. Hidden under `prefers-reduced-transparency` and `prefers-contrast: more`.
 

@@ -144,7 +144,7 @@ function Block({
       <p className="mt-0.5" data-testid={`balance-${wallet.kind}`}>
         <Money amount={wallet.balance} kind={wallet.balance < 0 ? "loss" : "neutral"} size="stat" />
       </p>
-      {upcoming && <p className="mt-1 text-body text-ink">{upcoming}</p>}
+      {upcoming && <p className="mt-1 text-caption italic text-accent-text">{upcoming}</p>}
       {goal && (
         <div className="mt-3" data-testid={`goal-${wallet.id}`}>
           <div className="flex items-baseline justify-between gap-3 text-body">
