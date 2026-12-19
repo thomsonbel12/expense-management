@@ -8,6 +8,8 @@ describe("readBankNotification", () => {
     ["TK 07xxx567|GD: -1.200.000VND 19/12/26 12:00|SD: 3.400.000VND|ND: chuyen tien nha", "expense", 1_200_000],
     ["Bạn vừa thanh toán 45.000đ cho Highlands Coffee bằng ví MoMo.", "expense", 45_000],
     ["TK 123 +500000VND luc 10:00", "income", 500_000],
+    ["Kính gửi Quý khách. Tài khoản: 0011xxx\nSố tiền giao dịch: 1,250,000 VND\nLoại giao dịch: Ghi nợ\nNội dung: thanh toan tien dien", "expense", 1_250_000],
+    ["Dear customer, Account 19xxx has been credited. Amount: 3,000,000 VND. Description: hoan tien", "income", 3_000_000],
     ["Bạn đã nhận 200.000đ từ NGUYEN VAN A. Lời nhắn: tra tien com", "income", 200_000],
   ])("reads %s", (text, kind, amount) => {
     expect(readBankNotification(text)).toEqual({ kind, amount });
@@ -29,5 +31,6 @@ describe("bankContent", () => {
     expect(bankContent("TK 07xxx|GD: -1.200.000VND|SD: 3.400.000VND|ND: chuyen tien nha")).toBe("chuyen tien nha");
     expect(bankContent("So tien: +12,500,000 VND\nND: LUONG THANG 12\nSo du: 1")).toBe("LUONG THANG 12");
     expect(bankContent("Bạn vừa thanh toán 45.000đ")).toBeNull();
+    expect(bankContent("Số tiền: 50,000 VND\nNội dung giao dịch: tien dien T12\nSố dư: 1")).toBe("tien dien T12");
   });
 });

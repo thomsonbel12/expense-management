@@ -14,6 +14,10 @@ const SIGNED = /(^|[^\d\w])([+-])\s?(\d{1,3}(?:[.,]\d{3})+(?=\s?(?:vnd|vnđ|đ|d
 // wallets write the movement in words: "Bạn vừa thanh toán 50.000đ", "Bạn đã nhận 200.000đ"
 const WORDED = /(thanh toán|thanh toan|chuyển tiền|chuyen tien|đã chuyển|da chuyen|trừ|tru|nhận|nhan|cộng|cong)[^\d]{0,40}?(\d{1,3}(?:[.,]\d{3})+|\d+)\s?(vnd|vnđ|đ|d)(?![\p{L}\d])/iu;
 const IN_WORDS = /^(nhận|nhan|cộng|cong)/iu;
+// emails name the side apart from the amount: "Số tiền: 50,000 VND … Loại giao dịch: Ghi nợ"
+const LABELLED = /(số tiền|so tien|amount)[^\d]{0,40}?(\d{1,3}(?:[.,]\d{3})+|\d+)\s?(vnd|vnđ|đ|d)?(?![\p{L}\d])/iu;
+const DEBIT = /(?<![\p{L}\d])(ghi nợ|ghi no|debit(?:ed)?|trích nợ|trich no)(?![\p{L}\d])/iu;
+const CREDIT = /(?<![\p{L}\d])(ghi có|ghi co|credit(?:ed)?|báo có|bao co)(?![\p{L}\d])/iu;
 
 function toDong(digits: string): number {
   return Number(digits.replace(/[.,]/g, ""));
@@ -27,6 +31,13 @@ export function readBankNotification(text: string): BankMovement | null {
     return amount > 0 ? { kind: signed[2] === "-" ? "expense" : "income", amount } : null;
   }
   if (NOT_A_TXN.test(text)) return null;
+  const labelled = LABELLED.exec(text);
+  const debit = DEBIT.test(text);
+  const credit = CREDIT.test(text);
+  if (labelled && debit !== credit) {
+    const amount = toDong(labelled[2]);
+    return amount > 0 ? { kind: debit ? "expense" : "income", amount } : null;
+  }
   const worded = WORDED.exec(text);
   if (worded) {
     const amount = toDong(worded[2]);
@@ -37,6 +48,6 @@ export function readBankNotification(text: string): BankMovement | null {
 
 /** "ND: …" / "Nội dung: …" / "Description: …": what the sender wrote, the best note we have. */
 export function bankContent(text: string): string | null {
-  const m = /(?:\bND|Nội dung|Noi dung|Description|Mô tả|Mo ta)\s*[:：]\s*(.+?)(?:\s*[|\n]|$)/iu.exec(text);
+  const m = /(?:\bND|Nội dung(?: giao dịch| chuyển khoản)?|Noi dung(?: giao dich| chuyen khoan)?|Description|Mô tả|Mo ta)\s*[:：]\s*(.+?)(?:\s*[|\n]|$)/iu.exec(text);
   return m ? m[1].trim().slice(0, 120) || null : null;
 }

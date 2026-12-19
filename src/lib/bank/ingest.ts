@@ -55,7 +55,8 @@ export async function ingestBankText(db: Db, userId: string, text: string, today
   if (allowed === true) {
     try {
       const entry = await getEntryParser().parse(
-        { text: text.slice(0, 500) },
+        // the transfer description reads like a typed entry; an email's opening lines would only be noise
+        { text: note ? `${movement.kind === "expense" ? "chi" : "nhận"} ${movement.amount}đ ${note}` : text.slice(0, 500) },
         { today, categories: cats.map((c) => ({ name: c.name, kind: c.kind as "expense" | "income" })), openDebtPeople: [] },
       );
       category = ofKind.find((c) => c.name === entry.categoryName) ?? fallback;

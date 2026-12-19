@@ -7,7 +7,8 @@ import { createAdminSupabase } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
 
-const MAX_TEXT = 1000;
+// an email body with its footer; the movement is near the top
+const MAX_TEXT = 4000;
 
 /**
  * POST /api/ingest/bank, from the iPhone Shortcut set up in Cài đặt → Tự ghi từ ngân hàng.

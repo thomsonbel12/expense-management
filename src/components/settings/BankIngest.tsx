@@ -73,17 +73,17 @@ export default function BankIngest({ since }: { since: string | null }) {
           <CopyLine label="Mã" value={`Bearer ${token}`} />
           <ol className="mt-4 list-decimal space-y-1.5 pl-5 text-body text-ink marker:text-muted">
             <li>
-              Mở app <b>Phím tắt</b> → <b>Tự động hoá</b> → <b>+</b> → <b>Tin nhắn</b>, chọn người gửi là ngân hàng (hoặc tin có chữ “số dư”), chọn <b>Chạy ngay</b>.
+              Mở app <b>Phím tắt</b> → <b>Tự động hoá</b> → <b>+</b> → <b>Email</b> (thư báo giao dịch, nhận bằng app Mail) hoặc <b>Tin nhắn</b> (SMS), chọn người gửi là ngân hàng, chọn <b>Chạy ngay</b>.
             </li>
             <li>
-              Thêm tác vụ <b>Lấy nội dung của URL</b>: dán Địa chỉ; Phương thức <b>POST</b>; Tiêu đề thêm <b>Authorization</b> = Mã; Phần thân <b>JSON</b>, khoá <b>text</b> = <b>Tin nhắn</b> (nội dung tin).
+              Thêm tác vụ <b>Lấy nội dung của URL</b>: dán Địa chỉ; Phương thức <b>POST</b>; Tiêu đề thêm <b>Authorization</b> = Mã; Phần thân <b>JSON</b>, khoá <b>text</b> = nội dung <b>Email</b> hoặc <b>Tin nhắn</b>.
             </li>
             <li>
               Thêm <b>Lấy giá trị từ điển</b> với khoá <b>message</b>, rồi <b>Hiện thông báo</b> để biết đã ghi gì.
             </li>
           </ol>
           <p className="mt-3 text-caption italic text-muted">
-            Ví điện tử không gửi tin nhắn thì có thể chép thông báo rồi chạy Phím tắt với nội dung đã chép. Tin khuyến mãi, OTP được bỏ qua; khoản bạn đã nhập tay trong vài giờ trước, cùng số tiền, cũng không bị ghi lần hai.
+            Thông báo của app ngân hàng thì iPhone không cho Phím tắt tự đọc: bật báo giao dịch qua email trong app ngân hàng, hoặc chép thông báo rồi chạy Phím tắt với nội dung đã chép. Tin khuyến mãi, OTP được bỏ qua; khoản bạn đã nhập tay trong vài giờ trước, cùng số tiền, cũng không bị ghi lần hai.
           </p>
         </>
       ) : since ? (
