@@ -264,7 +264,7 @@ export default async function Page() {
       {(pendingBank.data?.length ?? 0) > 0 && (
         <Link
           href="/cho-xac-nhan"
-          className="press-soft mx-6 mt-5 flex min-h-14 items-center gap-3 border-y border-rule border-l-2 border-l-accent pl-4 text-left hover:bg-accent-wash/50 focus-visible:-outline-offset-2"
+          className="press-soft mx-6 mb-6 mt-6 flex min-h-14 items-center gap-3 border-y border-rule border-l-2 border-l-accent pl-4 text-left hover:bg-accent-wash/50 focus-visible:-outline-offset-2"
         >
           <span className="min-w-0 flex-1">
             <span className="block text-row text-ink">Chờ xác nhận ({pendingBank.data!.length})</span>

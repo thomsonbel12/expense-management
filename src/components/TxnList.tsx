@@ -96,6 +96,8 @@ export default function TxnList({
       <div className="overflow-clip pb-2">
       {groupByDay(rows, debtRows).map((g) => {
         const spent = g.rows.reduce((sum, r) => (r.kind === "expense" ? sum + r.amount : sum), 0);
+        // money that came in that day: income, plus Sổ nợ / savings rows flowing in
+        const earned = g.rows.reduce((sum, r) => (r.kind === "income" ? sum + r.amount : sum), 0) + g.debts.reduce((sum, d) => (d.inflow ? sum + d.amount : sum), 0);
         return (
         <section key={g.date} aria-labelledby={`day-${g.date}`}>
           <h2
@@ -103,9 +105,18 @@ export default function TxnList({
             className="label sticky top-[env(safe-area-inset-top)] z-10 flex items-baseline justify-between border-b border-rule bg-paper px-6 pb-2 pt-6"
           >
             <span>{dayLabel(g.date, today)}</span>
-            {spent > 0 && (
-              <span className="num text-accent-text">
-                <span className="sr-only">chi </span>−{formatVndShort(spent)}
+            {(earned > 0 || spent > 0) && (
+              <span className="num flex gap-3">
+                {earned > 0 && (
+                  <span className="text-gain">
+                    <span className="sr-only">thu </span>+{formatVndShort(earned)}
+                  </span>
+                )}
+                {spent > 0 && (
+                  <span className="text-accent-text">
+                    <span className="sr-only">chi </span>−{formatVndShort(spent)}
+                  </span>
+                )}
               </span>
             )}
           </h2>
