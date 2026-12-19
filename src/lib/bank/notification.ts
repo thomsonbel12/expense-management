@@ -46,10 +46,16 @@ export function readBankNotification(text: string): BankMovement | null {
   return null;
 }
 
-/** "ND: …" / "Nội dung: …" / "Description: …": what the sender wrote, the best note we have. */
+/** "ND: …" / "Nội dung: …" / "Description: …" / VCB's "Ref …": what the sender wrote, the best note we have. */
 export function bankContent(text: string): string | null {
-  const m = /(?:\bND|Nội dung(?: giao dịch| chuyển khoản)?|Noi dung(?: giao dich| chuyen khoan)?|Description|Mô tả|Mo ta)\s*[:：]\s*(.+?)(?:\s*[|\n]|$)/iu.exec(text);
-  return m ? m[1].trim().slice(0, 120) || null : null;
+  const m =
+    /(?:\bND|Nội dung(?: giao dịch| chuyển khoản)?|Noi dung(?: giao dich| chuyen khoan)?|Description|Mô tả|Mo ta)\s*[:：]\s*(.+?)(?:\s*[|\n]|$)/iu.exec(text) ??
+    /\bRef\s+(\S.*?)(?:\s*[|\n]|$)/u.exec(text);
+  if (!m) return null;
+  // a MoMo payment or top-up reads "Ecom.EW….MOMO.<phone>.CashIn.<id>": say what it is instead
+  const momo = /\bMOMO\.\d*\.?Cash(In|Out)\b/i.exec(m[1]);
+  if (momo) return momo[1].toLowerCase() === "in" ? "Qua MoMo (nạp ví hoặc thanh toán)" : "Rút từ MoMo về";
+  return m[1].trim().slice(0, 120) || null;
 }
 
 /** Lower case, no Vietnamese marks, đ → d: "Tiết Kiệm" and "TIET KIEM" read the same. */

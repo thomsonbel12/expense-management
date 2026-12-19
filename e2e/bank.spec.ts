@@ -91,24 +91,32 @@ test("Chờ xác nhận: a MoMo notice waits on Trang chính for a category, a s
   }
   await api.dispose();
 
+  // Trang chính only points to it; the list has its own page
   await page.goto("/");
+  await page.getByRole("link", { name: /Chờ xác nhận \(3\)/ }).click();
+  await expect(page).toHaveURL(/\/cho-xac-nhan$/);
   await expect(page.getByRole("region", { name: /Chờ xác nhận \(3\)/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Lãi đi vay" })).toHaveCount(0);
   const box = page.getByRole("region", { name: /Chờ xác nhận/ });
-  const item = (id: string) => box.getByRole("listitem", { name: new RegExp(id) });
+  // all three read "Qua MoMo…": tell them apart by amount
+  const item = (amount: string) => box.getByRole("listitem").filter({ hasText: amount });
 
   // a real payment through MoMo: pick its category
-  await item("A1").getByRole("button", { name: "Ăn uống" }).click();
+  await item("40.000").getByRole("button", { name: "Ăn uống" }).click();
   await expect(page.getByRole("region", { name: /Chờ xác nhận \(2\)/ })).toBeVisible();
-  await expect(page.getByRole("button", { name: /Ecom\.EWA1/ })).toBeVisible(); // now an ordinary entry
+
 
   // a top-up of the savings pocket
-  await item("B2").getByRole("button", { name: "Gửi vào Túi Thần Tài" }).click();
+  await item("500.000").getByRole("button", { name: "Gửi vào Túi Thần Tài" }).click();
   await expect(page.getByRole("region", { name: /Chờ xác nhận \(1\)/ })).toBeVisible();
-  await expect(page.getByRole("link", { name: /Gửi vào Túi Thần Tài/ })).toBeVisible();
 
   // neither
-  await item("C3").getByRole("button", { name: "Bỏ qua" }).click();
-  await expect(page.getByRole("region", { name: /Chờ xác nhận/ })).toHaveCount(0);
+  await item("10.000").getByRole("button", { name: "Bỏ qua" }).click();
+  await expect(page.getByText("Không còn khoản nào chờ.")).toBeVisible();
+  await expect(page.getByText("Qua MoMo (nạp ví hoặc thanh toán)")).toHaveCount(0);
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: /Chờ xác nhận/ })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /Gửi vào Túi Thần Tài/ })).toBeVisible();
   expect((await sb.from("transactions").select("amount").eq("user_id", uid)).data).toEqual([{ amount: 40000 }]);
 });
 

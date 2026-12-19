@@ -32,6 +32,9 @@ describe("bankContent", () => {
     expect(bankContent("So tien: +12,500,000 VND\nND: LUONG THANG 12\nSo du: 1")).toBe("LUONG THANG 12");
     expect(bankContent("Bạn vừa thanh toán 45.000đ")).toBeNull();
     expect(bankContent("Số tiền: 50,000 VND\nNội dung giao dịch: tien dien T12\nSố dư: 1")).toBe("tien dien T12");
+    expect(bankContent("Số dư TK VCB 0011 -50,000 VND lúc 19-12-2026 12:01:33. Số dư 1,234,000 VND. Ref MBVCB.123.an trua")).toBe("MBVCB.123.an trua");
+    expect(bankContent("Số dư TK VCB 1 -40,000 VND. Ref Ecom.EW2612.MOMO.0900000000.CashIn.82f0")).toBe("Qua MoMo (nạp ví hoặc thanh toán)");
+    expect(bankContent("Số dư TK VCB 1 +10,000 VND. Ref Ecom.EW2612.MOMO.0900000000.CashOut.b845")).toBe("Rút từ MoMo về");
   });
 });
 
