@@ -225,6 +225,22 @@ export default async function Page() {
         today={today}
       />
       <CardDueBanner items={cardsDue} today={today} />
+      {wallets && wallets.goals.length > 0 && (
+        <Meters
+          title="Mục tiêu tiết kiệm"
+          compact
+          href="/vi"
+          rows={wallets.goals.map((g) => ({
+            id: g.id,
+            name: g.name,
+            figure: `${g.percent}%`,
+            percent: g.percent,
+            tone: "gain",
+            // the eye on the Ví row hides amounts: keep the percent, drop the money
+            note: g.left === 0 ? "Đã đạt mục tiêu" : hideBalance ? null : `Còn thiếu ${shortDong(g.left)}`,
+          }))}
+        />
+      )}
       {budgets.length > 0 && (
         <Meters
           title="Ngân sách tháng"
@@ -273,22 +289,6 @@ export default async function Page() {
           <ChevronRight aria-hidden size={18} strokeWidth={1.25} className="mr-1 shrink-0 text-muted" />
         </Link>
       )}
-      {wallets && wallets.goals.length > 0 && (
-        <Meters
-          title="Mục tiêu tiết kiệm"
-          compact
-          href="/vi"
-          rows={wallets.goals.map((g) => ({
-            id: g.id,
-            name: g.name,
-            figure: `${g.percent}%`,
-            percent: g.percent,
-            tone: "gain",
-            // the eye on the Ví row hides amounts: keep the percent, drop the money
-            note: g.left === 0 ? "Đã đạt mục tiêu" : hideBalance ? null : `Còn thiếu ${shortDong(g.left)}`,
-          }))}
-        />
-      )}
       <TxnList rows={rows} categories={categories} cards={cardOptions} debtRows={debtRows} today={today} />
       <EntryBar userId={user.id} categories={categories} cards={cardOptions} debtPeople={debtPeople} today={today} />
     </>
@@ -304,13 +304,25 @@ type MeterRow = { id: string; name: string; figure: string; percent: number; ton
 const METER_BAR = { ink: "bg-ink", accent: "bg-accent", gain: "bg-gain" };
 
 function MeterLine({ r, compact = false }: { r: MeterRow; compact?: boolean }) {
+  if (compact) {
+    // one thin line: name, bar, figure
+    return (
+      <span className="flex items-center gap-3">
+        <span className="min-w-0 max-w-[45%] shrink-0 truncate text-label text-ink">{r.name}</span>
+        <span aria-hidden className="block h-0.5 min-w-0 flex-1 overflow-hidden rounded-full bg-rule">
+          <span className={`block h-full ${METER_BAR[r.tone]}`} style={{ width: `${Math.min(r.percent, 100)}%` }} />
+        </span>
+        <span className={`num shrink-0 text-label ${r.tone === "accent" ? "text-accent-text" : "text-muted"}`}>{r.figure}</span>
+      </span>
+    );
+  }
   return (
     <>
       <span className="flex items-baseline justify-between gap-3">
-        <span className={`min-w-0 truncate text-ink ${compact ? "text-label" : "text-body"}`}>{r.name}</span>
+        <span className="min-w-0 truncate text-body text-ink">{r.name}</span>
         <span className={`num shrink-0 text-label ${r.tone === "accent" ? "text-accent-text" : "text-muted"}`}>{r.figure}</span>
       </span>
-      <span aria-hidden className={`block overflow-hidden rounded-full bg-rule ${compact ? "mt-0.5 h-0.5" : "mt-1 h-1"}`}>
+      <span aria-hidden className="mt-1 block h-1 overflow-hidden rounded-full bg-rule">
         <span
           className={`block h-full ${r.color && r.tone === "ink" ? "" : METER_BAR[r.tone]}`}
           style={{ width: `${Math.min(r.percent, 100)}%`, ...(r.color && r.tone === "ink" ? { backgroundColor: r.color } : {}) }}

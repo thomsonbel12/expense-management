@@ -86,7 +86,6 @@ test("a savings wallet with a goal shows its progress on Ví", async ({ page }) 
   await page.goto("/");
   const home = page.getByRole("region", { name: "Mục tiêu tiết kiệm" });
   await expect(home).toContainText("Mua xe40%");
-  await expect(home).toContainText("Còn thiếu 18tr");
 });
 
 test("three or more budgets fold to one total line on Trang chính and open on tap", async ({ page }) => {
