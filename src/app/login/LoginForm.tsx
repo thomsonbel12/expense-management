@@ -4,7 +4,8 @@ import { useActionState } from "react";
 import Button from "@/components/ui/Button";
 import { signIn, type LoginState } from "./actions";
 
-const input = "field min-h-12 w-full bg-transparent text-[1.0625rem] text-ink focus-visible:outline-none";
+// A filled box (not the app's underline) so email and password read as two distinct fields.
+const input = "mt-1.5 min-h-12 w-full rounded-md border border-rule-strong bg-[color-mix(in_srgb,var(--ink)_6%,transparent)] px-3 text-[1.0625rem] text-ink focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40";
 
 export default function LoginForm() {
   const [state, action, pending] = useActionState<LoginState, FormData>(signIn, {});
