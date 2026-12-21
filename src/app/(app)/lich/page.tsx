@@ -1,4 +1,5 @@
 import type { CategoryOption } from "@/components/ConfirmCard";
+import CategoryChart from "@/components/CategoryChart";
 import MonthGrid from "@/components/MonthGrid";
 import MonthStrip from "@/components/MonthStrip";
 import TxnList, { type TxnRow } from "@/components/TxnList";
@@ -16,6 +17,7 @@ import { cardSummaries } from "@/lib/cards";
 import type { TxnKind } from "@/lib/entries/commit";
 import { formatVndShort } from "@/lib/money";
 import { dueDate } from "@/lib/recurring";
+import { categoryShares } from "@/lib/stats";
 import { monthSummary } from "@/lib/summary";
 import { createServerSupabase } from "@/lib/supabase/server";
 
@@ -99,6 +101,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
     .filter((c) => c.owed > 0 && c.dueDay !== null)
     .map((c) => Math.min(c.dueDay!, lastDayOfMonth(month)));
   const dayRows = selected ? rows.filter((r) => r.occurredOn === selected) : [];
+  // the same ruled category bars as Thống kê, for the selected day (the whole month when no day is picked)
+  const catById = new Map(categories.map((c) => [c.id, c]));
+  const barSource = selected ? dayRows : rows;
+  const bars = categoryShares(monthSummary(barSource.map((r) => ({ id: r.id, kind: r.kind, categoryId: r.categoryId, amount: r.amount, occurredOn: r.occurredOn })), month).expenseByCategory).map((s) => {
+    const c = catById.get(s.categoryId);
+    return { id: s.categoryId, name: c?.name ?? "Khác", systemKey: c?.systemKey ?? null, icon: c?.icon, amount: s.amount, percent: s.percent };
+  });
   const savingsRows = savingsCashRows(wallets.moves, new Map(wallets.wallets.map((w) => [w.id, w.name])));
   const monthDebtRows = [...debtCashRows(debts), ...savingsRows].filter((r) => r.occurredOn >= monthStart && r.occurredOn <= monthEnd);
   const dayDebtRows = monthDebtRows.filter((r) => r.occurredOn === selected);
@@ -115,6 +124,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
       <MonthGrid month={month} weeks={weeks} selected={selected} today={today} cardDueDays={cardDueDays} />
 
       {rows.length === 0 && monthDebtRows.length === 0 && <EmptyMonth />}
+
+      {bars.length > 0 && (
+        <section aria-label="Chi theo nhóm" className="px-6 pt-6">
+          <h2 className="label">Chi theo nhóm{selected ? ` · ${selected.slice(8)}/${selected.slice(5, 7)}` : ""}</h2>
+          <CategoryChart rows={bars} />
+        </section>
+      )}
 
       {selected && (rows.length > 0 || monthDebtRows.length > 0) &&
         (dayRows.length > 0 || dayDebtRows.length > 0 ? (
